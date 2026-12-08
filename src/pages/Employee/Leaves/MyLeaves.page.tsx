@@ -28,7 +28,10 @@ const BalanceCard = ({ b }: { b: LeaveBalance }) => (
     <div className='mt-1 text-2xl font-semibold text-slate-800'>
       {b.remaining === null ? '∞' : b.remaining}
       {b.allocated !== null && (
-        <span className='ml-1 text-sm font-normal text-slate-500'>/ {b.allocated + b.opening}</span>
+        <span className='ml-1 text-sm font-normal text-slate-500'>
+          {/* Menstrual doesn't carry over: the figure is this month's 1 day. */}/{' '}
+          {b.type === 'menstrual' ? 1 : b.allocated + b.opening}
+        </span>
       )}
     </div>
     <div className='text-xs text-slate-500'>
@@ -41,7 +44,9 @@ const BalanceCard = ({ b }: { b: LeaveBalance }) => (
       </div>
     )}
     {b.type === 'menstrual' && (
-      <div className='mt-1 text-xs text-slate-500'>accrues 1/month · confidential</div>
+      <div className='mt-1 text-xs text-slate-500'>
+        1 day this month · unused days don't carry over · confidential
+      </div>
     )}
   </div>
 );

@@ -18,7 +18,7 @@ import { attendanceApi } from '@services/api/attendance.api';
 import { feedbackApi } from '@services/api/feedback.api';
 import { leavesApi } from '@services/api/leaves.api';
 import { meApi } from '@services/api/me.api';
-import { holdsPortal } from '@utils/sections';
+import { holdsAccess } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
@@ -208,7 +208,7 @@ const HomePage = () => {
               />
             </>
           )}
-          {holdsPortal(me, 'HRBP') && (
+          {holdsAccess(me, 'hrbp.people') && (
             <>
               <QuickAction
                 to={HR_ONBOARDING_ROUTE}
@@ -222,7 +222,7 @@ const HomePage = () => {
               />
             </>
           )}
-          {holdsPortal(me, 'PR') && (
+          {holdsAccess(me, 'pr.payroll') && (
             <QuickAction
               to={HR_PAYROLL_ROUTE}
               title='Payroll'

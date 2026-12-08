@@ -55,6 +55,8 @@ export interface Me {
   shiftRequestApprover: PersonRef;
   leaveApprover: PersonRef;
   batches: string[];
+  /** Every grant held (batches + individual) — HR pages show from these, not batch names. */
+  access: { module: string; action: 'create' | 'read' | 'update' | 'delete'; scope: string }[];
   isOwner: boolean;
   isSuperadmin: boolean;
   /** Anyone routes to this person as RM or leave approver (Team-leaves nav). */
