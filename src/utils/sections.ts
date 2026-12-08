@@ -4,7 +4,7 @@ import {
   SECTION_BATCHES,
   type AppSection,
 } from '@constants/Common/auth/portal.constants';
-import { HR_NAV, type HrNavItem } from '@constants/Common/navigation/nav.constants';
+import { HR_NAV, type HrNavItem, type HrNeed } from '@constants/Common/navigation/nav.constants';
 import {
   HOME_ROUTE,
   HR_ASSETS_ROUTE,
@@ -24,17 +24,36 @@ export const canEnterSection = (me: Me, section: AppSection): boolean =>
   section === APP_SECTION.employee ||
   me.isOwner ||
   me.isSuperadmin ||
-  (SECTION_BATCHES[section] ?? []).some((batch) => me.batches.includes(batch));
+  // HR: any HR page this person's grants open (BUG-001 — grants, not role names).
+  (section === APP_SECTION.hr
+    ? hrItemsFor(me).length > 0
+    : (SECTION_BATCHES[section] ?? []).some((batch) => me.batches.includes(batch)));
 
-/** May this person see an HR nav item tagged with `portal` (a batch name)? */
-export const holdsPortal = (me: Me, portal: string): boolean =>
-  me.isOwner || me.isSuperadmin || me.batches.includes(portal);
+/** Department- or company-wide: a grant on only oneself or one's team opens no HR page. */
+const BROAD_SCOPES = ['org', 'dept'];
+
+/**
+ * Does this person hold `module`/`action` at department or company scope?
+ * Owner/SuperAdmin pass. The same grant rows the server checks — UX only.
+ */
+export const holdsAccess = (
+  me: Me,
+  module: string,
+  action: HrNeed['action'] = 'read',
+  opts: { orgOnly?: boolean } = {},
+): boolean =>
+  me.isOwner ||
+  me.isSuperadmin ||
+  (me.access ?? []).some(
+    (g) =>
+      g.module === module &&
+      g.action === action &&
+      (opts.orgOnly ? g.scope === 'org' : BROAD_SCOPES.includes(g.scope)),
+  );
 
 /** The HR pages this person may open — the sidebar list and the guard both use it. */
 export const hrItemsFor = (me: Me): HrNavItem[] =>
-  HR_NAV.filter((item) =>
-    (Array.isArray(item.portal) ? item.portal : [item.portal]).some((p) => holdsPortal(me, p)),
-  );
+  HR_NAV.filter((item) => item.needs.some((n) => holdsAccess(me, n.module, n.action)));
 
 /** Each HR portal's own main page, in the order a multi-portal person lands. */
 const PORTAL_HOME: { portal: string; to: string }[] = [
@@ -52,10 +71,11 @@ const PORTAL_TEAM: Record<string, string> = {
   OPS: 'OPS',
 };
 
-/** The HR page this person starts on: their own portal's main page. */
+/** The HR page this person starts on: their own portal's main page, else their first HR page. */
 export const hrHomeFor = (me: Me): string => {
-  const own = PORTAL_HOME.find((p) => holdsPortal(me, p.portal));
-  return own?.to ?? hrItemsFor(me)[0]?.to ?? HOME_ROUTE;
+  const allowed = hrItemsFor(me);
+  const own = PORTAL_HOME.find((p) => allowed.some((item) => item.to === p.to));
+  return own?.to ?? allowed[0]?.to ?? HOME_ROUTE;
 };
 
 /** "Payroll is for the payroll team." — why an /hr page was refused. */

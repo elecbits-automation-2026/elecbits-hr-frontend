@@ -14,7 +14,7 @@ import { employeesApi } from '@services/api/employees.api';
 import { exitsApi } from '@services/api/exits.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { holdsPortal } from '@utils/sections';
+import { holdsAccess } from '@utils/sections';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
 type Tab = 'submitted' | 'accepted' | 'relieved' | 'closed';
@@ -157,7 +157,7 @@ const ExitsPage = () => {
     queryClient.invalidateQueries({ queryKey: ['exit', openId] });
   };
   const rows = (list.data ?? []).filter((x) => inTab(tab, x.status));
-  const isHr = !!me.data && holdsPortal(me.data, 'HRBP');
+  const isHr = !!me.data && holdsAccess(me.data, 'hrbp.exits', 'update');
 
   return (
     <div className='w-full max-w-5xl space-y-4'>

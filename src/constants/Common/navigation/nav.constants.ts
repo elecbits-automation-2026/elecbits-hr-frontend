@@ -68,11 +68,23 @@ export const NAV_GROUP_LABEL: Record<NavGroupKey, string | null> = {
   hiring: 'Hiring',
 };
 
-/** An HR item is visible only to holders of its portal's batch (§1) — or any of several. */
+/** The team(s) an HR page belongs to — names the team in "Leaves is for the HR team". */
 export type HrPortal = 'HRBP' | 'TA' | 'PR' | 'OPS';
+/** One grant that opens a page: module + action, held at department or company scope. */
+export interface HrNeed {
+  module: string;
+  action: 'create' | 'read' | 'update' | 'delete';
+}
+/**
+ * An HR item is visible to whoever holds ANY of its `needs` (BUG-001): the
+ * grants decide, not the role's name, so a custom role sees the pages its
+ * grants open. The needs mirror what the page's own API checks.
+ */
 export interface HrNavItem extends NavItem {
   portal: HrPortal | HrPortal[];
+  needs: HrNeed[];
 }
+const need = (module: string, action: HrNeed['action'] = 'read'): HrNeed => ({ module, action });
 
 /**
  * The ONE navigation tree (design doc §1): everyone sees the Employee items;
@@ -124,26 +136,73 @@ export const INTERVIEWER_ROUTES: string[] = [HIRING_INTERVIEWS_ROUTE];
 export const HRBP_ONLY_ROUTES: string[] = [HIRING_JOINERS_ROUTE];
 
 export const HR_NAV: HrNavItem[] = [
-  { label: 'People', to: HR_PEOPLE_ROUTE, portal: 'HRBP' },
-  { label: 'Org structure', to: HR_ORG_ROUTE, portal: 'HRBP' },
-  { label: 'Departments', to: HR_DEPARTMENTS_ROUTE, portal: 'HRBP' },
-  { label: 'Trainings', to: HR_TRAININGS_ROUTE, portal: 'HRBP' },
+  { label: 'People', to: HR_PEOPLE_ROUTE, portal: 'HRBP', needs: [need('hrbp.people')] },
+  // Everyone holds hrbp.org read (the org chart), so editing is what opens these two.
+  { label: 'Org structure', to: HR_ORG_ROUTE, portal: 'HRBP', needs: [need('hrbp.org', 'update')] },
+  {
+    label: 'Departments',
+    to: HR_DEPARTMENTS_ROUTE,
+    portal: 'HRBP',
+    needs: [need('hrbp.org', 'update')],
+  },
+  { label: 'Trainings', to: HR_TRAININGS_ROUTE, portal: 'HRBP', needs: [need('hrbp.people')] },
   // HR accepts and clears, OPS clears assets, payroll works the F&F.
-  { label: 'Exits', to: HR_EXITS_ROUTE, portal: ['HRBP', 'PR', 'OPS'] },
-  { label: 'Leaves', to: HR_LEAVES_ROUTE, portal: 'HRBP' },
-  { label: 'Attendance', to: HR_ATTENDANCE_ROUTE, portal: 'HRBP' },
-  { label: 'Policies', to: HR_POLICIES_ROUTE, portal: 'HRBP' },
-  { label: 'Onboarding', to: HR_ONBOARDING_ROUTE, portal: 'HRBP' },
-  { label: 'Quarter reports', to: HR_QUARTER_REPORTS_ROUTE, portal: 'HRBP' },
-  { label: 'Settings', to: HR_SETTINGS_ROUTE, portal: 'HRBP' },
-  { label: 'Hiring', to: HR_HIRING_ROUTE, portal: 'TA' },
-  { label: 'Candidates', to: HR_CANDIDATES_ROUTE, portal: 'TA' },
-  { label: 'Payroll', to: HR_PAYROLL_ROUTE, portal: 'PR' },
-  { label: 'Assets', to: HR_ASSETS_ROUTE, portal: 'OPS' },
-  { label: 'Asset requests', to: HR_ASSET_REQUESTS_ROUTE, portal: 'OPS' },
-  { label: 'Gate passes', to: HR_GATE_PASSES_ROUTE, portal: 'OPS' },
-  { label: 'Stock', to: HR_STOCK_ROUTE, portal: 'OPS' },
-  { label: 'OPS setup', to: HR_OPS_SETUP_ROUTE, portal: 'OPS' },
+  {
+    label: 'Exits',
+    to: HR_EXITS_ROUTE,
+    portal: ['HRBP', 'PR', 'OPS'],
+    needs: [need('hrbp.exits'), need('pr.payroll'), need('ops.assets', 'update')],
+  },
+  { label: 'Leaves', to: HR_LEAVES_ROUTE, portal: 'HRBP', needs: [need('hrbp.leaves')] },
+  {
+    label: 'Attendance',
+    to: HR_ATTENDANCE_ROUTE,
+    portal: 'HRBP',
+    needs: [need('hrbp.attendance')],
+  },
+  { label: 'Policies', to: HR_POLICIES_ROUTE, portal: 'HRBP', needs: [need('hrbp.policies')] },
+  { label: 'Onboarding', to: HR_ONBOARDING_ROUTE, portal: 'HRBP', needs: [need('hrbp.people')] },
+  {
+    label: 'Quarter reports',
+    to: HR_QUARTER_REPORTS_ROUTE,
+    portal: 'HRBP',
+    needs: [need('hrbp.people', 'update')],
+  },
+  {
+    label: 'Settings',
+    to: HR_SETTINGS_ROUTE,
+    portal: 'HRBP',
+    needs: [
+      need('hrbp.people', 'update'),
+      need('hrbp.leaves', 'update'),
+      need('hrbp.attendance', 'update'),
+      need('access.settings'),
+    ],
+  },
+  { label: 'Hiring', to: HR_HIRING_ROUTE, portal: 'TA', needs: [need('ta.hiring')] },
+  { label: 'Candidates', to: HR_CANDIDATES_ROUTE, portal: 'TA', needs: [need('ta.hiring')] },
+  {
+    label: 'Payroll',
+    to: HR_PAYROLL_ROUTE,
+    portal: 'PR',
+    // Runs, salaries (CTC) and bank details are separate grants; any one opens the page.
+    needs: [need('pr.payroll'), need('pr.payroll.compensation'), need('pr.payroll.bank_details')],
+  },
+  { label: 'Assets', to: HR_ASSETS_ROUTE, portal: 'OPS', needs: [need('ops.assets')] },
+  {
+    label: 'Asset requests',
+    to: HR_ASSET_REQUESTS_ROUTE,
+    portal: 'OPS',
+    needs: [need('ops.asset_requests')],
+  },
+  {
+    label: 'Gate passes',
+    to: HR_GATE_PASSES_ROUTE,
+    portal: 'OPS',
+    needs: [need('ops.gate_passes')],
+  },
+  { label: 'Stock', to: HR_STOCK_ROUTE, portal: 'OPS', needs: [need('ops.stock')] },
+  { label: 'OPS setup', to: HR_OPS_SETUP_ROUTE, portal: 'OPS', needs: [need('ops.locations')] },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
