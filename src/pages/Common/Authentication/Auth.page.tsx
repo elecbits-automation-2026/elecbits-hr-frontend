@@ -12,6 +12,8 @@ const GOOGLE_ERRORS: Record<string, string> = {
   NO_HR_ACCOUNT:
     "No active HR account for this Google address. If you're new, claim your record from HR's invite link first.",
   EMAIL_UNVERIFIED: 'Your Google email is not verified.',
+  OAUTH_BAD_REQUEST: 'Google sign-in came back incomplete — please try again.',
+  OAUTH_FAILED: "Google sign-in couldn't be completed — try again or use your password.",
   OAUTH_STATE_INVALID: 'That sign-in attempt expired — please try again.',
   OAUTH_VERIFY_FAILED: "Google sign-in couldn't be completed — try again or use your password.",
   SSO_DISABLED: "Google sign-in isn't available right now — use your password.",
@@ -65,14 +67,18 @@ const AuthPage = () => {
   const [busy, setBusy] = useState(false);
   const googleReturn = params.get('google') === 'done';
   const googleError = params.get('error');
+  const googleEmail = params.get('email');
   // StrictMode runs effects twice; the refresh token is single-use.
   const finishing = useRef(false);
 
   useEffect(() => {
     if (googleError) {
-      setError(
-        GOOGLE_ERRORS[googleError] ?? 'Google sign-in failed — try again or use your password.',
-      );
+      // BUG-016: always a reason on screen — the refused address when known,
+      // and the raw code for anything unmapped (so a tester can report it).
+      const reason =
+        GOOGLE_ERRORS[googleError] ??
+        `Google sign-in failed (${googleError}) — try again or use your password.`;
+      setError(googleEmail ? `${googleEmail}: ${reason}` : reason);
       setParams({}, { replace: true });
       return;
     }
@@ -85,7 +91,7 @@ const AuthPage = () => {
         setError(apiErrorMessage(err));
         setParams({}, { replace: true });
       });
-  }, [googleError, googleReturn, navigate, setParams]);
+  }, [googleError, googleEmail, googleReturn, navigate, setParams]);
 
   if (googleReturn && !error) {
     return (

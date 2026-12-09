@@ -19,8 +19,10 @@ import StatutoryPanel from '@components/Pr/StatutoryPanel.component';
 import FilingFolders from '@components/Pr/FilingFolders.component';
 import JoinerTasks from '@components/Common/Onboarding/JoinerTasks.component';
 import ReimbursementDesk from '@components/Common/Reimbursements/ReimbursementDesk.component';
+import { meApi } from '@services/api/me.api';
 import { payrollApi } from '@services/api/payroll.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { holdsAccess } from '@utils/sections';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 /** True once the month's last day has started (server checks the same). */
@@ -174,15 +176,47 @@ const TAB_LABELS = {
   statutory: 'Statutory',
   settings: 'Settings',
 } as const;
+type PayrollTab = keyof typeof TAB_LABELS;
+
+/**
+ * The grant each tab's API checks (BUG-002): a role with only Salaries + Bank
+ * details sees Compensation / TDS / Loans, never the run-based tabs that would
+ * answer "no access". Visibility only — the server still checks every call.
+ */
+const TAB_NEEDS: Record<PayrollTab, string> = {
+  runs: 'pr.payroll',
+  compensation: 'pr.payroll.compensation',
+  tds: 'pr.payroll.compensation',
+  reimbursements: 'pr.payroll',
+  loans: 'pr.payroll.compensation',
+  statutory: 'pr.payroll',
+  settings: 'pr.payroll',
+};
+const TAB_ORDER: PayrollTab[] = [
+  'runs',
+  'compensation',
+  'tds',
+  'reimbursements',
+  'loans',
+  'statutory',
+  'settings',
+];
 
 const PayrollPage = () => {
   const queryClient = useQueryClient();
   // ?tab=reimbursements opens a tab directly (the monthly reimbursement bell).
   const [params] = useSearchParams();
   const asked = params.get('tab');
-  const [view, setView] = useState<keyof typeof TAB_LABELS>(
-    asked && asked in TAB_LABELS ? (asked as keyof typeof TAB_LABELS) : 'runs',
+  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  const tabs = me.data
+    ? TAB_ORDER.filter((t) => holdsAccess(me.data, TAB_NEEDS[t], 'read', { orgOnly: true }))
+    : [];
+  const canRuns = tabs.includes('runs');
+  const [picked, setView] = useState<PayrollTab | null>(
+    asked && asked in TAB_LABELS ? (asked as PayrollTab) : null,
   );
+  // The asked/clicked tab when this role can use it, else the first one it can.
+  const view: PayrollTab | null = picked && tabs.includes(picked) ? picked : (tabs[0] ?? null);
   const [month, setMonth] = useState(currentMonth());
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<Array<{ id: string; name: string }>>([]);
@@ -191,7 +225,11 @@ const PayrollPage = () => {
   const [dirtyCells, setDirtyCells] = useState(0);
   const cellDirty = (dirty: boolean) => setDirtyCells((c) => Math.max(0, c + (dirty ? 1 : -1)));
 
-  const runs = useQuery({ queryKey: ['payroll-runs'], queryFn: payrollApi.listRuns });
+  const runs = useQuery({
+    queryKey: ['payroll-runs'],
+    queryFn: payrollApi.listRuns,
+    enabled: canRuns,
+  });
   const payslipTotal = (runs.data ?? []).reduce((n, r) => n + r.payslipCount, 0);
   const runDetail = useQuery({
     queryKey: ['payroll-run', selectedRunId],
@@ -300,17 +338,7 @@ const PayrollPage = () => {
           )}
         </div>
         <div className='flex flex-wrap items-center gap-2'>
-          {(
-            [
-              'runs',
-              'compensation',
-              'tds',
-              'reimbursements',
-              'loans',
-              'statutory',
-              'settings',
-            ] as const
-          ).map((v) => (
+          {tabs.map((v) => (
             <button
               key={v}
               type='button'
@@ -347,6 +375,11 @@ const PayrollPage = () => {
         </div>
       </div>
 
+      {me.data && tabs.length === 0 && (
+        <p className='text-sm text-slate-500'>
+          Your role has no payroll tabs. Ask Admin if you need payroll access.
+        </p>
+      )}
       {view === 'tds' && <TdsCalculator />}
       {view === 'compensation' && <CompensationPanel />}
       {view === 'reimbursements' && <ReimbursementDesk role='pr' />}
@@ -358,7 +391,8 @@ const PayrollPage = () => {
         </>
       )}
       {view === 'runs' && runs.data && <PayrollTrend runs={runs.data} />}
-      {(view === 'runs' || view === 'compensation') && <JoinerTasks owner='payroll' />}
+      {/* The joiner list is the payroll team's (pr.payroll) — hidden otherwise. */}
+      {canRuns && (view === 'runs' || view === 'compensation') && <JoinerTasks owner='payroll' />}
       {view === 'settings' && (
         <div className='max-w-4xl'>
           <SettingsList area='payroll' />

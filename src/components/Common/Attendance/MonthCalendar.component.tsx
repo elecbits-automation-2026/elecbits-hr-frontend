@@ -286,8 +286,9 @@ const MonthCalendar = ({
         ))}
         <span className='flex items-center gap-2'>
           <span className='text-slate-500'>·</span>
-          Dots: <span className='font-medium'>↖ in</span> /{' '}
-          <span className='font-medium'>↗ out</span>
+          {/* Text arrows (U+FE0E + font-variant-emoji): phones drew these as emoji (N5). */}
+          Dots: <span className='font-medium [font-variant-emoji:text]'>{'↖︎'} in</span> /{' '}
+          <span className='font-medium [font-variant-emoji:text]'>{'↗︎'} out</span>
           <span className='flex items-center gap-1'>
             <span className='inline-block h-1.5 w-1.5 rounded-full bg-green-500' /> on time
           </span>
