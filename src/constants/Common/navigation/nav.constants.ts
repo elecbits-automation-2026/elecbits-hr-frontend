@@ -176,7 +176,6 @@ export const HR_NAV: HrNavItem[] = [
       need('hrbp.people', 'update'),
       need('hrbp.leaves', 'update'),
       need('hrbp.attendance', 'update'),
-      need('access.settings'),
     ],
   },
   { label: 'Hiring', to: HR_HIRING_ROUTE, portal: 'TA', needs: [need('ta.hiring')] },

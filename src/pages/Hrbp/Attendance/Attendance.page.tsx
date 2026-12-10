@@ -94,9 +94,10 @@ const AttendancePage = () => {
 
   return (
     <div className='w-full space-y-4'>
-      <div className='flex items-center justify-between'>
+      {/* Under 640 px the filters drop to their own row (N5), never squeezing the title. */}
+      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
         <h1 className='text-2xl font-semibold text-slate-800'>Attendance</h1>
-        <div className='flex flex-wrap items-center gap-2'>
+        <div className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center'>
           <input
             aria-label='Month'
             type='month'
@@ -149,10 +150,10 @@ const AttendancePage = () => {
         {org.error && <p className='text-sm text-red-600'>{apiErrorMessage(org.error)}</p>}
         {org.data && (
           <div className='overflow-x-auto'>
-            <table className='w-full text-left text-sm'>
+            <table className='w-full min-w-[640px] text-left text-sm'>
               <thead>
                 <tr className='border-b border-slate-200 text-xs text-slate-500'>
-                  <th className='py-2 pr-3 font-medium'>Employee</th>
+                  <th className='sticky left-0 z-10 bg-white py-2 pr-3 font-medium'>Employee</th>
                   <th className='py-2 pr-3 font-medium'>Present</th>
                   <th className='py-2 pr-3 font-medium'>Absent</th>
                   <th className='py-2 pr-3 font-medium'>Leave</th>
@@ -166,7 +167,7 @@ const AttendancePage = () => {
               <tbody>
                 {org.data.map((t) => (
                   <tr key={t.employee.id} className='border-b border-slate-100'>
-                    <td className='py-2 pr-3'>
+                    <td className='sticky left-0 z-10 bg-white py-2 pr-3'>
                       {t.employee.name}
                       <span className='ml-1 font-mono text-xs text-slate-500'>
                         {t.employee.employeeCode}

@@ -5,7 +5,8 @@ import type { Action, Scope } from '@app-types/api.types';
  * (learner, 2026-11-05: "pretty technical — the users are more Admin and HR").
  * Keys mirror the backend's seeded module tree (scripts/seed-modules.ts); the
  * key never shows on screen. `hidden` = in the tree but no screen uses it yet,
- * so it is only shown when a role already has it.
+ * so it is only shown when a role already has it. Admin areas (access.*) are
+ * not listed: only the Owner / SuperAdmin has them, never through a role.
  */
 export const MODULE_INFO: Record<
   string,
@@ -106,25 +107,9 @@ export const MODULE_INFO: Record<
     group: 'Operations',
     unlocks: 'Consumables per location: items, stock in, issue, move, adjust.',
   },
-  'access.batches': {
-    label: 'Roles & access',
-    group: 'Admin',
-    unlocks: 'Create and change roles, give or take them away, invite employees.',
-  },
-  'access.requests': {
-    label: 'Access requests',
-    group: 'Admin',
-    unlocks: 'Approve or decline HR’s requests for someone’s access.',
-  },
-  'access.audit': { label: 'Audit log', group: 'Admin', unlocks: 'The history of every change.' },
-  'access.settings': {
-    label: 'All settings',
-    group: 'Admin',
-    unlocks: 'Change every setting in every area.',
-  },
 };
 
-export const MODULE_GROUPS = ['HR', 'Payroll', 'Operations', 'Hiring', 'Admin', 'Other'] as const;
+export const MODULE_GROUPS = ['HR', 'Payroll', 'Operations', 'Hiring', 'Other'] as const;
 
 /** An area's name on screen: our label, else the seeded name, else the key. */
 export const moduleLabel = (key: string, seededName?: string) =>
@@ -216,8 +201,4 @@ export const ORG_ONLY_MODULES = new Set([
   'ops.assets',
   'ops.locations',
   'ops.stock',
-  'access.batches',
-  'access.requests',
-  'access.audit',
-  'access.settings',
 ]);
