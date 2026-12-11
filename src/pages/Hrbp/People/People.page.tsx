@@ -69,6 +69,9 @@ const PeoplePage = () => {
   // they add the person to a batch directly.
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isAdmin = !!(me.data?.isOwner || me.data?.isSuperadmin);
+  // Nobody edits their own record through HR (BUG-019/020) — own details are
+  // on My profile. Admin is exempt, like the server.
+  const canEdit = (e: Employee) => isAdmin || (!!me.data && e.id !== me.data.id);
   // Same key as the HR Attendance page (zone filter '') — the cache is shared.
   const orgAttendance = useQuery({
     queryKey: ['org-attendance', month, ''],
@@ -142,6 +145,7 @@ const PeoplePage = () => {
           everyone={employees ?? []}
           onOpen={(e) => setPerson(toSheetPerson(e))}
           onEdit={setEditing}
+          canEdit={canEdit}
         />
       )}
       {tab === 'roster' && (
@@ -188,16 +192,18 @@ const PeoplePage = () => {
                         <td className='px-4 py-3 text-slate-500'>{employee.level}</td>
                         <td className='px-4 py-3 text-slate-500'>{employee.status}</td>
                         <td className='space-x-3 whitespace-nowrap px-4 py-3 text-right'>
-                          <button
-                            type='button'
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditing(employee);
-                            }}
-                            className='text-xs text-brand-600 hover:text-brand-500'
-                          >
-                            Edit
-                          </button>
+                          {canEdit(employee) && (
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditing(employee);
+                              }}
+                              className='text-xs text-brand-600 hover:text-brand-500'
+                            >
+                              Edit
+                            </button>
+                          )}
                           {openable && isAdmin && (
                             <Link
                               to={ADMIN_BATCHES_ROUTE}

@@ -45,12 +45,15 @@ const EmploymentTable = ({
   everyone,
   onOpen,
   onEdit,
+  canEdit,
 }: {
   employees: Employee[];
   /** The whole roster, to name each person's manager. */
   everyone: Employee[];
   onOpen: (e: Employee) => void;
   onEdit: (e: Employee) => void;
+  /** False on your own row: HR doesn't edit their own record. */
+  canEdit: (e: Employee) => boolean;
 }) => {
   const zones = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
   const zoneName = (id: string | null) =>
@@ -110,16 +113,18 @@ const EmploymentTable = ({
                   )}
                 </td>
                 <td className='px-4 py-3 text-right'>
-                  <button
-                    type='button'
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      onEdit(e);
-                    }}
-                    className='text-xs text-brand-600 hover:text-brand-500'
-                  >
-                    Edit
-                  </button>
+                  {canEdit(e) && (
+                    <button
+                      type='button'
+                      onClick={(ev) => {
+                        ev.stopPropagation();
+                        onEdit(e);
+                      }}
+                      className='text-xs text-brand-600 hover:text-brand-500'
+                    >
+                      Edit
+                    </button>
+                  )}
                 </td>
               </tr>
             );
