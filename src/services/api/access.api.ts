@@ -19,6 +19,10 @@ export const accessApi = {
     batchId: string,
     input: Pick<Batch, 'name' | 'grants'> & { description?: string },
   ) => (await api.put<Batch>(`/batches/${batchId}`, input)).data,
+  /** Admin only; refused for built-in roles and roles someone still holds. */
+  deleteBatch: async (batchId: string): Promise<void> => {
+    await api.delete(`/batches/${batchId}`);
+  },
   listBatchHolders: async (batchId: string): Promise<BatchHolder[]> =>
     (await api.get<BatchHolder[]>(`/batches/${batchId}/holders`)).data,
   assignBatch: async (batchId: string, employeeId: string): Promise<void> => {
