@@ -452,6 +452,7 @@ const RoleCard = ({
 }) => {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const { data: holders, isLoading } = useQuery({
     queryKey: ['batch-holders', batch.id],
@@ -476,6 +477,14 @@ const RoleCard = ({
     mutationFn: (employeeId: string) => accessApi.revokeBatch(batch.id, employeeId),
     onSuccess: refresh,
   });
+  const remove = useMutation({
+    mutationFn: () => accessApi.deleteBatch(batch.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['batches'] }),
+  });
+  // Built-in roles are never deleted; any other role only once nobody holds
+  // it (user decision, 12 Dec 2026) — the server enforces both.
+  const deletable = !PROTECTED_BATCH_NAMES.has(batch.name);
+  const held = (holders?.length ?? 0) > 0;
 
   const holderIds = new Set((holders ?? []).map((h) => h.employeeId));
   const assignable = (employees ?? []).filter(
@@ -509,8 +518,50 @@ const RoleCard = ({
           >
             Duplicate
           </button>
+          {deletable && !confirmDelete && (
+            <button
+              type='button'
+              disabled={held || holders === undefined}
+              title={held ? 'Take this role away from everyone first' : undefined}
+              onClick={() => setConfirmDelete(true)}
+              className='text-red-600 hover:text-red-700 disabled:cursor-not-allowed disabled:opacity-40'
+            >
+              Delete
+            </button>
+          )}
         </span>
       </div>
+      {confirmDelete && (
+        <div className='mt-3 flex flex-wrap items-center gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-800'>
+          <span>
+            Delete this role? It disappears from Roles &amp; access and can’t be given out again.
+          </span>
+          <button
+            type='button'
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+            className='rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-500 disabled:opacity-50'
+          >
+            {remove.isPending ? 'Deleting…' : 'Yes, delete'}
+          </button>
+          <button
+            type='button'
+            onClick={() => {
+              setConfirmDelete(false);
+              remove.reset();
+            }}
+            className='text-xs text-slate-600 hover:text-slate-800'
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+      {remove.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(remove.error)}</p>}
+      {deletable && held && (
+        <p className='mt-1 text-xs text-slate-500'>
+          To delete this role, take it away from everyone below first.
+        </p>
+      )}
       {(builtIn?.blurb ?? batch.description) && (
         <p className='mt-1 text-sm text-slate-500'>{builtIn?.blurb ?? batch.description}</p>
       )}
