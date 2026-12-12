@@ -44,6 +44,7 @@ const tooltip = (d: AttendanceDay): string => {
   const outAt = time(d.checkOutAt);
   if (inAt) parts.push(`in ${inAt}${outAt ? ` · out ${outAt}` : ''}`);
   if (d.source === 'regularized') parts.push(regularizedNote(d));
+  if (d.checkInChannel === 'web' || d.checkOutChannel === 'web') parts.push('web clock-in');
   return parts.join(' · ');
 };
 
