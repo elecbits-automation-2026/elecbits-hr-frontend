@@ -21,8 +21,7 @@ import {
   type PeopleFilter,
 } from '@components/Hrbp/People/peopleFilter';
 import { ProbationReviews } from '@components/Common/Probation/Probation.component';
-import RequestAccessModal from '@components/Hrbp/People/RequestAccessModal.component';
-import { ADMIN_BATCHES_ROUTE } from '@constants/Common/navigation/routes.constants';
+import { ADMIN_ACCESS_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { attendanceApi } from '@services/api/attendance.api';
 import { employeesApi } from '@services/api/employees.api';
 import { meApi } from '@services/api/me.api';
@@ -56,7 +55,6 @@ const PeoplePage = () => {
   const [copiedFor, setCopiedFor] = useState<string | null>(null);
   const [person, setPerson] = useState<SheetPerson | null>(null);
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
-  const [requestingFor, setRequestingFor] = useState<Employee | null>(null);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [tab, setTab] = useState<'roster' | 'employment' | 'analytics'>('roster');
   const [filter, setFilter] = useState<PeopleFilter>(EMPTY_FILTER);
@@ -66,7 +64,7 @@ const PeoplePage = () => {
     error,
   } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
   // Admin (Owner / SuperAdmin) decides access requests, so never raises one —
-  // they add the person to a batch directly.
+  // they give the person access directly (Roles & access).
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isAdmin = !!(me.data?.isOwner || me.data?.isSuperadmin);
   // Same key as the HR Attendance page (zone filter '') — the cache is shared.
@@ -200,24 +198,12 @@ const PeoplePage = () => {
                           </button>
                           {openable && isAdmin && (
                             <Link
-                              to={ADMIN_BATCHES_ROUTE}
+                              to={ADMIN_ACCESS_ROUTE}
                               onClick={(e) => e.stopPropagation()}
                               className='text-xs text-slate-500 hover:text-brand-600'
                             >
                               Give access
                             </Link>
-                          )}
-                          {openable && me.data && !isAdmin && (
-                            <button
-                              type='button'
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setRequestingFor(employee);
-                              }}
-                              className='text-xs text-slate-500 hover:text-brand-600'
-                            >
-                              Request access
-                            </button>
                           )}
                           {employee.status === 'invited' && (
                             <button
@@ -274,9 +260,6 @@ const PeoplePage = () => {
       )}
       {draft && <FeedbackModal draft={draft} onClose={() => setDraft(null)} />}
       {editing && <EditEmployeeModal employee={editing} onClose={() => setEditing(null)} />}
-      {requestingFor && (
-        <RequestAccessModal employee={requestingFor} onClose={() => setRequestingFor(null)} />
-      )}
     </div>
   );
 };

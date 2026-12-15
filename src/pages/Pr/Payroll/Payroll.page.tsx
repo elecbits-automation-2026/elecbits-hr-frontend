@@ -22,7 +22,8 @@ import ReimbursementDesk from '@components/Common/Reimbursements/ReimbursementDe
 import { meApi } from '@services/api/me.api';
 import { payrollApi } from '@services/api/payroll.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { holdsAccess } from '@utils/sections';
+import { holds } from '@utils/sections';
+import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 /** True once the month's last day has started (server checks the same). */
@@ -183,14 +184,14 @@ type PayrollTab = keyof typeof TAB_LABELS;
  * details sees Compensation / TDS / Loans, never the run-based tabs that would
  * answer "no access". Visibility only — the server still checks every call.
  */
-const TAB_NEEDS: Record<PayrollTab, string> = {
-  runs: 'pr.payroll',
-  compensation: 'pr.payroll.compensation',
-  tds: 'pr.payroll.compensation',
-  reimbursements: 'pr.payroll',
-  loans: 'pr.payroll.compensation',
-  statutory: 'pr.payroll',
-  settings: 'pr.payroll',
+const TAB_NEEDS: Record<PayrollTab, PermissionKey> = {
+  runs: 'payroll-run:view',
+  compensation: 'compensation:view',
+  tds: 'tds:view',
+  reimbursements: 'reimbursement:view',
+  loans: 'loan:view',
+  statutory: 'payroll-run:view',
+  settings: 'payroll-setting:view',
 };
 const TAB_ORDER: PayrollTab[] = [
   'runs',
@@ -208,9 +209,7 @@ const PayrollPage = () => {
   const [params] = useSearchParams();
   const asked = params.get('tab');
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const tabs = me.data
-    ? TAB_ORDER.filter((t) => holdsAccess(me.data, TAB_NEEDS[t], 'read', { orgOnly: true }))
-    : [];
+  const tabs = me.data ? TAB_ORDER.filter((t) => holds(me.data!, TAB_NEEDS[t])) : [];
   const canRuns = tabs.includes('runs');
   const [picked, setView] = useState<PayrollTab | null>(
     asked && asked in TAB_LABELS ? (asked as PayrollTab) : null,

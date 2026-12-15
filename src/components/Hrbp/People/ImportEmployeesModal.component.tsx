@@ -64,7 +64,7 @@ const toRows = (text: string): { rows: ImportEmployeeRow[] } | { error: string }
 /**
  * Bulk import (refinement plan, Phase 1): CSV in, a per-line check first,
  * then one all-or-nothing import. Everyone lands invited with only the
- * Employee batch; the claim links come back once, as a CSV to download.
+ * Employee role; the claim links come back once, as a CSV to download.
  */
 const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
   const queryClient = useQueryClient();

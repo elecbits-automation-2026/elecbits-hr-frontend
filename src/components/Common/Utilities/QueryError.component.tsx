@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom';
 
-import { apiErrorMessage, isForbidden } from '@utils/apiError';
+import { apiErrorCode, apiErrorMessage, isForbidden } from '@utils/apiError';
 
 /**
  * What a screen shows when its data could not load. A 403 gets a calm
  * "no access" panel (with the server's reason) instead of a red error, so a
  * shared link to an HR-only page explains itself; anything else stays a red
- * line with the server's message.
+ * line with the server's message. PERMISSION_DENIED means a permission the
+ * Admin can give; ADMIN_ONLY means the Owner / SuperAdmins alone.
  */
 const QueryError = ({ error, compact = false }: { error: unknown; compact?: boolean }) => {
   if (isForbidden(error)) {
@@ -19,7 +20,9 @@ const QueryError = ({ error, compact = false }: { error: unknown; compact?: bool
         <p className='mt-1 text-slate-600'>{apiErrorMessage(error)}</p>
         {!compact && (
           <p className='mt-3 text-slate-600'>
-            If you need it for your work, ask HR or your manager.{' '}
+            {apiErrorCode(error) === 'ADMIN_ONLY'
+              ? 'This is for the company Admin only.'
+              : 'If you need it for your work, ask the Admin to give you access (Roles & access).'}{' '}
             <Link to='/' className='font-medium text-brand-600 underline'>
               Go to Home
             </Link>

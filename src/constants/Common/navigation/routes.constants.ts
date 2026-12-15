@@ -38,7 +38,7 @@ export const HIRING_INTERVIEWS_ROUTE = '/hiring/interviews';
 /** HRBP's handover list of people TA hired (workflow deck step 16). */
 export const HIRING_JOINERS_ROUTE = '/hiring/joiners';
 
-// HR console — the four HR sections (HRBP / TA / PR / OPS batches)
+// HR console — the four HR sections (HRBP / TA / PR / OPS), opened by permissions
 export const HR_ROUTE = '/hr';
 export const HR_PEOPLE_ROUTE = '/hr/people';
 export const HR_ORG_ROUTE = '/hr/org-structure';
@@ -63,9 +63,8 @@ export const HR_OPS_SETUP_ROUTE = '/hr/ops-setup';
 // Admin console (Owner / SuperAdmin)
 export const ADMIN_ROUTE = '/admin';
 export const ADMIN_INVITE_ROUTE = '/admin/invite';
-export const ADMIN_BATCHES_ROUTE = '/admin/batches';
+export const ADMIN_ACCESS_ROUTE = '/admin/access';
 export const ADMIN_SEATS_ROUTE = '/admin/seats';
-export const ADMIN_GRANT_REQUESTS_ROUTE = '/admin/grant-requests';
 export const ADMIN_AUDIT_ROUTE = '/admin/audit-log';
 export const ADMIN_PUNCH_ZONES_ROUTE = '/admin/punch-zones';
 export const ADMIN_SETTINGS_ROUTE = '/admin/settings';

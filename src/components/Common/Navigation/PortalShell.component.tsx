@@ -16,13 +16,12 @@ import {
   HEAD_ONLY_ROUTES,
   HIRING_APPROVER_ROUTES,
   INTERVIEWER_ROUTES,
-  HRBP_ONLY_ROUTES,
   type NavItem,
 } from '@constants/Common/navigation/nav.constants';
 import { ADMIN_ROUTE, AUTH_ROUTE, HR_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { meApi } from '@services/api/me.api';
 import { authService } from '@services/auth.service';
-import { canEnterSection, hrItemsFor } from '@utils/sections';
+import { canEnterSection, holdsAny, hrItemsFor } from '@utils/sections';
 import { cn } from '@utils/cn';
 import { toast } from '@utils/toast';
 
@@ -166,7 +165,8 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
           // HRBP (requests), the HR Head (offers), a TA RM (JD / scorecard reviews).
           (!HIRING_APPROVER_ROUTES.includes(item.to) || !!me?.hiringApprover) &&
           (!INTERVIEWER_ROUTES.includes(item.to) || !!me?.hasInterviews) &&
-          (!HRBP_ONLY_ROUTES.includes(item.to) || !!me?.batches?.includes('HRBP')),
+          // Self-service keys are everyone's by default; an Admin can take one away.
+          (!item.needs || (!!me && holdsAny(me, item.needs))),
       );
   const hrItems = me ? hrItemsFor(me) : [];
   const showHr = me !== undefined && canEnterSection(me, APP_SECTION.hr) && hrItems.length > 0;

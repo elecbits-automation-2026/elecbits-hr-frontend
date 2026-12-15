@@ -71,8 +71,7 @@ const OpsSetupPage = lazyRoute(() => import('@pages/Ops/Setup/OpsSetup.page'));
 
 const InviteEmployeePage = lazyRoute(() => import('@pages/Admin/Invite/InviteEmployee.page'));
 const AdminHomePage = lazyRoute(() => import('@pages/Admin/Home/AdminHome.page'));
-const BatchesPage = lazyRoute(() => import('@pages/Admin/Access/Batches.page'));
-const GrantRequestsPage = lazyRoute(() => import('@pages/Admin/Access/GrantRequests.page'));
+const RolesAccessPage = lazyRoute(() => import('@pages/Admin/Access/RolesAccess.page'));
 const AuditLogPage = lazyRoute(() => import('@pages/Admin/Audit/AuditLog.page'));
 const AdminReimbursementsPage = lazyRoute(
   () => import('@pages/Admin/Reimbursements/AdminReimbursements.page'),
@@ -86,7 +85,7 @@ const OrgSettingsPage = lazyRoute(() => import('@pages/Admin/Settings/OrgSetting
  *
  * Unlike the XOR demo's three separate portals, the HRMS is ONE app: every
  * signed-in person gets the Employee shell at `/`, and the HR (/hr) and Admin
- * (/admin) consoles are extra shells unlocked by the batches the person holds
+ * (/admin) consoles are extra shells unlocked by the permissions the person holds
  * (design doc §1). HR is one console enclosing its four portal sections —
  * HRBP, TA, PR and OPS. Each shell pairs the guard with that section's chrome.
  */
@@ -311,7 +310,7 @@ const AppRoutes = () => (
       />
     </Route>
 
-    {/* ── HR console (HRBP / TA / PR / OPS batches) ───────── */}
+    {/* ── HR console (HRBP / TA / PR / OPS, by permission) ── */}
     <Route path='/hr' element={<HrShell />}>
       <Route
         index
@@ -495,10 +494,10 @@ const AppRoutes = () => (
         }
       />
       <Route
-        path='batches'
+        path='access'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminBatches}>
-            <BatchesPage />
+          <RouteScreen title={ROUTE_TITLES.adminAccess}>
+            <RolesAccessPage />
           </RouteScreen>
         }
       />
@@ -507,14 +506,6 @@ const AppRoutes = () => (
         element={
           <RouteScreen title={ROUTE_TITLES.adminSeats}>
             <SeatsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='grant-requests'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminGrantRequests}>
-            <GrantRequestsPage />
           </RouteScreen>
         }
       />

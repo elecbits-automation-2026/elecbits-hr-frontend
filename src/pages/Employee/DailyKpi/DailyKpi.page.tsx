@@ -6,7 +6,7 @@ import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import { dailyKpiApi } from '@services/api/dailyKpi.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { holdsAccess } from '@utils/sections';
+import { holds } from '@utils/sections';
 
 type Tab = 'me' | 'team' | 'org';
 
@@ -470,7 +470,7 @@ const DailyKpiPage = () => {
   const [date, setDate] = useState(today);
   const [tab, setTab] = useState<Tab>('me');
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const isHr = me.data ? holdsAccess(me.data, 'hrbp.people', 'read', { orgOnly: true }) : false;
+  const isHr = me.data ? holds(me.data, 'daily-kpi:view-any') : false;
   const isRm = !!me.data?.hasReports;
 
   const fetchers = { me: dailyKpiApi.mine, team: dailyKpiApi.team, org: dailyKpiApi.org };

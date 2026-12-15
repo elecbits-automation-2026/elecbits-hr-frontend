@@ -4,9 +4,9 @@
  * generator — keep field-for-field parity with the backend `*.schema.ts`.
  */
 
+import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
+
 export type Level = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6';
-export type Scope = 'me' | 'team_direct' | 'team' | 'dept' | 'org';
-export type Action = 'create' | 'read' | 'update' | 'delete';
 
 export interface Session {
   accessToken: string;
@@ -54,9 +54,14 @@ export interface Me {
   expenseApprover: PersonRef;
   shiftRequestApprover: PersonRef;
   leaveApprover: PersonRef;
-  batches: string[];
-  /** Every grant held (batches + individual) — HR pages show from these, not batch names. */
-  access: { module: string; action: 'create' | 'read' | 'update' | 'delete'; scope: string }[];
+  /** Names of the roles held (e.g. ["Employee", "HRBP"]) — labels only. */
+  roles: string[];
+  /**
+   * Every permission key held after roles, groups and dependencies — what pages and
+   * buttons show from (UX only; the backend checks every request). Empty for the
+   * Owner / SuperAdmins, who hold everything (see the flags).
+   */
+  permissions: PermissionKey[];
   isOwner: boolean;
   isSuperadmin: boolean;
   /** Anyone routes to this person as RM or leave approver (Team-leaves nav). */
@@ -412,7 +417,8 @@ export interface InviteEmployeeInput {
   reportsTo: string;
   baseZoneId?: string;
   level: Level;
-  batchIds: string[];
+  /** Roles given beside the Employee role every new employee gets. */
+  roleIds: string[];
   dateOfJoining?: string;
   departmentId?: string;
   designation?: string;
@@ -643,18 +649,63 @@ export interface DepartmentMembership {
   createdAt: string;
 }
 
-export interface Grant {
-  moduleKey: string;
-  action: Action;
-  scope: Scope;
+// ── Roles & access (GET/POST /permissions/*, /employees/:id/access) ──────────
+
+/** One permission leaf in the access tree. */
+export interface PermissionNode {
+  id: string;
+  type: 'permission';
+  key: PermissionKey;
+  resource: string;
+  action: string;
+  description: string | null;
+  /** Keys this one needs — shown ticked and locked when it is ticked. */
+  dependsOn: PermissionKey[];
 }
 
-export interface Batch {
+/** A feature group: sub-groups first, then its permissions. */
+export interface PermissionGroupNode {
   id: string;
+  type: 'group';
+  key: string;
   name: string;
   description: string | null;
-  grants: Grant[];
-  createdAt: string;
+  children: Array<PermissionGroupNode | PermissionNode>;
+}
+
+/** A role: built-in (`isSystem`, read-only) or one the Admin built. */
+export interface Role {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  isSystem: boolean;
+  groupIds: string[];
+  permissionIds: string[];
+  holderCount: number;
+}
+
+export interface RoleHolder {
+  employeeId: string;
+  name: string;
+  email: string;
+  employeeCode: string;
+  status: string;
+  grantedAt: string;
+}
+
+/** What is given: groups (roles or feature groups) and single permissions, by id. */
+export interface AccessSelection {
+  groupIds: string[];
+  permissionIds: string[];
+}
+
+/** An employee's access: what was given, and every key it adds up to. */
+export interface EmployeeAccess extends AccessSelection {
+  employeeId: string;
+  isOwner: boolean;
+  isSuperadmin: boolean;
+  effective: PermissionKey[];
 }
 
 /** The single-use claim link payload — the token is shown exactly once. */
@@ -704,54 +755,6 @@ export interface CreateFeedbackInput {
   type: FeedbackType;
   body: string;
   evidence?: string;
-}
-
-/** A seeded access module — what the batch composer offers to grant on. */
-export interface Module {
-  key: string;
-  name: string;
-  parentKey: string | null;
-}
-
-export interface BatchHolder {
-  employeeId: string;
-  name: string;
-  employeeCode: string;
-  email: string;
-  grantedBy: string | null;
-  grantedAt: string;
-}
-
-/** One unit of access in a request: a whole batch, or a single grant tuple. */
-export interface GrantRequestItem {
-  kind: 'batch' | 'grant';
-  batchId?: string;
-  moduleKey?: string;
-  action?: string;
-  scope?: string;
-  /** Display name for batch items. */
-  batchName?: string | null;
-}
-
-/** HR asks for one person; Admin approves, narrows or declines (§5.5). */
-export interface GrantRequest {
-  id: string;
-  employee: { id: string; name: string };
-  requestedBy: { id: string; name: string };
-  note: string | null;
-  status: 'pending' | 'approved' | 'approved_narrower' | 'declined' | 'cancelled';
-  requested: GrantRequestItem[];
-  granted: GrantRequestItem[];
-  decidedBy: { id: string; name: string } | null;
-  decisionReason: string | null;
-  decidedAt: string | null;
-  createdAt: string;
-}
-
-export interface RequestableBatch {
-  id: string;
-  name: string;
-  description: string | null;
 }
 
 export interface AuditEntry {
@@ -2268,7 +2271,7 @@ export interface SeatsOverview {
 
 // ── Hiring (TA Step B) ───────────────────────────────────────────────────
 export type InterviewRound = 'hr' | 'technical' | 'practical' | 'managerial' | 'hr_final';
-/** Any HRBP-batch holder approves a hiring request (2026-10-27). */
+/** Any holder of hiring-request:approve approves a hiring request (2026-10-27). */
 export type ApproverRole = 'hrbp';
 export type HiringPriority = 'high' | 'normal' | 'low';
 export type RequisitionStatus =
@@ -2330,8 +2333,8 @@ export interface Requisition {
   positions: Position[];
 }
 
-/** Someone Admin can give a line to: holds the TA batch and has reports. */
-/** A report the TA RM can give a position to (holds the TA batch). */
+/** Someone Admin can give a line to: on the hiring team (position:recruit) with reports. */
+/** A report the TA RM can give a position to (on the hiring team: position:recruit). */
 export interface RecruiterOption {
   id: string;
   name: string;

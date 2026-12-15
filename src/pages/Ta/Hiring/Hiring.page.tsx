@@ -27,6 +27,7 @@ import {
 import { hiringApi } from '@services/api/hiring.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { holds } from '@utils/sections';
 
 type Tab = 'roles' | 'pipeline' | 'lines' | 'reports';
 
@@ -168,9 +169,9 @@ const HiringPage = () => {
   };
   const drawerLine = board.data?.lines.find((l) => l.id === lineOpen);
   const drawerApp: Application | undefined = board.data?.applications.find((a) => a.id === appOpen);
-  // Hold / resume: the line's TA RM or an HRBP (the backend checks the same).
+  // Hold / resume: the line's TA RM or a holder of position:hold (the backend checks the same).
   const canHold = (i: BoardPosition) =>
-    !!meId && (i.line.taRm?.id === meId || !!me.data?.batches.includes('HRBP'));
+    !!meId && (i.line.taRm?.id === meId || (!!me.data && holds(me.data, 'position:hold')));
   const canAdd =
     !!focused &&
     isMine(focused) &&

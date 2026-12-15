@@ -17,7 +17,7 @@ const labelClass = 'block text-xs font-medium text-slate-600';
 /**
  * Top-down employee creation (§5.3): the reporting manager is required and
  * must already exist, so the RM select is fed from the same roster the page
- * shows. The backend attaches the Employee batch and writes the audit row —
+ * shows. The backend attaches the Employee role and writes the audit row —
  * this form only collects the record.
  */
 const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {

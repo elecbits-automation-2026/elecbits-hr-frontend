@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 
 import {
   ADMIN_AUDIT_ROUTE,
-  ADMIN_BATCHES_ROUTE,
-  ADMIN_GRANT_REQUESTS_ROUTE,
+  ADMIN_ACCESS_ROUTE,
   ADMIN_INVITE_ROUTE,
   ADMIN_PUNCH_ZONES_ROUTE,
   ADMIN_SETTINGS_ROUTE,
@@ -120,8 +119,8 @@ const AdminHomePage = () => (
     <Group title='Access & security'>
       <TaskCard
         task='Give, take away or tailor a role'
-        how='Give or take away a role on its card; it applies the next time the person uses the app. For a tailored role, duplicate the closest one and change its access.'
-        to={ADMIN_BATCHES_ROUTE}
+        how='Give or take away a role on its card, or tailor one person’s access permission by permission; it applies the next time they use the app. For a tailored role, duplicate the closest one and change it.'
+        to={ADMIN_ACCESS_ROUTE}
         cta='Roles & access'
       />
       <TaskCard
@@ -129,12 +128,6 @@ const AdminHomePage = () => (
         how='The append-only audit log: every claim, grant, approval and payroll action, newest first.'
         to={ADMIN_AUDIT_ROUTE}
         cta='Audit log'
-      />
-      <TaskCard
-        task='Review access requests'
-        how='Requests raised for extra grants land here for a decision.'
-        to={ADMIN_GRANT_REQUESTS_ROUTE}
-        cta='Grant requests'
       />
     </Group>
 

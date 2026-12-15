@@ -18,7 +18,7 @@ import { attendanceApi } from '@services/api/attendance.api';
 import { feedbackApi } from '@services/api/feedback.api';
 import { leavesApi } from '@services/api/leaves.api';
 import { meApi } from '@services/api/me.api';
-import { holdsAccess } from '@utils/sections';
+import { holds, holdsAny } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
@@ -172,7 +172,7 @@ const HomePage = () => {
           Quick actions
         </h2>
         {/* Role-based: everyone gets the self-service four; RMs gain their
-            team doors; HRBP/PR batch holders gain their console doors. */}
+            team doors; HR and payroll permission holders gain their console doors. */}
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
           <QuickAction
             to={MY_LEAVES_ROUTE}
@@ -208,7 +208,7 @@ const HomePage = () => {
               />
             </>
           )}
-          {holdsAccess(me, 'hrbp.people') && (
+          {holdsAny(me, ['onboarding:view', 'policy-tracker:view']) && (
             <>
               <QuickAction
                 to={HR_ONBOARDING_ROUTE}
@@ -222,7 +222,7 @@ const HomePage = () => {
               />
             </>
           )}
-          {holdsAccess(me, 'pr.payroll') && (
+          {holds(me, 'payroll-run:view') && (
             <QuickAction
               to={HR_PAYROLL_ROUTE}
               title='Payroll'
@@ -261,8 +261,8 @@ const HomePage = () => {
             )}
           </ul>
         </div>
-        {/* The "Your access" batch-chip card was removed on purpose: listing
-            who holds which batches on everyone's home bred peer comparison.
+        {/* The "Your access" role-chip card was removed on purpose: listing
+            who holds which roles on everyone's home bred peer comparison.
             Access is visible where it's managed — the Admin console. */}
       </div>
 

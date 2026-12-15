@@ -42,6 +42,24 @@ const GoogleMark = () => (
   </svg>
 );
 
+/** Eye / eye-with-a-slash, for the show-password toggle. */
+const EyeIcon = ({ off }: { off: boolean }) => (
+  <svg
+    viewBox='0 0 24 24'
+    className='h-4 w-4'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth={2}
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+  >
+    <path d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z' />
+    <circle cx='12' cy='12' r='3' />
+    {off && <path d='M3 3l18 18' />}
+  </svg>
+);
+
 /**
  * Sign in / claim screen (design doc §5.4). One form, two modes:
  *  - "Sign in": the account already exists — with Google (SSO), or the
@@ -62,6 +80,7 @@ const AuthPage = () => {
   const [mode, setMode] = useState<'login' | 'claim'>(linkToken ? 'claim' : 'login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [token, setToken] = useState(linkToken);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -159,16 +178,27 @@ const AuthPage = () => {
           onChange={(e) => setEmail(e.target.value)}
           className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
         />
-        <input
-          aria-label='Password'
-          type='password'
-          required
-          minLength={8}
-          placeholder={mode === 'login' ? 'Password' : 'Choose a password (min 8 chars)'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
-        />
+        <div className='relative'>
+          <input
+            aria-label='Password'
+            type={showPassword ? 'text' : 'password'}
+            required
+            minLength={8}
+            placeholder={mode === 'login' ? 'Password' : 'Choose a password (min 8 chars)'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className='w-full rounded-md border border-slate-300 py-2 pl-3 pr-10 text-sm'
+          />
+          <button
+            type='button'
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            aria-pressed={showPassword}
+            className='absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700'
+          >
+            <EyeIcon off={showPassword} />
+          </button>
+        </div>
         {mode === 'claim' && (
           <div>
             <input

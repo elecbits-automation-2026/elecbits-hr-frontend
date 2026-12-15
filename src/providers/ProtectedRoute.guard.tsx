@@ -31,7 +31,7 @@ const DeniedRedirect = ({ to, reason }: { to: string; reason: string | null }) =
  * Route guard. Signed out -> the login screen.
  *
  * `section` names the console this subtree belongs to. Whether the caller may
- * see it comes from GET /me (batches + owner/superadmin flags) — the guard is
+ * see it comes from GET /me (permissions + owner/superadmin flags) — the guard is
  * a convenience only; the backend enforces access on every request, so hiding
  * a screen is UX, not security (design doc §10).
  */
@@ -59,8 +59,8 @@ const ProtectedRoute = ({ children, section }: { children: ReactNode; section: A
   if (!canEnterSection(me, section)) {
     return <DeniedRedirect to={HOME_ROUTE} reason={sectionDeniedReason(section)} />;
   }
-  // Inside HR, each page belongs to a portal batch: typing a URL must not
-  // open another batch's page (e.g. OPS opening TA's Candidates).
+  // Inside HR, each page needs its own permissions: typing a URL must not
+  // open a page the person's permissions don't (e.g. OPS opening TA's Candidates).
   if (section === APP_SECTION.hr) {
     const to = hrRedirectFor(me, pathname);
     if (to) {

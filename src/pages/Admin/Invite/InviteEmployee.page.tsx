@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Employee, EmployeeWithClaim, Level } from '@app-types/api.types';
-import { ROLE_INFO, roleLabel } from '@constants/Common/access/modules.constants';
 import { accessApi } from '@services/api/access.api';
 import { attendanceApi } from '@services/api/attendance.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
@@ -38,7 +37,7 @@ const inviteText = (employee: EmployeeWithClaim) => {
 
 /**
  * The Admin invite door (access-first, decisions D1–D4): admin chooses who
- * (email), where they sit (manager + level) and what they may do (batches).
+ * (email), where they sit (manager + level) and what they may do (roles).
  * The employee code is auto-generated; the person fills in their own details
  * in Profile after claiming. Email delivery is a later transport — for now
  * the admin copies the claim instructions.
@@ -51,7 +50,7 @@ const InviteEmployeePage = () => {
   const [level, setLevel] = useState<Level>('L1');
   const [reportsTo, setReportsTo] = useState('');
   const [baseZoneId, setBaseZoneId] = useState('');
-  const [batchIds, setBatchIds] = useState<string[]>([]);
+  const [roleIds, setRoleIds] = useState<string[]>([]);
   const [dateOfJoining, setDateOfJoining] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [designation, setDesignation] = useState('');
@@ -59,7 +58,7 @@ const InviteEmployeePage = () => {
   const [copied, setCopied] = useState<'text' | 'link' | null>(null);
 
   const { data: employees } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  const { data: batches } = useQuery({ queryKey: ['batches'], queryFn: accessApi.listBatches });
+  const { data: roles } = useQuery({ queryKey: ['roles'], queryFn: accessApi.listRoles });
   const { data: zones } = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
   const { data: departments } = useQuery({
     queryKey: ['departments'],
@@ -67,8 +66,8 @@ const InviteEmployeePage = () => {
   });
 
   const managers = (employees ?? []).filter((e) => e.status !== 'inactive');
-  // The Employee batch attaches automatically — offering it would only confuse.
-  const grantableBatches = (batches ?? []).filter((b) => b.name !== 'Employee');
+  // The Employee role attaches automatically — offering it would only confuse.
+  const grantableRoles = (roles ?? []).filter((r) => r.key !== 'role-employee');
 
   const invite = useMutation({
     mutationFn: employeesApi.invite,
@@ -78,8 +77,8 @@ const InviteEmployeePage = () => {
     },
   });
 
-  const toggleBatch = (id: string) =>
-    setBatchIds((prev) => (prev.includes(id) ? prev.filter((b) => b !== id) : [...prev, id]));
+  const toggleRole = (id: string) =>
+    setRoleIds((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -88,7 +87,7 @@ const InviteEmployeePage = () => {
       name,
       reportsTo,
       level,
-      batchIds,
+      roleIds,
       ...(baseZoneId ? { baseZoneId } : {}),
       ...(dateOfJoining ? { dateOfJoining } : {}),
       ...(departmentId ? { departmentId } : {}),
@@ -114,7 +113,7 @@ const InviteEmployeePage = () => {
     setName('');
     setLevel('L1');
     setReportsTo('');
-    setBatchIds([]);
+    setRoleIds([]);
     setDateOfJoining('');
     setDepartmentId('');
     setDesignation('');
@@ -302,25 +301,23 @@ const InviteEmployeePage = () => {
 
         <div className='space-y-1'>
           <label className={labelClass}>Roles to give</label>
-          <p className='text-xs text-slate-500'>Everyone (basic) is given automatically.</p>
+          <p className='text-xs text-slate-500'>
+            The Employee role (the basics) is given automatically.
+          </p>
           <div className='mt-1 space-y-1.5'>
-            {grantableBatches.map((b) => (
-              <label key={b.id} className='flex items-center gap-2 text-sm text-slate-700'>
+            {grantableRoles.map((r) => (
+              <label key={r.id} className='flex items-center gap-2 text-sm text-slate-700'>
                 <input
                   type='checkbox'
-                  checked={batchIds.includes(b.id)}
-                  onChange={() => toggleBatch(b.id)}
+                  checked={roleIds.includes(r.id)}
+                  onChange={() => toggleRole(r.id)}
                   className='rounded border-slate-300'
                 />
-                {roleLabel(b.name)}
-                {(ROLE_INFO[b.name]?.blurb ?? b.description) && (
-                  <span className='text-xs text-slate-500'>
-                    — {ROLE_INFO[b.name]?.blurb ?? b.description}
-                  </span>
-                )}
+                {r.name}
+                {r.description && <span className='text-xs text-slate-500'>— {r.description}</span>}
               </label>
             ))}
-            {grantableBatches.length === 0 && (
+            {grantableRoles.length === 0 && (
               <p className='text-xs text-slate-500'>No other roles yet.</p>
             )}
           </div>

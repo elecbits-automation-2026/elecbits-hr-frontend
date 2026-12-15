@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { chipClass, fmtDay } from '@constants/Common/ops.constants';
 import { meApi } from '@services/api/me.api';
 import { opsApi } from '@services/api/ops.api';
-import { holdsAccess } from '@utils/sections';
+import { holds } from '@utils/sections';
 
 /**
  * Person sheet, OPS only: what they hold (read-only — changes happen in
@@ -11,7 +11,7 @@ import { holdsAccess } from '@utils/sections';
  */
 const PersonAssets = ({ employeeId }: { employeeId: string }) => {
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const isOps = !!me.data && holdsAccess(me.data, 'ops.assets');
+  const isOps = !!me.data && holds(me.data, 'asset:view');
   const held = useQuery({
     queryKey: ['ops-assets-of', employeeId],
     queryFn: () => opsApi.listAssets(employeeId),

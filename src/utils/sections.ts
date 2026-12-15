@@ -1,10 +1,7 @@
 import type { Me } from '@app-types/api.types';
-import {
-  APP_SECTION,
-  SECTION_BATCHES,
-  type AppSection,
-} from '@constants/Common/auth/portal.constants';
-import { HR_NAV, type HrNavItem, type HrNeed } from '@constants/Common/navigation/nav.constants';
+import { APP_SECTION, type AppSection } from '@constants/Common/auth/portal.constants';
+import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
+import { HR_NAV, type HrNavItem } from '@constants/Common/navigation/nav.constants';
 import {
   HOME_ROUTE,
   HR_ASSETS_ROUTE,
@@ -24,36 +21,23 @@ export const canEnterSection = (me: Me, section: AppSection): boolean =>
   section === APP_SECTION.employee ||
   me.isOwner ||
   me.isSuperadmin ||
-  // HR: any HR page this person's grants open (BUG-001 — grants, not role names).
-  (section === APP_SECTION.hr
-    ? hrItemsFor(me).length > 0
-    : (SECTION_BATCHES[section] ?? []).some((batch) => me.batches.includes(batch)));
-
-/** Department- or company-wide: a grant on only oneself or one's team opens no HR page. */
-const BROAD_SCOPES = ['org', 'dept'];
+  // HR: any HR page this person's permissions open. Admin: the flags above only.
+  (section === APP_SECTION.hr && hrItemsFor(me).length > 0);
 
 /**
- * Does this person hold `module`/`action` at department or company scope?
- * Owner/SuperAdmin pass. The same grant rows the server checks — UX only.
+ * Does this person hold `key`? Owner/SuperAdmin hold everything. The same keys the server
+ * checks on every request — this is visibility only.
  */
-export const holdsAccess = (
-  me: Me,
-  module: string,
-  action: HrNeed['action'] = 'read',
-  opts: { orgOnly?: boolean } = {},
-): boolean =>
-  me.isOwner ||
-  me.isSuperadmin ||
-  (me.access ?? []).some(
-    (g) =>
-      g.module === module &&
-      g.action === action &&
-      (opts.orgOnly ? g.scope === 'org' : BROAD_SCOPES.includes(g.scope)),
-  );
+export const holds = (me: Me, key: PermissionKey): boolean =>
+  me.isOwner || me.isSuperadmin || me.permissions.includes(key);
+
+/** Holds at least one of `keys`. */
+export const holdsAny = (me: Me, keys: readonly PermissionKey[]): boolean =>
+  keys.some((k) => holds(me, k));
 
 /** The HR pages this person may open — the sidebar list and the guard both use it. */
 export const hrItemsFor = (me: Me): HrNavItem[] =>
-  HR_NAV.filter((item) => item.needs.some((n) => holdsAccess(me, n.module, n.action)));
+  HR_NAV.filter((item) => holdsAny(me, item.needs));
 
 /** Each HR portal's own main page, in the order a multi-portal person lands. */
 const PORTAL_HOME: { portal: string; to: string }[] = [
@@ -63,7 +47,7 @@ const PORTAL_HOME: { portal: string; to: string }[] = [
   { portal: 'OPS', to: HR_ASSETS_ROUTE },
 ];
 
-/** Plain names for the teams behind each portal batch (for "this page is for …"). */
+/** Plain names for the teams behind each HR portal (for "this page is for …"). */
 const PORTAL_TEAM: Record<string, string> = {
   HRBP: 'HR',
   TA: 'hiring (TA)',

@@ -147,7 +147,7 @@ const Positions = ({
   meId: string | undefined;
 }) => {
   const queryClient = useQueryClient();
-  // Only reports in the TA batch: the JD, scorecard and candidates sit behind it.
+  // Only reports on the hiring team (position:recruit): the JD, scorecard and candidates sit behind it.
   const team = useQuery({
     queryKey: ['hiring-recruiters'],
     queryFn: hiringApi.recruiters,
