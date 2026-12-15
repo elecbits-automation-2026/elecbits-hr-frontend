@@ -187,7 +187,10 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
               onChange={(e) => set('level', e.target.value as Level)}
               className={inputClass}
             >
-              {LEVELS.map((l) => (
+              {/* One level at a time, up or down (BUG-025). */}
+              {LEVELS.filter(
+                (l) => Math.abs(LEVELS.indexOf(l) - LEVELS.indexOf(employee.level as Level)) <= 1,
+              ).map((l) => (
                 <option key={l} value={l}>
                   {l}
                 </option>
