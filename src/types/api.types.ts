@@ -527,6 +527,9 @@ export interface AttendanceDay {
   checkInAt: string | null;
   checkOutAt: string | null;
   source: AttendanceSource | null;
+  /** 'web' = punched from a laptop/desktop (flagged); 'app' = the phone app. */
+  checkInChannel: 'web' | 'app' | null;
+  checkOutChannel: 'web' | 'app' | null;
   workedHours: number | null;
   holidayName: string | null;
   leaveType: string | null;
@@ -551,6 +554,8 @@ export interface AttendanceSummary {
   earlyOuts: number;
   /** Days HR marked by hand (regularized) this month. */
   regularized: number;
+  /** Days with a laptop/desktop (web) punch — flagged. */
+  web: number;
 }
 
 export interface MyAttendance {

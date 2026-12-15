@@ -78,6 +78,7 @@ const title = (d: AttendanceDay, isToday: boolean): string => {
   if (d.checkOutTiming) parts.push(`out ${outTimingLabel[d.checkOutTiming]}`);
   if (d.workedHours !== null) parts.push(`${d.workedHours}h`);
   if (d.source === 'regularized') parts.push(regularizedNote(d));
+  if (d.checkInChannel === 'web' || d.checkOutChannel === 'web') parts.push('web clock-in');
   return parts.join(' · ');
 };
 
@@ -135,6 +136,16 @@ const DayDetail = ({
           : day.source === 'remote'
             ? 'remote (approved)'
             : 'office',
+      ]);
+    }
+    if (day.checkInChannel || day.checkOutChannel) {
+      const label = (c: 'web' | 'app' | null) =>
+        c === 'web' ? 'laptop (web — flagged)' : c === 'app' ? 'phone app' : '—';
+      rows.push([
+        'Punched from',
+        day.checkOutChannel && day.checkOutChannel !== day.checkInChannel
+          ? `in: ${label(day.checkInChannel)} · out: ${label(day.checkOutChannel)}`
+          : label(day.checkInChannel),
       ]);
     }
     if (day.source === 'regularized') {

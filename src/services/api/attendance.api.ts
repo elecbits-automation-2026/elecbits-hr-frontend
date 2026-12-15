@@ -8,6 +8,7 @@ import type {
   WfhRequest,
 } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
+import type { PunchClient } from '@utils/punchClient';
 
 /**
  * Attendance: punches, classified month views, holidays, and the two
@@ -19,10 +20,16 @@ export const attendanceApi = {
   // radius it records remote (flagged); beyond that the backend rejects the
   // punch unless an approved remote-work request covers today.
   // `accuracyM` lets the server refuse a fix too vague to judge (LOCATION_TOO_VAGUE).
-  checkIn: async (coords?: { lat: number; lng: number; accuracyM?: number }) =>
-    (await api.post('/attendance/check-in', coords ?? {})).data,
-  checkOut: async (coords?: { lat: number; lng: number; accuracyM?: number }) =>
-    (await api.post('/attendance/check-out', coords ?? {})).data,
+  // `client` says laptop ('web', no location), phone app ('app') or phone
+  // browser ('mobile_browser', refused) — see utils/punchClient.
+  checkIn: async (
+    coords: { lat: number; lng: number; accuracyM?: number } | undefined,
+    client: PunchClient,
+  ) => (await api.post('/attendance/check-in', { ...coords, client })).data,
+  checkOut: async (
+    coords: { lat: number; lng: number; accuracyM?: number } | undefined,
+    client: PunchClient,
+  ) => (await api.post('/attendance/check-out', { ...coords, client })).data,
   me: async (month?: string): Promise<MyAttendance> =>
     (await api.get<MyAttendance>('/attendance/me', { params: { month } })).data,
   team: async (month?: string): Promise<EmployeeAttendance[]> =>

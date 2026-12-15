@@ -161,6 +161,12 @@ const AttendancePage = () => {
                   <th className='py-2 pr-3 font-medium'>Late ins</th>
                   <th className='py-2 pr-3 font-medium'>Early outs</th>
                   <th className='py-2 pr-3 font-medium'>Marked by HR</th>
+                  <th
+                    className='py-2 pr-3 font-medium'
+                    title='Days clocked from a laptop (needs a remote-work request) — flagged'
+                  >
+                    Web
+                  </th>
                   <th className='py-2 font-medium'></th>
                 </tr>
               </thead>
@@ -188,6 +194,11 @@ const AttendancePage = () => {
                       title='Days HR marked by hand — hover the day in the calendar for the reason'
                     >
                       {t.summary.regularized}
+                    </td>
+                    <td
+                      className={`py-2 pr-3 ${t.summary.web > 0 ? 'font-medium text-amber-700' : ''}`}
+                    >
+                      {t.summary.web}
                     </td>
                     <td className='py-2'>
                       <button

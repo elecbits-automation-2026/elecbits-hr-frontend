@@ -14,9 +14,19 @@ const labelClass = 'block text-xs font-medium text-slate-600';
  * person may punch from outside the office zones, and a decline turns those
  * days absent (learner, 2026-11-05).
  */
-const WfhModal = ({ onClose }: { onClose: () => void }) => {
+const WfhModal = ({
+  onClose,
+  initialDate = '',
+  note,
+}: {
+  onClose: () => void;
+  /** Pre-fill the dates (the laptop Clock in opens this for today). */
+  initialDate?: string;
+  /** Why the form opened, shown above the fields. */
+  note?: string;
+}) => {
   const queryClient = useQueryClient();
-  const [startDate, setStartDate] = useState('');
+  const [startDate, setStartDate] = useState(initialDate);
   const [endDate, setEndDate] = useState('');
   const [reason, setReason] = useState('');
   // Remote work is never for days gone by (the server refuses them too).
@@ -55,6 +65,8 @@ const WfhModal = ({ onClose }: { onClose: () => void }) => {
             ✕
           </button>
         </div>
+
+        {note && <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>{note}</p>}
 
         <div className='grid grid-cols-2 gap-3'>
           <div className='space-y-1'>
