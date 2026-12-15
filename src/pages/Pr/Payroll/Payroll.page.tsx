@@ -24,6 +24,7 @@ import { payrollApi } from '@services/api/payroll.api';
 import { apiErrorMessage } from '@utils/apiError';
 import { holds } from '@utils/sections';
 import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 /** True once the month's last day has started (server checks the same). */
@@ -185,13 +186,13 @@ type PayrollTab = keyof typeof TAB_LABELS;
  * answer "no access". Visibility only — the server still checks every call.
  */
 const TAB_NEEDS: Record<PayrollTab, PermissionKey> = {
-  runs: 'payroll-run:view',
-  compensation: 'compensation:view',
-  tds: 'tds:view',
-  reimbursements: 'reimbursement:view',
-  loans: 'loan:view',
-  statutory: 'payroll-run:view',
-  settings: 'payroll-setting:view',
+  runs: PERMISSIONS.PAYROLL_RUN.VIEW,
+  compensation: PERMISSIONS.COMPENSATION.VIEW,
+  tds: PERMISSIONS.TDS.VIEW,
+  reimbursements: PERMISSIONS.REIMBURSEMENT.VIEW,
+  loans: PERMISSIONS.LOAN.VIEW,
+  statutory: PERMISSIONS.PAYROLL_RUN.VIEW,
+  settings: PERMISSIONS.PAYROLL_SETTING.VIEW,
 };
 const TAB_ORDER: PayrollTab[] = [
   'runs',

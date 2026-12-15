@@ -4,6 +4,7 @@ import { chipClass, fmtDay } from '@constants/Common/ops.constants';
 import { meApi } from '@services/api/me.api';
 import { opsApi } from '@services/api/ops.api';
 import { holds } from '@utils/sections';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 /**
  * Person sheet, OPS only: what they hold (read-only — changes happen in
@@ -11,7 +12,7 @@ import { holds } from '@utils/sections';
  */
 const PersonAssets = ({ employeeId }: { employeeId: string }) => {
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const isOps = !!me.data && holds(me.data, 'asset:view');
+  const isOps = !!me.data && holds(me.data, PERMISSIONS.ASSET.VIEW);
   const held = useQuery({
     queryKey: ['ops-assets-of', employeeId],
     queryFn: () => opsApi.listAssets(employeeId),

@@ -16,6 +16,7 @@ import { recognitionsApi } from '@services/api/recognitions.api';
 import { apiErrorMessage } from '@utils/apiError';
 import { holds } from '@utils/sections';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
@@ -284,7 +285,7 @@ const RecognitionPage = () => {
   // the sheet behind it — their own chain (RM), or the whole roster (HR).
   // The server enforces the same gate; this just avoids dead-end clicks.
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
-  const isHr = me.data ? holds(me.data, 'recognition:approve') : false;
+  const isHr = me.data ? holds(me.data, PERMISSIONS.RECOGNITION.APPROVE) : false;
   const myTeam = useQuery({
     queryKey: ['my-team'],
     queryFn: meApi.team,

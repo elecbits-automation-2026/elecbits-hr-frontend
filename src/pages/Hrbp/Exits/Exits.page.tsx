@@ -16,6 +16,7 @@ import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
 import { holds } from '@utils/sections';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 type Tab = 'submitted' | 'accepted' | 'relieved' | 'closed';
 const TAB_LABELS: Record<Tab, string> = {
@@ -157,7 +158,7 @@ const ExitsPage = () => {
     queryClient.invalidateQueries({ queryKey: ['exit', openId] });
   };
   const rows = (list.data ?? []).filter((x) => inTab(tab, x.status));
-  const isHr = !!me.data && holds(me.data, 'exit:terminate');
+  const isHr = !!me.data && holds(me.data, PERMISSIONS.EXIT.TERMINATE);
 
   return (
     <div className='w-full max-w-5xl space-y-4'>

@@ -7,6 +7,7 @@ import { attendanceApi } from '@services/api/attendance.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { ROLE_KEYS } from '@constants/Common/auth/permissions.generated';
 
 const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 
@@ -67,7 +68,7 @@ const InviteEmployeePage = () => {
 
   const managers = (employees ?? []).filter((e) => e.status !== 'inactive');
   // The Employee role attaches automatically — offering it would only confuse.
-  const grantableRoles = (roles ?? []).filter((r) => r.key !== 'role-employee');
+  const grantableRoles = (roles ?? []).filter((r) => r.key !== ROLE_KEYS.EMPLOYEE);
 
   const invite = useMutation({
     mutationFn: employeesApi.invite,

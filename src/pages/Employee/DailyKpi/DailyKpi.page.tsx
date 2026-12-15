@@ -7,6 +7,7 @@ import { dailyKpiApi } from '@services/api/dailyKpi.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
 import { holds } from '@utils/sections';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 type Tab = 'me' | 'team' | 'org';
 
@@ -470,7 +471,7 @@ const DailyKpiPage = () => {
   const [date, setDate] = useState(today);
   const [tab, setTab] = useState<Tab>('me');
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const isHr = me.data ? holds(me.data, 'daily-kpi:view-any') : false;
+  const isHr = me.data ? holds(me.data, PERMISSIONS.DAILY_KPI.VIEW_ANY) : false;
   const isRm = !!me.data?.hasReports;
 
   const fetchers = { me: dailyKpiApi.mine, team: dailyKpiApi.team, org: dailyKpiApi.org };

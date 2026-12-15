@@ -20,6 +20,7 @@ import { leavesApi } from '@services/api/leaves.api';
 import { meApi } from '@services/api/me.api';
 import { holds, holdsAny } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 const todayStr = () => new Date().toLocaleDateString('en-CA');
@@ -208,7 +209,7 @@ const HomePage = () => {
               />
             </>
           )}
-          {holdsAny(me, ['onboarding:view', 'policy-tracker:view']) && (
+          {holdsAny(me, [PERMISSIONS.ONBOARDING.VIEW, PERMISSIONS.POLICY_TRACKER.VIEW]) && (
             <>
               <QuickAction
                 to={HR_ONBOARDING_ROUTE}
@@ -222,7 +223,7 @@ const HomePage = () => {
               />
             </>
           )}
-          {holds(me, 'payroll-run:view') && (
+          {holds(me, PERMISSIONS.PAYROLL_RUN.VIEW) && (
             <QuickAction
               to={HR_PAYROLL_ROUTE}
               title='Payroll'

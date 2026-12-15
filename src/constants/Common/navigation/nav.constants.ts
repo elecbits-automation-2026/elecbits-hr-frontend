@@ -48,6 +48,7 @@ import {
   PROFILE_ROUTE,
 } from './routes.constants';
 import type { PermissionKey } from '../auth/permissions.generated';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 export interface NavItem {
   label: string;
@@ -91,45 +92,65 @@ export interface HrNavItem extends NavItem {
 export const EMPLOYEE_NAV: NavItem[] = [
   // Me (no heading)
   { label: 'Home', to: HOME_ROUTE, end: true, group: 'me' },
-  { label: 'My profile', to: PROFILE_ROUTE, group: 'me', needs: ['profile:view'] },
-  { label: 'Attendance', to: MY_ATTENDANCE_ROUTE, group: 'me', needs: ['attendance:view'] },
-  { label: 'Leave', to: MY_LEAVES_ROUTE, group: 'me', needs: ['leave:view'] },
-  { label: 'Pay', to: MY_PAYSLIPS_ROUTE, group: 'me', needs: ['payslip:view-own'] },
+  { label: 'My profile', to: PROFILE_ROUTE, group: 'me', needs: [PERMISSIONS.PROFILE.VIEW] },
+  {
+    label: 'Attendance',
+    to: MY_ATTENDANCE_ROUTE,
+    group: 'me',
+    needs: [PERMISSIONS.ATTENDANCE.VIEW],
+  },
+  { label: 'Leave', to: MY_LEAVES_ROUTE, group: 'me', needs: [PERMISSIONS.LEAVE.VIEW] },
+  { label: 'Pay', to: MY_PAYSLIPS_ROUTE, group: 'me', needs: [PERMISSIONS.PAYSLIP.VIEW_OWN] },
   {
     label: 'Expense claims',
     to: REIMBURSEMENTS_ROUTE,
     group: 'me',
-    needs: ['reimbursement:view-own'],
+    needs: [PERMISSIONS.REIMBURSEMENT.VIEW_OWN],
   },
-  { label: 'My equipment', to: MY_ASSETS_ROUTE, group: 'me', needs: ['my-asset:view'] },
+  { label: 'My equipment', to: MY_ASSETS_ROUTE, group: 'me', needs: [PERMISSIONS.MY_ASSET.VIEW] },
   // Shown only while it applies (me.showOnboarding) — PortalShell filters it.
-  { label: 'Onboarding', to: ONBOARDING_ROUTE, group: 'me', needs: ['my-onboarding:view'] },
+  {
+    label: 'Onboarding',
+    to: ONBOARDING_ROUTE,
+    group: 'me',
+    needs: [PERMISSIONS.MY_ONBOARDING.VIEW],
+  },
   // Work
-  { label: 'Goals & updates', to: PERFORMANCE_ROUTE, group: 'work', needs: ['goal:view'] },
-  { label: 'Daily KPI', to: DAILY_KPI_ROUTE, group: 'work', needs: ['daily-kpi:view'] },
-  { label: 'Career path', to: GROWTH_ROUTE, group: 'work', needs: ['career:view'] },
-  { label: 'Awards', to: RECOGNITION_ROUTE, group: 'work', needs: ['recognition:view'] },
+  {
+    label: 'Goals & updates',
+    to: PERFORMANCE_ROUTE,
+    group: 'work',
+    needs: [PERMISSIONS.GOAL.VIEW],
+  },
+  { label: 'Daily KPI', to: DAILY_KPI_ROUTE, group: 'work', needs: [PERMISSIONS.DAILY_KPI.VIEW] },
+  { label: 'Career path', to: GROWTH_ROUTE, group: 'work', needs: [PERMISSIONS.CAREER.VIEW] },
+  { label: 'Awards', to: RECOGNITION_ROUTE, group: 'work', needs: [PERMISSIONS.RECOGNITION.VIEW] },
   // My team (RMs only — me.hasReports): People / Attendance / Leave tabs. The
   // old Team attendance and Team leaves pages are tabs inside it now.
-  { label: 'My team', to: MY_TEAM_ROUTE, group: 'team', needs: ['team:view'] },
+  { label: 'My team', to: MY_TEAM_ROUTE, group: 'team', needs: [PERMISSIONS.TEAM.VIEW] },
   // Company
-  { label: 'Policies', to: POLICIES_ROUTE, group: 'company', needs: ['policy:view'] },
+  { label: 'Policies', to: POLICIES_ROUTE, group: 'company', needs: [PERMISSIONS.POLICY.VIEW] },
   {
     label: 'Concerns & open door',
     to: GRIEVANCES_ROUTE,
     group: 'company',
-    needs: ['concern:raise', 'open-door:book'],
+    needs: [PERMISSIONS.CONCERN.RAISE, PERMISSIONS.OPEN_DOOR.BOOK],
   },
   // Hiring items show only to seat holders — PortalShell filters them.
-  { label: 'Hiring plan', to: HIRING_PLAN_ROUTE, group: 'hiring', needs: ['hiring-plan:view'] },
+  {
+    label: 'Hiring plan',
+    to: HIRING_PLAN_ROUTE,
+    group: 'hiring',
+    needs: [PERMISSIONS.HIRING_PLAN.VIEW],
+  },
   { label: 'Hiring approvals', to: HIRING_APPROVALS_ROUTE, group: 'hiring' },
   {
     label: 'My interviews',
     to: HIRING_INTERVIEWS_ROUTE,
     group: 'hiring',
-    needs: ['interview:conduct'],
+    needs: [PERMISSIONS.INTERVIEW.CONDUCT],
   },
-  { label: 'Joiners', to: HIRING_JOINERS_ROUTE, group: 'hiring', needs: ['joiner:view'] },
+  { label: 'Joiners', to: HIRING_JOINERS_ROUTE, group: 'hiring', needs: [PERMISSIONS.JOINER.VIEW] },
   // Resign lives on My profile now (a link at the bottom), not in the menu.
 ];
 
@@ -144,52 +165,77 @@ export const HIRING_APPROVER_ROUTES: string[] = [HIRING_APPROVALS_ROUTE];
 export const INTERVIEWER_ROUTES: string[] = [HIRING_INTERVIEWS_ROUTE];
 
 export const HR_NAV: HrNavItem[] = [
-  { label: 'People', to: HR_PEOPLE_ROUTE, portal: 'HRBP', needs: ['employee:view'] },
+  { label: 'People', to: HR_PEOPLE_ROUTE, portal: 'HRBP', needs: [PERMISSIONS.EMPLOYEE.VIEW] },
   // Everyone can read the org chart, so changing it is what opens these two.
-  { label: 'Org structure', to: HR_ORG_ROUTE, portal: 'HRBP', needs: ['department:update'] },
-  { label: 'Departments', to: HR_DEPARTMENTS_ROUTE, portal: 'HRBP', needs: ['department:update'] },
+  {
+    label: 'Org structure',
+    to: HR_ORG_ROUTE,
+    portal: 'HRBP',
+    needs: [PERMISSIONS.DEPARTMENT.UPDATE],
+  },
+  {
+    label: 'Departments',
+    to: HR_DEPARTMENTS_ROUTE,
+    portal: 'HRBP',
+    needs: [PERMISSIONS.DEPARTMENT.UPDATE],
+  },
   {
     label: 'Trainings',
     to: HR_TRAININGS_ROUTE,
     portal: 'HRBP',
-    needs: ['training:view-any', 'training:manage-any'],
+    needs: [PERMISSIONS.TRAINING.VIEW_ANY, PERMISSIONS.TRAINING.MANAGE_ANY],
   },
   // HR accepts and clears, OPS clears assets, payroll works the F&F.
   {
     label: 'Exits',
     to: HR_EXITS_ROUTE,
     portal: ['HRBP', 'PR', 'OPS'],
-    needs: ['exit:view', 'exit-fnf:view', 'exit-asset:clear'],
+    needs: [PERMISSIONS.EXIT.VIEW, PERMISSIONS.EXIT_FNF.VIEW, PERMISSIONS.EXIT_ASSET.CLEAR],
   },
-  { label: 'Leaves', to: HR_LEAVES_ROUTE, portal: 'HRBP', needs: ['leave:view-all'] },
-  { label: 'Attendance', to: HR_ATTENDANCE_ROUTE, portal: 'HRBP', needs: ['attendance:view-all'] },
+  { label: 'Leaves', to: HR_LEAVES_ROUTE, portal: 'HRBP', needs: [PERMISSIONS.LEAVE.VIEW_ALL] },
+  {
+    label: 'Attendance',
+    to: HR_ATTENDANCE_ROUTE,
+    portal: 'HRBP',
+    needs: [PERMISSIONS.ATTENDANCE.VIEW_ALL],
+  },
   {
     label: 'Policies',
     to: HR_POLICIES_ROUTE,
     portal: 'HRBP',
-    needs: ['policy:view-all', 'policy-tracker:view'],
+    needs: [PERMISSIONS.POLICY.VIEW_ALL, PERMISSIONS.POLICY_TRACKER.VIEW],
   },
-  { label: 'Onboarding', to: HR_ONBOARDING_ROUTE, portal: 'HRBP', needs: ['onboarding:view'] },
+  {
+    label: 'Onboarding',
+    to: HR_ONBOARDING_ROUTE,
+    portal: 'HRBP',
+    needs: [PERMISSIONS.ONBOARDING.VIEW],
+  },
   {
     label: 'Quarter reports',
     to: HR_QUARTER_REPORTS_ROUTE,
     portal: 'HRBP',
-    needs: ['quarter-report:view-any', 'quarter:close'],
+    needs: [PERMISSIONS.QUARTER_REPORT.VIEW_ANY, PERMISSIONS.QUARTER.CLOSE],
   },
   {
     label: 'Settings',
     to: HR_SETTINGS_ROUTE,
     portal: 'HRBP',
     needs: [
-      'people-setting:view',
-      'leave-setting:view',
-      'attendance-setting:view',
-      'payroll-setting:view',
-      'ops-setting:view',
+      PERMISSIONS.PEOPLE_SETTING.VIEW,
+      PERMISSIONS.LEAVE_SETTING.VIEW,
+      PERMISSIONS.ATTENDANCE_SETTING.VIEW,
+      PERMISSIONS.PAYROLL_SETTING.VIEW,
+      PERMISSIONS.OPS_SETTING.VIEW,
     ],
   },
-  { label: 'Hiring', to: HR_HIRING_ROUTE, portal: 'TA', needs: ['requisition:view'] },
-  { label: 'Candidates', to: HR_CANDIDATES_ROUTE, portal: 'TA', needs: ['candidate:view'] },
+  { label: 'Hiring', to: HR_HIRING_ROUTE, portal: 'TA', needs: [PERMISSIONS.REQUISITION.VIEW] },
+  {
+    label: 'Candidates',
+    to: HR_CANDIDATES_ROUTE,
+    portal: 'TA',
+    needs: [PERMISSIONS.CANDIDATE.VIEW],
+  },
   {
     label: 'Payroll',
     to: HR_PAYROLL_ROUTE,
@@ -197,24 +243,34 @@ export const HR_NAV: HrNavItem[] = [
     // Runs, salaries (CTC), bank details, loans, TDS and claims are separate permissions;
     // any one opens the page, and its tabs filter to what is held.
     needs: [
-      'payroll-run:view',
-      'compensation:view',
-      'bank-details:view',
-      'loan:view',
-      'tds:view',
-      'reimbursement:view',
+      PERMISSIONS.PAYROLL_RUN.VIEW,
+      PERMISSIONS.COMPENSATION.VIEW,
+      PERMISSIONS.BANK_DETAILS.VIEW,
+      PERMISSIONS.LOAN.VIEW,
+      PERMISSIONS.TDS.VIEW,
+      PERMISSIONS.REIMBURSEMENT.VIEW,
     ],
   },
-  { label: 'Assets', to: HR_ASSETS_ROUTE, portal: 'OPS', needs: ['asset:view'] },
+  { label: 'Assets', to: HR_ASSETS_ROUTE, portal: 'OPS', needs: [PERMISSIONS.ASSET.VIEW] },
   {
     label: 'Asset requests',
     to: HR_ASSET_REQUESTS_ROUTE,
     portal: 'OPS',
-    needs: ['asset-request:view'],
+    needs: [PERMISSIONS.ASSET_REQUEST.VIEW],
   },
-  { label: 'Gate passes', to: HR_GATE_PASSES_ROUTE, portal: 'OPS', needs: ['gate-pass:view'] },
-  { label: 'Stock', to: HR_STOCK_ROUTE, portal: 'OPS', needs: ['stock:view'] },
-  { label: 'OPS setup', to: HR_OPS_SETUP_ROUTE, portal: 'OPS', needs: ['asset-category:view'] },
+  {
+    label: 'Gate passes',
+    to: HR_GATE_PASSES_ROUTE,
+    portal: 'OPS',
+    needs: [PERMISSIONS.GATE_PASS.VIEW],
+  },
+  { label: 'Stock', to: HR_STOCK_ROUTE, portal: 'OPS', needs: [PERMISSIONS.STOCK.VIEW] },
+  {
+    label: 'OPS setup',
+    to: HR_OPS_SETUP_ROUTE,
+    portal: 'OPS',
+    needs: [PERMISSIONS.ASSET_CATEGORY.VIEW],
+  },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
