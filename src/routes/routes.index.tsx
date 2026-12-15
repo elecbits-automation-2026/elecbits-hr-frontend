@@ -49,6 +49,8 @@ const ConcernFollowUpPage = lazyRoute(
 const PeoplePage = lazyRoute(() => import('@pages/Hrbp/People/People.page'));
 const OrgStructurePage = lazyRoute(() => import('@pages/Hrbp/OrgStructure/OrgStructure.page'));
 const DepartmentsPage = lazyRoute(() => import('@pages/Hrbp/Departments/Departments.page'));
+const DesignationsPage = lazyRoute(() => import('@pages/Hrbp/Designations/Designations.page'));
+const LocationsPage = lazyRoute(() => import('@pages/Hrbp/Locations/Locations.page'));
 const TrainingsPage = lazyRoute(() => import('@pages/Hrbp/Trainings/Trainings.page'));
 const SeatsPage = lazyRoute(() => import('@pages/Admin/Seats/Seats.page'));
 const ExitsPage = lazyRoute(() => import('@pages/Hrbp/Exits/Exits.page'));
@@ -76,7 +78,6 @@ const AuditLogPage = lazyRoute(() => import('@pages/Admin/Audit/AuditLog.page'))
 const AdminReimbursementsPage = lazyRoute(
   () => import('@pages/Admin/Reimbursements/AdminReimbursements.page'),
 );
-const PunchZonesPage = lazyRoute(() => import('@pages/Admin/Zones/PunchZones.page'));
 const OrgSettingsPage = lazyRoute(() => import('@pages/Admin/Settings/OrgSettings.page'));
 
 /*
@@ -345,6 +346,22 @@ const AppRoutes = () => (
         }
       />
       <Route
+        path='designations'
+        element={
+          <RouteScreen title={ROUTE_TITLES.hrDesignations}>
+            <DesignationsPage />
+          </RouteScreen>
+        }
+      />
+      <Route
+        path='locations'
+        element={
+          <RouteScreen title={ROUTE_TITLES.hrLocations}>
+            <LocationsPage />
+          </RouteScreen>
+        }
+      />
+      <Route
         path='trainings'
         element={
           <RouteScreen title={ROUTE_TITLES.hrTrainings}>
@@ -509,14 +526,8 @@ const AppRoutes = () => (
           </RouteScreen>
         }
       />
-      <Route
-        path='punch-zones'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminPunchZones}>
-            <PunchZonesPage />
-          </RouteScreen>
-        }
-      />
+      {/* Punch zones became HR-managed locations (address + punch zone). */}
+      <Route path='punch-zones' element={<Navigate to='/hr/locations' replace />} />
       <Route
         path='settings'
         element={

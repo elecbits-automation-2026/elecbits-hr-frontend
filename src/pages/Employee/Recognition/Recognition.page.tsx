@@ -314,7 +314,7 @@ const RecognitionPage = () => {
         id: emp.id,
         name: emp.name,
         employeeCode: emp.employeeCode,
-        designation: emp.designation,
+        designation: emp.designationName,
         department: emp.departmentName ?? null,
         level: emp.level,
         status: emp.status,

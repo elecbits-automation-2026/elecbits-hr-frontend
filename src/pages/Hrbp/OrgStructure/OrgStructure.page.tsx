@@ -193,7 +193,7 @@ const Node = ({
           </span>
         )}
         <span className='truncate text-xs text-slate-500'>
-          {[node.person.designation, dept].filter(Boolean).join(' · ')}
+          {[node.person.designationName, dept].filter(Boolean).join(' · ')}
         </span>
         {node.children.length > 0 && (
           <span className='whitespace-nowrap text-xs text-slate-500'>
@@ -273,7 +273,7 @@ const OrgStructurePage = () => {
       id: p.id,
       name: p.name,
       employeeCode: p.employeeCode,
-      designation: p.designation,
+      designation: p.designationName,
       department: deptName(p.departmentId ?? null),
       level: p.level,
       status: p.status,

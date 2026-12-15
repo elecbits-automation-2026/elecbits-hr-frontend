@@ -3,7 +3,6 @@ import {
   ADMIN_ACCESS_ROUTE,
   ADMIN_SEATS_ROUTE,
   ADMIN_INVITE_ROUTE,
-  ADMIN_PUNCH_ZONES_ROUTE,
   ADMIN_SETTINGS_ROUTE,
   ADMIN_HIRING_APPROVALS_ROUTE,
   ADMIN_REIMBURSEMENTS_ROUTE,
@@ -12,6 +11,8 @@ import {
   HR_ASSETS_ROUTE,
   HR_ASSET_REQUESTS_ROUTE,
   HR_DEPARTMENTS_ROUTE,
+  HR_DESIGNATIONS_ROUTE,
+  HR_LOCATIONS_ROUTE,
   HR_TRAININGS_ROUTE,
   HR_EXITS_ROUTE,
   HR_GATE_PASSES_ROUTE,
@@ -179,6 +180,23 @@ export const HR_NAV: HrNavItem[] = [
     portal: 'HRBP',
     needs: [PERMISSIONS.DEPARTMENT.UPDATE],
   },
+  // Everyone can read both lists, so managing them is what opens these pages.
+  {
+    label: 'Designations',
+    to: HR_DESIGNATIONS_ROUTE,
+    portal: 'HRBP',
+    needs: [
+      PERMISSIONS.DESIGNATION.CREATE,
+      PERMISSIONS.DESIGNATION.UPDATE,
+      PERMISSIONS.DESIGNATION.DELETE,
+    ],
+  },
+  {
+    label: 'Locations',
+    to: HR_LOCATIONS_ROUTE,
+    portal: 'HRBP',
+    needs: [PERMISSIONS.LOCATION.CREATE, PERMISSIONS.LOCATION.UPDATE, PERMISSIONS.LOCATION.DELETE],
+  },
   {
     label: 'Trainings',
     to: HR_TRAININGS_ROUTE,
@@ -280,7 +298,6 @@ export const ADMIN_NAV: NavItem[] = [
   { label: 'Seats', to: ADMIN_SEATS_ROUTE },
   { label: 'Hiring approvals', to: ADMIN_HIRING_APPROVALS_ROUTE },
   { label: 'Reimbursements', to: ADMIN_REIMBURSEMENTS_ROUTE },
-  { label: 'Punch zones', to: ADMIN_PUNCH_ZONES_ROUTE },
   { label: 'Org settings', to: ADMIN_SETTINGS_ROUTE },
   { label: 'Audit log', to: ADMIN_AUDIT_ROUTE },
 ];

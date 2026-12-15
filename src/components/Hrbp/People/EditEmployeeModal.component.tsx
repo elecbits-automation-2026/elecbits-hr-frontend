@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { CreateEmployeeInput, Employee, EmploymentType, Level } from '@app-types/api.types';
-import { attendanceApi } from '@services/api/attendance.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
+import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
 
 const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
@@ -25,8 +26,8 @@ const formOf = (e: Employee) => ({
   level: e.level,
   reportsTo: e.reportsTo ?? '',
   departmentId: e.departmentId ?? '',
-  baseZoneId: e.baseZoneId ?? '',
-  designation: e.designation ?? '',
+  locationId: e.locationId ?? '',
+  designationId: e.designationId ?? '',
   employmentType: (e.employmentType ?? '') as '' | EmploymentType,
   dateOfJoining: e.dateOfJoining ?? '',
   offerDate: e.offerDate ?? '',
@@ -57,7 +58,6 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
     queryKey: ['departments'],
     queryFn: departmentsApi.list,
   });
-  const { data: zones } = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
 
   // A manager must be live and can't be the person themselves (the backend
   // also refuses anyone further down their own chain).
@@ -87,7 +87,7 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
 
   const changes = (): Partial<CreateEmployeeInput> => {
     const out: Record<string, unknown> = {};
-    // Personal hours travel as a pair; clearing both returns them to the zone's.
+    // Personal hours travel as a pair; clearing both returns them to the location's.
     const hoursChanged = form.workStart !== initial.workStart || form.workEnd !== initial.workEnd;
     if (hoursChanged) {
       out.workStart = form.workStart || null;
@@ -155,7 +155,18 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
         </div>
         <div className='grid grid-cols-2 gap-3'>
           {text('phone', 'Phone (10 digits)', { inputMode: 'numeric', pattern: '\\d{10}' })}
-          {text('designation', 'Designation', { maxLength: 120 })}
+          <div className='space-y-1'>
+            <label htmlFor='edit-designationId' className={labelClass}>
+              Designation
+            </label>
+            <DesignationSelect
+              id='edit-designationId'
+              value={form.designationId}
+              onChange={(v) => set('designationId', v)}
+              className={inputClass}
+              emptyLabel='Not set'
+            />
+          </div>
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
@@ -216,22 +227,16 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
             </select>
           </div>
           <div className='space-y-1'>
-            <label htmlFor='edit-baseZoneId' className={labelClass}>
-              Base location
+            <label htmlFor='edit-locationId' className={labelClass}>
+              Location
             </label>
-            <select
-              id='edit-baseZoneId'
-              value={form.baseZoneId}
-              onChange={(e) => set('baseZoneId', e.target.value)}
+            <LocationSelect
+              id='edit-locationId'
+              value={form.locationId}
+              onChange={(v) => set('locationId', v)}
               className={inputClass}
-            >
-              {!form.baseZoneId && <option value=''>Not set</option>}
-              {(zones ?? []).map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </select>
+              emptyLabel='Not set'
+            />
           </div>
         </div>
 

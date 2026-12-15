@@ -269,7 +269,14 @@ const ProfilePage = () => {
         <Fact label='Company' value='Elecbits' />
         <Fact label='Designation' value={dash(me.designation)} />
         <Fact label='Department' value={me.department?.name ?? '—'} />
-        <Fact label='Base location' value={me.baseZone?.name ?? '—'} />
+        <Fact
+          label='Location'
+          value={
+            me.location
+              ? [me.location.name, me.location.city, me.location.state].filter(Boolean).join(', ')
+              : '—'
+          }
+        />
         <Fact label='Reports to' value={person(me.manager)} />
         <Fact label='Level' value={me.level} />
         <Fact label='Employment type' value={dash(me.employmentType)} />

@@ -8,6 +8,7 @@ import { hireApi } from '@services/api/hire.api';
 import { hiringApi } from '@services/api/hiring.api';
 import { apiErrorMessage } from '@utils/apiError';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 
 const input =
   'w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:border-brand-500 focus:outline-none';
@@ -348,7 +349,6 @@ const MarkHired = ({ app, onClose }: { app: Application; onClose: () => void }) 
     employeeCode: '',
     level: 'L2',
     reportsToId: '',
-    designation: app.roleTitle,
     employmentType: 'permanent',
   });
   const [link, setLink] = useState<string | null>(null);
@@ -430,12 +430,11 @@ const MarkHired = ({ app, onClose }: { app: Application; onClose: () => void }) 
                 <option value='intern'>Intern</option>
               </select>
             </div>
-            <input
-              aria-label='Designation'
-              value={form.designation ?? ''}
-              onChange={(e) => set({ designation: e.target.value })}
-              placeholder='Designation'
+            <DesignationSelect
+              value={form.designationId ?? ''}
+              onChange={(id) => set({ designationId: id || undefined })}
               className={input}
+              emptyLabel={`Same as the role (${app.roleTitle}), if listed`}
             />
             <select
               aria-label='Reporting manager'

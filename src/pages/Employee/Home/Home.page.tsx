@@ -99,7 +99,7 @@ const HomePage = () => {
   const subtitleParts = [
     me.designation,
     me.department?.name,
-    me.baseZone?.name,
+    me.location?.name,
     me.manager ? `reports to ${me.manager.name}` : null,
   ].filter(Boolean);
 

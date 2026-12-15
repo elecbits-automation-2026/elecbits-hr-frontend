@@ -279,7 +279,7 @@ export const HeadModal = ({
               {candidates.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
-                  {p.designation ? ` · ${p.designation}` : ''}
+                  {p.designationName ? ` · ${p.designationName}` : ''}
                 </option>
               ))}
             </select>
@@ -393,7 +393,7 @@ export const MembersModal = ({
               {home.map((p) => (
                 <li key={p.id} className='flex justify-between gap-2 px-3 py-1.5'>
                   <span className='text-slate-800'>{p.name}</span>
-                  <span className='truncate text-xs text-slate-500'>{p.designation}</span>
+                  <span className='truncate text-xs text-slate-500'>{p.designationName}</span>
                 </li>
               ))}
             </ul>

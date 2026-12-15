@@ -23,6 +23,8 @@ export const ROUTE_TITLES = {
   hrPeople: 'People · Elecbits HR',
   hrOrg: 'Org structure · Elecbits HR',
   hrDepartments: 'Departments · Elecbits HR',
+  hrDesignations: 'Designations · Elecbits HR',
+  hrLocations: 'Locations · Elecbits HR',
   hrTrainings: 'Trainings · Elecbits HR',
   hiringPlan: 'Hiring plan · Elecbits HR',
   hiringApprovals: 'Hiring approvals · Elecbits HR',
@@ -49,7 +51,6 @@ export const ROUTE_TITLES = {
   adminSeats: 'Seats · Elecbits HR',
   adminAudit: 'Audit log · Elecbits HR',
   adminReimbursements: 'Reimbursements · Admin · Elecbits HR',
-  adminPunchZones: 'Punch zones · Elecbits HR',
   adminSettings: 'Org settings · Elecbits HR',
   notFound: 'Not found · Elecbits HR',
 } as const;

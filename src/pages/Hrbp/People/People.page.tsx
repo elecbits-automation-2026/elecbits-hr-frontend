@@ -34,7 +34,7 @@ const toSheetPerson = (e: Employee): SheetPerson => ({
   id: e.id,
   name: e.name,
   employeeCode: e.employeeCode,
-  designation: e.designation,
+  designation: e.designationName,
   department: e.departmentName ?? null,
   level: e.level,
   status: e.status,
@@ -179,7 +179,9 @@ const PeoplePage = () => {
                         <td className='px-4 py-3 font-medium text-slate-800'>{employee.name}</td>
                         <td className='px-4 py-3 text-slate-500'>{employee.employeeCode}</td>
                         <td className='px-4 py-3 text-slate-500'>{employee.email}</td>
-                        <td className='px-4 py-3 text-slate-500'>{employee.designation ?? '—'}</td>
+                        <td className='px-4 py-3 text-slate-500'>
+                          {employee.designationName ?? '—'}
+                        </td>
                         <td className='px-4 py-3 text-slate-500'>
                           {employee.departmentName ?? '—'}
                         </td>

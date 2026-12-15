@@ -5,9 +5,9 @@ import {
   ADMIN_AUDIT_ROUTE,
   ADMIN_ACCESS_ROUTE,
   ADMIN_INVITE_ROUTE,
-  ADMIN_PUNCH_ZONES_ROUTE,
   ADMIN_SETTINGS_ROUTE,
   HR_ATTENDANCE_ROUTE,
+  HR_LOCATIONS_ROUTE,
   HR_LEAVES_ROUTE,
   HR_PAYROLL_ROUTE,
   HR_PEOPLE_ROUTE,
@@ -134,9 +134,9 @@ const AdminHomePage = () => (
     <Group title='Workplace rules'>
       <TaskCard
         task='Add an office or warehouse'
-        how='Punch zones carry the geofence radius and that location&rsquo;s working hours — punctuality dots follow the person&rsquo;s base zone.'
-        to={ADMIN_PUNCH_ZONES_ROUTE}
-        cta='Punch zones'
+        how='Each location carries its address, the punch-zone radius and its working hours — punctuality dots and the PT state follow the person&rsquo;s own location.'
+        to={HR_LOCATIONS_ROUTE}
+        cta='Locations'
       />
       <TaskCard
         task='Tune org-wide numbers'

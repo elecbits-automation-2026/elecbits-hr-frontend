@@ -49,7 +49,14 @@ export interface Me {
   permanentAddress: string | null;
   // Resolved org links.
   department: { id: string; name: string } | null;
-  baseZone: { id: string; name: string } | null;
+  /** Where the employee is based (a company location). */
+  location: {
+    id: string;
+    name: string;
+    city: string | null;
+    state: string | null;
+    country: string | null;
+  } | null;
   manager: PersonRef;
   expenseApprover: PersonRef;
   shiftRequestApprover: PersonRef;
@@ -373,14 +380,18 @@ export interface Employee {
   level: Level;
   reportsTo: string | null;
   status: 'invited' | 'active' | 'exiting' | 'inactive';
-  baseZoneId: string | null;
-  designation: string | null;
+  /** Where the person is based (a company location), with its name. */
+  locationId: string | null;
+  locationName: string | null;
+  /** The job title from the designation list, with its name. */
+  designationId: string | null;
+  designationName: string | null;
   employmentType: string | null;
   dateOfJoining: string | null;
   offerDate: string | null;
   confirmationDate: string | null;
   noticeDays: number | null;
-  /** Personal workday (HH:mm) overriding the base zone; null = zone/org hours. */
+  /** Personal workday (HH:mm) overriding the location's; null = location/org hours. */
   workStart: string | null;
   workEnd: string | null;
   createdAt: string;
@@ -398,11 +409,11 @@ export interface CreateEmployeeInput {
   employeeCode: string;
   phone?: string;
   departmentId?: string;
-  baseZoneId?: string;
+  locationId?: string;
   level: Level;
   reportsTo: string;
   status?: 'active' | 'inactive';
-  designation?: string;
+  designationId?: string;
   employmentType?: EmploymentType;
   dateOfJoining?: string;
   offerDate?: string;
@@ -415,13 +426,13 @@ export interface InviteEmployeeInput {
   email: string;
   name: string;
   reportsTo: string;
-  baseZoneId?: string;
+  locationId?: string;
   level: Level;
   /** Roles given beside the Employee role every new employee gets. */
   roleIds: string[];
   dateOfJoining?: string;
   departmentId?: string;
-  designation?: string;
+  designationId?: string;
 }
 
 // ── Leaves — dual approval (RM + HRBP, any order) ──────────────────────────
@@ -507,15 +518,53 @@ export type AttendanceDayStatus =
   | 'half_day' // punched in, never out — auto-closed as half day
   | 'absent';
 
-export interface PunchZone {
+/**
+ * A company location (office, warehouse): its address plus its punch zone. A punch
+ * inside any location's radius is a clean office punch. HR manages them (location:*).
+ */
+export interface Location {
   id: string;
   name: string;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  country: string | null;
+  pincode: string | null;
   lat: number;
   lng: number;
   radiusM: number;
-  /** Zone working hours; null = company default. */
+  /** Working hours; null = company default. */
   workStart: string | null;
   workEnd: string | null;
+  /** Active employees based here. */
+  people: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** POST /locations body; PATCH takes any subset (hours always as a pair). */
+export interface LocationInput {
+  name: string;
+  address?: string | null;
+  city: string;
+  state: string;
+  country: string;
+  pincode: string;
+  lat: number;
+  lng: number;
+  radiusM?: number;
+  workStart?: string | null;
+  workEnd?: string | null;
+}
+
+/** A job title from the HR-managed list (designation:*). */
+export interface Designation {
+  id: string;
+  name: string;
+  /** Active employees who hold it. */
+  people: number;
+  createdAt: string;
+  updatedAt: string;
 }
 export type AttendanceSource = 'office' | 'remote' | 'regularized';
 export type ApprovalStatus =
@@ -726,7 +775,7 @@ export interface TeamMember {
   phone: string | null;
   designation: string | null;
   department: string | null;
-  baseZone: string | null;
+  location: string | null;
   relation: 'report' | 'approver_only';
   /** Not-yet-active people show a status tag instead of an attendance chip. */
   status: 'invited' | 'active' | 'exiting';
@@ -1433,7 +1482,7 @@ export interface NotificationList {
 /** HR's incomplete-records strip: a live record + the intake details it lacks. */
 export interface IncompleteRecord {
   employee: Employee;
-  missing: Array<'dateOfJoining' | 'departmentId' | 'designation'>;
+  missing: Array<'dateOfJoining' | 'departmentId' | 'designationId'>;
   /** No manager set, or the manager on record has left. */
   managerIssue: 'none' | 'left' | null;
 }
@@ -1879,7 +1928,7 @@ export interface AssetDetail extends Asset {
 export interface AssetOptions {
   categories: AssetCategory[];
   zones: NamedRef[];
-  people: (NamedRef & { designation: string | null; baseZoneId: string | null })[];
+  people: (NamedRef & { designation: string | null; locationId: string | null })[];
 }
 
 export interface AssetInput {
@@ -2719,7 +2768,8 @@ export interface MarkHiredInput {
   employeeCode: string;
   level: Level;
   reportsToId: string;
-  designation?: string;
+  /** From the designation list; left out, a designation named like the role title is used. */
+  designationId?: string;
   employmentType?: 'intern' | 'permanent' | 'contract';
 }
 

@@ -187,7 +187,7 @@ const UnplacedRow = ({ person, units }: { person: Employee; units: Department[] 
   return (
     <li className='flex flex-wrap items-center gap-2 py-1.5'>
       <span className='min-w-40 text-sm text-slate-800'>{person.name}</span>
-      <span className='text-xs text-slate-500'>{person.designation}</span>
+      <span className='text-xs text-slate-500'>{person.designationName}</span>
       <span className='ml-auto flex gap-2'>
         <select
           aria-label={`Home unit for ${person.name}`}

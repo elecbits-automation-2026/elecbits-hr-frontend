@@ -1,7 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-
 import type { Employee } from '@app-types/api.types';
-import { attendanceApi } from '@services/api/attendance.api';
 
 const TYPE_LABEL: Record<string, string> = {
   permanent: 'Permanent',
@@ -52,9 +49,6 @@ const EmploymentTable = ({
   onOpen: (e: Employee) => void;
   onEdit: (e: Employee) => void;
 }) => {
-  const zones = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
-  const zoneName = (id: string | null) =>
-    id ? (zones.data?.find((z) => z.id === id)?.name ?? '—') : '—';
   const nameOf = (id: string | null) =>
     id ? (everyone.find((e) => e.id === id)?.name ?? '—') : '—';
 
@@ -88,7 +82,7 @@ const EmploymentTable = ({
                 <td className='px-4 py-3'>
                   <p className='font-medium text-slate-800'>{e.name}</p>
                   <p className='text-xs text-slate-500'>
-                    {[e.designation, e.departmentName].filter(Boolean).join(' · ') || '—'}
+                    {[e.designationName, e.departmentName].filter(Boolean).join(' · ') || '—'}
                   </p>
                 </td>
                 <td className='px-4 py-3 text-slate-600'>
@@ -99,7 +93,7 @@ const EmploymentTable = ({
                     {statusText}
                   </span>
                 </td>
-                <td className='px-4 py-3 text-slate-600'>{zoneName(e.baseZoneId)}</td>
+                <td className='px-4 py-3 text-slate-600'>{e.locationName ?? '—'}</td>
                 <td className='px-4 py-3 text-slate-600'>{fmt(e.dateOfJoining)}</td>
                 <td className='px-4 py-3 text-slate-600'>{tenure(e.dateOfJoining)}</td>
                 <td className='px-4 py-3 text-slate-600'>

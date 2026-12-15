@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import MonthCalendar from '@components/Common/Attendance/MonthCalendar.component';
 import { attendanceApi } from '@services/api/attendance.api';
+import { LOCATIONS_QUERY_KEY, locationsApi } from '@services/api/locations.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { apiErrorMessage } from '@utils/apiError';
 import { downloadText } from '@utils/csv';
@@ -25,7 +26,7 @@ const AttendancePage = () => {
     queryKey: ['org-attendance', month, zoneFilter, deptFilter],
     queryFn: () => attendanceApi.org(month, zoneFilter || undefined, deptFilter || undefined),
   });
-  const zones = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
+  const locations = useQuery({ queryKey: LOCATIONS_QUERY_KEY, queryFn: locationsApi.list });
   const remoteQueue = useQuery({ queryKey: ['wfh-queue'], queryFn: attendanceApi.wfhQueue });
 
   const [markEmployee, setMarkEmployee] = useState('');
@@ -112,7 +113,7 @@ const AttendancePage = () => {
             className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           >
             <option value=''>All locations</option>
-            {(zones.data ?? []).map((z) => (
+            {(locations.data ?? []).map((z) => (
               <option key={z.id} value={z.id}>
                 {z.name}
               </option>

@@ -3,7 +3,6 @@ import type {
   EmployeeAttendance,
   Holiday,
   MyAttendance,
-  PunchZone,
   Regularization,
   WfhRequest,
 } from '@app-types/api.types';
@@ -29,29 +28,14 @@ export const attendanceApi = {
     (await api.get<EmployeeAttendance[]>('/attendance/team', { params: { month } })).data,
   org: async (
     month?: string,
-    zoneId?: string,
+    locationId?: string,
     departmentId?: string,
   ): Promise<EmployeeAttendance[]> =>
     (
       await api.get<EmployeeAttendance[]>('/attendance/org', {
-        params: { month, zone: zoneId, department: departmentId },
+        params: { month, location: locationId, department: departmentId },
       })
     ).data,
-
-  // Punch zones — Admin (Owner/SuperAdmin) only.
-  listZones: async (): Promise<PunchZone[]> =>
-    (await api.get<PunchZone[]>('/attendance/zones')).data,
-  addZone: async (input: {
-    name: string;
-    lat: number;
-    lng: number;
-    radiusM: number;
-    workStart?: string | null;
-    workEnd?: string | null;
-  }): Promise<PunchZone> => (await api.post<PunchZone>('/attendance/zones', input)).data,
-  removeZone: async (id: string): Promise<void> => {
-    await api.delete(`/attendance/zones/${id}`);
-  },
 
   // HR marks a missed day directly (regularized; attached single-day leave
   // is revoked + refunded).
@@ -65,10 +49,10 @@ export const attendanceApi = {
   }) => (await api.post('/attendance/hr-mark', input)).data,
 
   // CSV export (HRBP or PR) — returns the raw CSV text.
-  exportCsv: async (month: string, departmentId?: string, zoneId?: string): Promise<string> =>
+  exportCsv: async (month: string, departmentId?: string, locationId?: string): Promise<string> =>
     (
       await api.get<string>('/attendance/export', {
-        params: { month, department: departmentId, zone: zoneId },
+        params: { month, department: departmentId, location: locationId },
         responseType: 'text',
         transformResponse: [(d) => d],
       })

@@ -78,6 +78,12 @@ export const PERMISSIONS = {
     UPDATE: 'department:update',
     VIEW: 'department:view',
   },
+  DESIGNATION: {
+    CREATE: 'designation:create',
+    DELETE: 'designation:delete',
+    UPDATE: 'designation:update',
+    VIEW: 'designation:view',
+  },
   EMPLOYEE: {
     CREATE: 'employee:create',
     UPDATE: 'employee:update',
@@ -173,6 +179,12 @@ export const PERMISSIONS = {
     UPDATE: 'loan:update',
     VIEW: 'loan:view',
     VIEW_OWN: 'loan:view-own',
+  },
+  LOCATION: {
+    CREATE: 'location:create',
+    DELETE: 'location:delete',
+    UPDATE: 'location:update',
+    VIEW: 'location:view',
   },
   MY_ASSET: {
     EXTEND: 'my-asset:extend',
@@ -303,9 +315,6 @@ export const PERMISSIONS = {
   },
   PROFILE_SALARY: {
     VIEW: 'profile-salary:view',
-  },
-  PUNCH_ZONE: {
-    VIEW: 'punch-zone:view',
   },
   QUARTER: {
     CLOSE: 'quarter:close',

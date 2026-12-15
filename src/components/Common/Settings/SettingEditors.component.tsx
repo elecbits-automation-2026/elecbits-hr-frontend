@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 
 import type { AwardCatalogEntry } from '@app-types/api.types';
-import { attendanceApi } from '@services/api/attendance.api';
+import { LOCATIONS_QUERY_KEY, locationsApi } from '@services/api/locations.api';
 import { concernsApi } from '@services/api/concerns.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 
@@ -392,20 +392,32 @@ type PtSlab = { fromMonthly: number; amount: number; februaryAmount: number | nu
 type PtState = { state: string; zoneNames: string[]; slabs: PtSlab[] };
 
 /**
- * Professional tax by state: each state's punch-zone matchers (with a live
- * preview against the real zones) and its monthly slab table.
+ * Professional tax by state: each state applies to the locations whose own state
+ * matches it; a location without a matching state falls back to the name
+ * matchers. A live preview shows which locations land in each state (the same
+ * rule payroll runs), next to the monthly slab table.
  */
 export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states: PtState[] }>) => {
   const [states, setStates] = useState<PtState[]>(value.states);
-  const zones = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
+  const locations = useQuery({ queryKey: LOCATIONS_QUERY_KEY, queryFn: locationsApi.list });
   const setState = (i: number, patch: Partial<PtState>) =>
     setStates(states.map((st, idx) => (idx === i ? { ...st, ...patch } : st)));
   const setSlab = (i: number, j: number, patch: Partial<PtSlab>) =>
     setState(i, { slabs: states[i]!.slabs.map((sl, k) => (k === j ? { ...sl, ...patch } : sl)) });
-  const matchedZones = (names: string[]) =>
-    (zones.data ?? [])
-      .filter((z) => names.some((n) => n && z.name.toLowerCase().includes(n.toLowerCase())))
-      .map((z) => z.name);
+  // Mirrors the backend's ptStateFor: the location's state first, else its name.
+  const ptStateOf = (l: { name: string; state: string | null }): string | null => {
+    const state = (l.state ?? '').trim().toLowerCase();
+    const byState = state ? states.find((st) => st.state.trim().toLowerCase() === state) : null;
+    if (byState) return byState.state;
+    const name = l.name.toLowerCase();
+    return (
+      states.find((st) =>
+        st.zoneNames.some((n) => n.trim() && name.includes(n.trim().toLowerCase())),
+      )?.state ?? null
+    );
+  };
+  const matchedLocations = (st: PtState) =>
+    (locations.data ?? []).filter((l) => ptStateOf(l) === st.state).map((l) => l.name);
 
   return (
     <form
@@ -425,7 +437,7 @@ export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states
         <p className='text-xs text-slate-500'>No states — nobody pays professional tax.</p>
       )}
       {states.map((st, i) => {
-        const matched = matchedZones(st.zoneNames);
+        const matched = matchedLocations(st);
         return (
           <div key={i} className='space-y-2 rounded-lg border border-slate-200 p-3'>
             <div className='flex flex-wrap items-end gap-2'>
@@ -438,7 +450,7 @@ export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states
                 />
               </label>
               <label className='min-w-[14rem] flex-1 text-xs text-slate-500'>
-                Zones (names, or part of them — comma separated)
+                Also locations named (for ones with no state — comma separated)
                 <input
                   value={st.zoneNames.join(', ')}
                   onChange={(e) =>
@@ -458,7 +470,7 @@ export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states
             <p className='text-xs text-slate-500'>
               {matched.length > 0
                 ? `Matches: ${matched.join(', ')}`
-                : 'Matches no punch zone yet — nobody is taxed here.'}
+                : 'Matches no location yet — nobody is taxed here.'}
             </p>
             <div className='overflow-x-auto'>
               <table className='text-xs'>

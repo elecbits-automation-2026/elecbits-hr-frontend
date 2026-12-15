@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { IncompleteRecord } from '@app-types/api.types';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
+import { DESIGNATIONS_QUERY_KEY, designationsApi } from '@services/api/designations.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
 
@@ -11,7 +12,7 @@ const inputClass = 'rounded-md border border-slate-300 px-2 py-1.5 text-sm';
 const FIELD_LABELS: Record<IncompleteRecord['missing'][number], string> = {
   dateOfJoining: 'joining date',
   departmentId: 'department',
-  designation: 'designation',
+  designationId: 'designation',
 };
 
 const MANAGER_ISSUE: Record<NonNullable<IncompleteRecord['managerIssue']>, string> = {
@@ -25,12 +26,17 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
   const { employee, missing, managerIssue } = record;
   const [dateOfJoining, setDateOfJoining] = useState('');
   const [departmentId, setDepartmentId] = useState('');
-  const [designation, setDesignation] = useState('');
+  const [designationId, setDesignationId] = useState('');
 
   const departments = useQuery({
     queryKey: ['departments'],
     queryFn: departmentsApi.list,
     enabled: missing.includes('departmentId'),
+  });
+  const designations = useQuery({
+    queryKey: DESIGNATIONS_QUERY_KEY,
+    queryFn: designationsApi.list,
+    enabled: missing.includes('designationId'),
   });
 
   const save = useMutation({
@@ -38,7 +44,7 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
       employeesApi.update(employee.id, {
         ...(dateOfJoining ? { dateOfJoining } : {}),
         ...(departmentId ? { departmentId } : {}),
-        ...(designation.trim() ? { designation: designation.trim() } : {}),
+        ...(designationId ? { designationId } : {}),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['employees-incomplete'] });
@@ -46,7 +52,7 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
     },
   });
 
-  const nothingEntered = !dateOfJoining && !departmentId && !designation.trim();
+  const nothingEntered = !dateOfJoining && !departmentId && !designationId;
 
   return (
     <form
@@ -94,15 +100,20 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
           ))}
         </select>
       )}
-      {missing.includes('designation') && (
-        <input
+      {missing.includes('designationId') && (
+        <select
           aria-label='Designation'
-          placeholder='Designation'
-          maxLength={120}
-          value={designation}
-          onChange={(e) => setDesignation(e.target.value)}
-          className={`${inputClass} w-40`}
-        />
+          value={designationId}
+          onChange={(e) => setDesignationId(e.target.value)}
+          className={inputClass}
+        >
+          <option value=''>Designation…</option>
+          {designations.data?.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
       )}
       {missing.length > 0 && (
         <button

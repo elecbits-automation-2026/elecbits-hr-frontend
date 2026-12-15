@@ -2,11 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { CreateEmployeeInput, EmploymentType, Level } from '@app-types/api.types';
-import { attendanceApi } from '@services/api/attendance.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
+import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
 
 const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
@@ -34,8 +35,8 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
   const [reportsTo, setReportsTo] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [newDeptName, setNewDeptName] = useState('');
-  const [baseZoneId, setBaseZoneId] = useState('');
-  const [designation, setDesignation] = useState('');
+  const [locationId, setLocationId] = useState('');
+  const [designationId, setDesignationId] = useState('');
   const [employmentType, setEmploymentType] = useState<'' | EmploymentType>('');
   const [dateOfJoining, setDateOfJoining] = useState('');
   const [offerDate, setOfferDate] = useState('');
@@ -47,7 +48,6 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
     queryKey: ['departments'],
     queryFn: departmentsApi.list,
   });
-  const { data: zones } = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
   const { data: suggested } = useQuery({
     queryKey: ['employee-next-code'],
     queryFn: employeesApi.nextCode,
@@ -91,8 +91,8 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
     if (lastName.trim()) input.lastName = lastName.trim();
     if (phone.trim()) input.phone = phone.trim();
     if (departmentId) input.departmentId = departmentId;
-    if (baseZoneId) input.baseZoneId = baseZoneId;
-    if (designation.trim()) input.designation = designation.trim();
+    if (locationId) input.locationId = locationId;
+    if (designationId) input.designationId = designationId;
     if (employmentType) input.employmentType = employmentType;
     if (dateOfJoining) input.dateOfJoining = dateOfJoining;
     if (offerDate) input.offerDate = offerDate;
@@ -262,32 +262,17 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
         </div>
 
         <div className='space-y-1'>
-          <label className={labelClass}>Base location</label>
-          <select
-            aria-label='Base location'
-            value={baseZoneId}
-            onChange={(e) => setBaseZoneId(e.target.value)}
-            className={inputClass}
-          >
-            <option value=''>No base location</option>
-            {(zones ?? []).map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-                {z.workStart ? ` (${z.workStart}–${z.workEnd})` : ''}
-              </option>
-            ))}
-          </select>
+          <label className={labelClass}>Location</label>
+          <LocationSelect value={locationId} onChange={setLocationId} className={inputClass} />
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
           <div className='space-y-1'>
             <label className={labelClass}>Designation</label>
-            <input
-              aria-label='Designation'
-              value={designation}
-              onChange={(e) => setDesignation(e.target.value)}
+            <DesignationSelect
+              value={designationId}
+              onChange={setDesignationId}
               className={inputClass}
-              placeholder='Hardware Engineer'
             />
           </div>
           <div className='space-y-1'>

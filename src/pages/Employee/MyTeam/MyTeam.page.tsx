@@ -406,7 +406,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
                       {status.label}
                     </span>
                   </td>
-                  <td className='px-4 py-3 text-slate-600'>{m.baseZone ?? '—'}</td>
+                  <td className='px-4 py-3 text-slate-600'>{m.location ?? '—'}</td>
                   <td className='px-4 py-3 text-xs text-slate-500'>
                     <div className='select-all'>{m.email}</div>
                     {m.phone && <div className='select-all'>{m.phone}</div>}

@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Employee, EmployeeWithClaim, Level } from '@app-types/api.types';
 import { accessApi } from '@services/api/access.api';
-import { attendanceApi } from '@services/api/attendance.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
 import { ROLE_KEYS } from '@constants/Common/auth/permissions.generated';
+import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
+import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
 
 const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 
@@ -50,17 +51,16 @@ const InviteEmployeePage = () => {
   const [name, setName] = useState('');
   const [level, setLevel] = useState<Level>('L1');
   const [reportsTo, setReportsTo] = useState('');
-  const [baseZoneId, setBaseZoneId] = useState('');
+  const [locationId, setLocationId] = useState('');
   const [roleIds, setRoleIds] = useState<string[]>([]);
   const [dateOfJoining, setDateOfJoining] = useState('');
   const [departmentId, setDepartmentId] = useState('');
-  const [designation, setDesignation] = useState('');
+  const [designationId, setDesignationId] = useState('');
   const [invited, setInvited] = useState<EmployeeWithClaim | null>(null);
   const [copied, setCopied] = useState<'text' | 'link' | null>(null);
 
   const { data: employees } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
   const { data: roles } = useQuery({ queryKey: ['roles'], queryFn: accessApi.listRoles });
-  const { data: zones } = useQuery({ queryKey: ['punch-zones'], queryFn: attendanceApi.listZones });
   const { data: departments } = useQuery({
     queryKey: ['departments'],
     queryFn: departmentsApi.list,
@@ -89,10 +89,10 @@ const InviteEmployeePage = () => {
       reportsTo,
       level,
       roleIds,
-      ...(baseZoneId ? { baseZoneId } : {}),
+      ...(locationId ? { locationId } : {}),
       ...(dateOfJoining ? { dateOfJoining } : {}),
       ...(departmentId ? { departmentId } : {}),
-      ...(designation.trim() ? { designation: designation.trim() } : {}),
+      ...(designationId ? { designationId } : {}),
     });
   };
 
@@ -117,7 +117,8 @@ const InviteEmployeePage = () => {
     setRoleIds([]);
     setDateOfJoining('');
     setDepartmentId('');
-    setDesignation('');
+    setDesignationId('');
+    setLocationId('');
     setInvited(null);
     invite.reset();
   };
@@ -256,13 +257,10 @@ const InviteEmployeePage = () => {
           </div>
           <div className='space-y-1'>
             <label className={labelClass}>Designation (optional)</label>
-            <input
-              aria-label='Designation'
-              value={designation}
-              maxLength={120}
-              onChange={(e) => setDesignation(e.target.value)}
+            <DesignationSelect
+              value={designationId}
+              onChange={setDesignationId}
               className={inputClass}
-              placeholder='Firmware Engineer'
             />
           </div>
         </div>
@@ -283,21 +281,8 @@ const InviteEmployeePage = () => {
         </div>
 
         <div className='space-y-1'>
-          <label className={labelClass}>Base location</label>
-          <select
-            aria-label='Base location'
-            value={baseZoneId}
-            onChange={(e) => setBaseZoneId(e.target.value)}
-            className={inputClass}
-          >
-            <option value=''>No base location</option>
-            {(zones ?? []).map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name}
-                {z.workStart ? ` (${z.workStart}–${z.workEnd})` : ''}
-              </option>
-            ))}
-          </select>
+          <label className={labelClass}>Location</label>
+          <LocationSelect value={locationId} onChange={setLocationId} className={inputClass} />
         </div>
 
         <div className='space-y-1'>
