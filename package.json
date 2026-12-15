@@ -3,13 +3,14 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "packageManager": "yarn@4.18.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm run lint",
+    "verify": "yarn typecheck && yarn lint",
     "format": "prettier --write \"src/**/*.{js,jsx,ts,tsx,css,md}\" --config ./.prettierrc",
     "format:check": "prettier --check \"src/**/*.{js,jsx,ts,tsx,css,md}\" --config ./.prettierrc"
   },

@@ -10,9 +10,9 @@ navigation and the route-guard / sidebar de-drift rule) and `docs/database-schem
 ## Getting started
 
 ```bash
-npm install
+yarn install
 copy .env.example .env     # Windows; on macOS/Linux use cp. VITE_API_URL points at the backend (default :4000)
-npm run dev                # http://localhost:5173
+yarn dev                # http://localhost:5173
 ```
 
 ## Layout
