@@ -24,8 +24,10 @@ Only when the change calls a new or changed backend endpoint. Skip it otherwise,
 2. **Merge order.** If the endpoint isn't on the backend's `main` yet, the frontend must not merge
    first. Say so in the report.
 3. **The local API runs on the throwaway test database**, never the shared RDS one (the backend's
-   `.env` points at RDS): in the backend, run its test suite once, then
-   `DATABASE_URL=postgres://postgres:postgres@localhost:5432/hrms_test yarn dev`. See the
+   `.env` may point at RDS): the test database must be migrated and seeded (by a backend
+   `yarn test` run; ask the user before running it, since it resets that database), then in the
+   backend
+   `DATABASE_URL=postgres://postgres:postgres@localhost:5433/elecbits_hr_test yarn dev`. See the
    backend's `verify` skill.
 4. **The app calls that local API.** `VITE_API_URL` (shell, else `.env.local`, else `.env`) must be
    `http://localhost:4000`.

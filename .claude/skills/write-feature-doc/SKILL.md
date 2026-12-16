@@ -54,7 +54,7 @@ Every path, endpoint and permission key in the doc must come from a file you ope
 
 ## Who can see it
 
-- Sidebar: `needs` …; server gates: `GET /x` `hrbp.people read`, …; what someone without it sees.
+- Sidebar: `needs` …; server gates: `GET /x` `employee:view`, …; what someone without it sees.
 
 ## Implementation
 

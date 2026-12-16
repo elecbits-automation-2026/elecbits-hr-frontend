@@ -1,6 +1,6 @@
 ---
 name: tldr
-description: Summarise a finished frontend task so the user can review it fast - the gist, what changed by area, behaviour change, what needs attention (backend dependencies and merge order, env vars, access and who sees what, pay or leave figures, deletes), how it was verified and what the user must do next. ALWAYS use at the end of any multi-step task. Use when the user says "tldr", "summarise", "summary", "recap", "what did you do" or "what changed".
+description: Summarise a finished frontend task so the user can review it fast - the gist, what changed by area, behaviour change, what needs attention (backend dependencies and merge order, env vars, access and who sees what, pay or leave figures, deletes), how it was verified and what the user must do next. Use at the end of a large multi-step task (a feature, several screens), or when the user says "tldr", "summarise", "summary", "recap", "what did you do" or "what changed".
 ---
 
 # TL;DR

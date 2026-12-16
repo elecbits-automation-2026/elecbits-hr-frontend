@@ -33,7 +33,7 @@ Find where the app sends requests: `VITE_API_URL` from the shell, else `.env.loc
 ## Test accounts
 
 The backend's seeded test people (`../elecbits-hr-backend/src/scripts/seed/seed-test-employees.ts`),
-with the test seed password from `../elecbits-hr-backend/test/helpers/api.ts`. They exist only in
+with the test seed password from `../elecbits-hr-backend/src/test/helpers/api.ts`. They exist only in
 the test database:
 
 | Who            | Account (`@elecbits.in`)                                |

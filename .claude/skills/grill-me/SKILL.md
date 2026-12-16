@@ -17,7 +17,7 @@ Turn an idea into an agreed plan. No code until the user approves the plan.
 - **One question at a time.** Each question comes with a recommended answer and a one-line reason:
 
   > **Q2. Should this be a new HR page or a tab on People?**
-  > Recommended: a tab on People. Reason: it needs the same `hrbp.people` grant and the same
+  > Recommended: a tab on People. Reason: it needs the same `PERMISSIONS.EMPLOYEE.VIEW` key and the same
   > person picker, and HR already lives on that page.
 
 - **Push back on vague answers.** "Show the details" means which fields, in which order, from

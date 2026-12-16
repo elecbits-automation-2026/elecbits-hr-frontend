@@ -72,6 +72,7 @@ them up by description; you can also run one as `/<name>`. Each `SKILL.md` is th
 | `tldr`              | Short end-of-task summary: what changed, needs attention, verified, next steps.                                                |
 
 Safety rules every skill follows: test against the local API on the throwaway test database
-(the backend's `.env` points at the shared RDS database with live data); never write to the live
+(treat the backend's `.env` as pointing at the shared RDS database with live data; locally the
+test database is `elecbits_hr_test` in the Docker container `eb-hrms` on port 5433); never write to the live
 site or use a real person's account without the user's OK; working files go in `.claude/tmp/`
 (gitignored).
