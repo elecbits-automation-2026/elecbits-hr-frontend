@@ -5,8 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConcernTrack, CreatedConcern } from '@app-types/api.types';
 import { CATEGORIES, TRACK_CHOICES } from '@constants/Common/concerns.constants';
 import { CONCERNS_FOLLOW_UP_ROUTE } from '@constants/Common/navigation/routes.constants';
-// POSH panel commented out for now (2026-11-05) — see below.
-// import { usePublicSettings } from '@hooks/Common/usePublicSettings.hook';
 import { concernsApi } from '@services/api/concerns.api';
 import { apiErrorMessage } from '@utils/apiError';
 
@@ -54,14 +52,12 @@ const FollowUpKeyCard = ({ created, onDone }: { created: CreatedConcern; onDone:
 };
 
 /**
- * Raise a concern. Pick the track by what happened; sexual harassment shows
- * the Internal Committee contact and sends nothing. Disputes are always
+ * Raise a concern. Pick the track by what happened. Disputes are always
  * named; complaints may be anonymous.
  */
 const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => {
   const queryClient = useQueryClient();
-  // const { icContact } = usePublicSettings();
-  const [track, setTrack] = useState<ConcernTrack | 'posh' | null>(null);
+  const [track, setTrack] = useState<ConcernTrack | null>(null);
   const [category, setCategory] = useState('');
   const [title, setTitle] = useState('');
   const [detail, setDetail] = useState('');
@@ -74,7 +70,7 @@ const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => 
   const people = useQuery({
     queryKey: ['concern-people'],
     queryFn: concernsApi.people,
-    enabled: track !== null && track !== 'posh',
+    enabled: track !== null,
     staleTime: 5 * 60_000,
   });
 
@@ -124,11 +120,7 @@ const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => 
   }
 
   const valid =
-    track !== null &&
-    track !== 'posh' &&
-    category !== '' &&
-    title.trim().length >= 5 &&
-    detail.trim().length >= 20;
+    track !== null && category !== '' && title.trim().length >= 5 && detail.trim().length >= 20;
 
   return (
     <div className='space-y-4'>
@@ -154,22 +146,7 @@ const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => 
         ))}
       </div>
 
-      {/* POSH is commented out for now (learner, 2026-11-05): sexual harassment
-          is reported straight to the RM or management, outside the software.
-      {track === 'posh' && (
-        <div className='rounded-xl border border-rose-200 bg-rose-50 p-5 text-sm text-slate-700'>
-          <h2 className='font-semibold text-rose-800'>Contact the Internal Committee</h2>
-          <p className='mt-2'>
-            Sexual harassment complaints go to the Internal Committee under the POSH policy. Nothing
-            you write here is stored or sent — please reach the committee directly.
-          </p>
-          <p className='mt-2 font-medium'>
-            {icContact ? icContact : 'Ask HR for the Internal Committee contact details.'}
-          </p>
-        </div>
-      )} */}
-
-      {track !== null && track !== 'posh' && (
+      {track !== null && (
         <form
           onSubmit={(e: FormEvent) => {
             e.preventDefault();

@@ -78,14 +78,6 @@ export const planViewQuarters = (planQuarter: string, now = new Date()): string[
 /** 1200000 → '₹12,00,000'. */
 export const rupees = (n: number): string => `₹${n.toLocaleString('en-IN')}`;
 
-/** A line's budget per hire, e.g. '₹12,00,000 – ₹18,00,000'. */
-export const budgetText = (min: number | null, max: number | null): string | null =>
-  min === null || max === null
-    ? null
-    : min === max
-      ? rupees(min)
-      : `${rupees(min)} – ${rupees(max)}`;
-
 /** '2026-12-22' → '22 Dec 2026'. */
 export const longDate = (iso: string): string =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', {

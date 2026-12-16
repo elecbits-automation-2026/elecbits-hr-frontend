@@ -5,9 +5,6 @@ import type { ApprovalStatus } from '@app-types/api.types';
 import ColumnChart from '@components/Common/Charts/ColumnChart.component';
 import MonthCalendar from '@components/Common/Attendance/MonthCalendar.component';
 import RaiseLeaveModal from '@components/Employee/Leaves/RaiseLeaveModal.component';
-// Self-service regularization is DISABLED for now (user decision): only
-// HRBP/Admin regularize a missed day, via HR → Attendance → Mark attendance.
-// import RegularizeModal from '@components/Employee/Attendance/RegularizeModal.component';
 import WfhModal from '@components/Employee/Attendance/WfhModal.component';
 import { attendanceApi } from '@services/api/attendance.api';
 import { leavesApi } from '@services/api/leaves.api';
@@ -67,11 +64,10 @@ const getPosition = async (): Promise<
   return fix ? { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM } : undefined;
 };
 
-/** Own attendance: punch buttons, classified month calendar, reg/WFH requests. */
+/** Own attendance: punch buttons, classified month calendar, WFH requests. */
 const MyAttendancePage = () => {
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
-  // const [showRegularize, setShowRegularize] = useState(false); // disabled (user decision)
   const [showWfh, setShowWfh] = useState(false);
   // "Apply leave for this day" from an absent day on the calendar.
   const [leaveFor, setLeaveFor] = useState<string | null>(null);
@@ -85,10 +81,6 @@ const MyAttendancePage = () => {
     queryKey: ['my-attendance', month],
     queryFn: () => attendanceApi.me(month),
   });
-  // const regs = useQuery({
-  //   queryKey: ['my-regularizations'],
-  //   queryFn: attendanceApi.myRegularizations,
-  // });
   const wfh = useQuery({ queryKey: ['my-wfh'], queryFn: attendanceApi.myWfh });
 
   const refresh = () => {
@@ -102,10 +94,6 @@ const MyAttendancePage = () => {
     mutationFn: async () => attendanceApi.checkOut(await getPosition()),
     onSuccess: refresh,
   });
-  // const cancelReg = useMutation({
-  //   mutationFn: attendanceApi.cancelRegularization,
-  //   onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-regularizations'] }),
-  // });
   const cancelWfh = useMutation({
     mutationFn: attendanceApi.cancelWfh,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-wfh'] }),
@@ -142,15 +130,6 @@ const MyAttendancePage = () => {
       <div className='flex items-center justify-between'>
         <h1 className='text-2xl font-semibold text-slate-800'>Attendance</h1>
         <div className='flex gap-2'>
-          {/* Self-service regularization disabled (user decision) — a missed
-              day is fixed by HRBP/Admin and then reads "regularized" here.
-          <button
-            type='button'
-            onClick={() => setShowRegularize(true)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Regularize
-          </button> */}
           <button
             type='button'
             onClick={() => setShowWfh(true)}
@@ -286,16 +265,6 @@ const MyAttendancePage = () => {
       </div>
 
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
-        {/* "My regularizations" card disabled with self-service regularization
-            (user decision) — HRBP/Admin fix missed days directly.
-        <div className='rounded-xl border border-slate-200 bg-white p-5'>
-          <h2 className='mb-3 text-sm font-semibold text-slate-700'>My regularizations</h2>
-          {regs.data && regs.data.length === 0 && (
-            <p className='text-sm text-slate-500'>None yet.</p>
-          )}
-          {regs.data?.map((r) => ( ... ))}
-        </div> */}
-
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='mb-3 text-sm font-semibold text-slate-700'>My remote-work requests</h2>
           {wfh.data && wfh.data.length === 0 && <p className='text-sm text-slate-500'>None yet.</p>}
@@ -326,7 +295,6 @@ const MyAttendancePage = () => {
         </div>
       </div>
 
-      {/* {showRegularize && <RegularizeModal onClose={() => setShowRegularize(false)} />} */}
       {showWfh && <WfhModal onClose={() => setShowWfh(false)} />}
       {leaveFor && balances.data && (
         <RaiseLeaveModal

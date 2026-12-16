@@ -31,7 +31,6 @@ export const GRIEVANCES_ROUTE = '/grievances';
 /** Old homes — redirect to the Grievances tabs. */
 export const CONCERNS_ROUTE = '/concerns';
 export const CONCERNS_FOLLOW_UP_ROUTE = '/concerns/follow-up';
-export const OPEN_DOOR_ROUTE = '/open-door';
 export const HIRING_PLAN_ROUTE = '/hiring/plan';
 export const HIRING_APPROVALS_ROUTE = '/hiring/approvals';
 export const HIRING_INTERVIEWS_ROUTE = '/hiring/interviews';

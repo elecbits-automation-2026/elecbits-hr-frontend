@@ -2,7 +2,7 @@ import type { Concern, ConcernOutcome, ConcernStatus, ConcernTrack } from '@app-
 
 /** The ways in — plain words first, the policy behind them second. */
 export const TRACK_CHOICES: {
-  key: ConcernTrack | 'posh';
+  key: ConcernTrack;
   title: string;
   blurb: string;
 }[] = [
@@ -18,13 +18,6 @@ export const TRACK_CHOICES: {
     blurb:
       'Discrimination, harassment (not sexual), bullying, retaliation, or a refused accommodation — about you or something you witnessed. Handled by HR.',
   },
-  // POSH is commented out for now (learner, 2026-11-05): sexual harassment is
-  // reported straight to the RM or management, outside the software.
-  // {
-  //   key: 'posh',
-  //   title: 'Sexual harassment',
-  //   blurb: 'Handled only by the Internal Committee under the POSH policy — not through this form.',
-  // },
 ];
 
 export const TRACK_LABELS: Record<ConcernTrack, string> = {

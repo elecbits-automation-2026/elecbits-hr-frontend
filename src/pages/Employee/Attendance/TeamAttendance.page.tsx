@@ -9,13 +9,10 @@ import { apiErrorMessage } from '@utils/apiError';
 import { wfhSlots } from '@utils/approvals';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
-// (time() formatter went dormant with the regularization queue — restore both together.)
-// const time = (iso: string) =>
-//   new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 /**
- * The RM's attendance surface: per-report month summaries plus the two
- * pending queues (regularizations, WFH). Visible only to RMs via nav gating;
+ * The RM's attendance surface: per-report month summaries plus the
+ * pending WFH queue. Visible only to RMs via nav gating;
  * the backend filters by relationship regardless.
  */
 const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
@@ -27,23 +24,8 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
     queryKey: ['team-attendance', month],
     queryFn: () => attendanceApi.team(month),
   });
-  // Self-service regularization is DISABLED (user decision): nobody can raise
-  // one, so the RM queue is dormant. HRBP/Admin fix missed days directly.
-  // const regs = useQuery({
-  //   queryKey: ['team-regularizations'],
-  //   queryFn: attendanceApi.teamRegularizations,
-  // });
   const wfh = useQuery({ queryKey: ['team-wfh'], queryFn: attendanceApi.teamWfh });
 
-  // const decideReg = useMutation({
-  //   mutationFn: ({ id, input }: { id: string; input: DecideLeaveInput }) =>
-  //     attendanceApi.decideRegularization(id, input),
-  //   onSettled: () => {
-  //     queryClient.invalidateQueries({ queryKey: ['team-regularizations'] });
-  //     queryClient.invalidateQueries({ queryKey: ['team-attendance'] });
-  //     queryClient.invalidateQueries({ queryKey: ['org-attendance'] });
-  //   },
-  // });
   const decideWfh = useMutation({
     mutationFn: ({ id, input }: { id: string; input: DecideLeaveInput }) =>
       attendanceApi.decideWfh(id, input),
@@ -57,7 +39,6 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
     },
   });
 
-  // const pendingRegs = (regs.data ?? []).filter((r) => r.status === 'pending');
   const pendingWfh = (wfh.data ?? []).filter(
     (w) => w.status === 'pending' || w.status === 'partially_approved',
   );
@@ -156,14 +137,6 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
       </div>
 
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
-        {/* "Pending regularizations" queue disabled with self-service
-            regularization (user decision) — HRBP/Admin mark missed days
-            directly on HR → Attendance.
-        <div className='rounded-xl border border-slate-200 bg-white p-5'>
-          <h2>Pending regularizations ({pendingRegs.length})</h2>
-          {pendingRegs.map((r) => ( ... ApprovalActions via decideReg ... ))}
-        </div> */}
-
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='mb-3 text-sm font-semibold text-slate-700'>
             Pending remote-work requests ({pendingWfh.length})

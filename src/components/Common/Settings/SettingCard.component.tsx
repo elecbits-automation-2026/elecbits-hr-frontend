@@ -59,11 +59,6 @@ const EDITOR_BY_KEY: Record<string, EditorFor> = {
       {btn}
     </PayslipHeaderEditor>
   ),
-  'concerns.icContact': (v, onSave, btn) => (
-    <TextFieldsEditor value={v as Record<string, string>} onSave={onSave}>
-      {btn}
-    </TextFieldsEditor>
-  ),
   'payroll.filingFolders': (v, onSave, btn) => (
     <TextFieldsEditor value={v as Record<string, string>} onSave={onSave}>
       {btn}
