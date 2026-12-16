@@ -10,7 +10,6 @@ export const FIELD_LABELS: Record<string, string> = {
   deadlineDaysBefore: 'Deadline (days before the quarter)',
   leaves: 'Leave requests',
   remote: 'Remote-work requests',
-  minMonthsInBand: 'Months in current band',
   minAttainment: "Last quarter's attainment (%)",
   cooldownDays: 'Wait after a closed conversation (days)',
   companyName: 'Company name',

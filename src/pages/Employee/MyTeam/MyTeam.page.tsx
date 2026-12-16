@@ -348,7 +348,6 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
             <tr>
               <th className='px-4 py-3'>Person</th>
               <th className='px-4 py-3'>Role</th>
-              <th className='px-4 py-3'>Band</th>
               <th className='px-4 py-3' title='Time since the joining date'>
                 Tenure
               </th>
@@ -397,7 +396,6 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
                     {m.designation ?? '—'}
                     {m.department && <div className='text-xs text-slate-500'>{m.department}</div>}
                   </td>
-                  <td className='px-4 py-3 text-slate-600'>{m.level}</td>
                   <td className='px-4 py-3 whitespace-nowrap text-slate-600'>
                     {tenureOf(m.dateOfJoining)}
                   </td>
@@ -453,7 +451,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
             })}
             {shown.length === 0 && (
               <tr>
-                <td colSpan={11} className='px-4 py-8 text-center text-slate-500'>
+                <td colSpan={10} className='px-4 py-8 text-center text-slate-500'>
                   {members.length === 0
                     ? 'Nobody routes to you yet.'
                     : 'Nobody matches these filters.'}

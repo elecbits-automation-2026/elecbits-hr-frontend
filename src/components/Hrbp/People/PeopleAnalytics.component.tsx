@@ -1,7 +1,6 @@
 import type { Employee } from '@app-types/api.types';
 import BarList, { type BarListRow } from '@components/Common/Charts/BarList.component';
 
-const LEVELS = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'] as const;
 const TYPE_LABEL: Record<string, string> = {
   permanent: 'Permanent',
   intern: 'Intern',
@@ -89,14 +88,6 @@ const PeopleAnalytics = ({ employees }: { employees: Employee[] }) => {
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([label, value]) => ({ key: label, label, value, hint: pct(value, total) }));
 
-  const byLevel = countBy((e) => e.level);
-  const levelRows: BarListRow[] = LEVELS.map((l) => ({
-    key: l,
-    label: l,
-    value: byLevel.get(l) ?? 0,
-    hint: pct(byLevel.get(l) ?? 0, total),
-  }));
-
   const byType = countBy((e) => e.employmentType ?? '');
   const typeRows: BarListRow[] = [...byType.entries()]
     .sort((a, b) => b[1] - a[1])
@@ -164,7 +155,6 @@ const PeopleAnalytics = ({ employees }: { employees: Employee[] }) => {
 
       <div className='grid gap-3 lg:grid-cols-2'>
         <BarList title='Headcount by department' rows={deptRows} />
-        <BarList title='Headcount by band' rows={levelRows} />
         <BarList title='Headcount by employment type' rows={typeRows} />
         <BarList title='Headcount by tenure' rows={tenureRows} />
       </div>

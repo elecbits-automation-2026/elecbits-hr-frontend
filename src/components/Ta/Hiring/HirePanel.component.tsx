@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Application, CandidateDocStatus, Level, MarkHiredInput } from '@app-types/api.types';
+import type { Application, CandidateDocStatus, MarkHiredInput } from '@app-types/api.types';
 import { DOC_STATUS_LABEL, rupees } from '@constants/Common/hiring.constants';
 import { concernsApi } from '@services/api/concerns.api';
 import { hireApi } from '@services/api/hire.api';
@@ -16,7 +16,6 @@ const btn =
   'rounded-md border border-slate-300 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50';
 const primary =
   'rounded-md bg-brand-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50';
-const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 const today = () => new Date().toLocaleDateString('en-CA');
 const label = 'text-xs font-semibold uppercase tracking-wide text-slate-500';
 
@@ -336,7 +335,7 @@ const Offer = ({ app, canWork }: { app: Application; canWork: boolean }) => {
   );
 };
 
-/** The candidate accepted → the employee record (company email, code, level, RM). */
+/** The candidate accepted → the employee record (company email, code, RM). */
 const MarkHired = ({ app, onClose }: { app: Application; onClose: () => void }) => {
   const refresh = useRefresh();
   const directory = useQuery({
@@ -347,7 +346,6 @@ const MarkHired = ({ app, onClose }: { app: Application; onClose: () => void }) 
   const [form, setForm] = useState<MarkHiredInput>({
     email: '',
     employeeCode: '',
-    level: 'L2',
     reportsToId: '',
     employmentType: 'permanent',
   });
@@ -405,18 +403,6 @@ const MarkHired = ({ app, onClose }: { app: Application; onClose: () => void }) 
                 placeholder='Employee code'
                 className={input}
               />
-              <select
-                aria-label='Level'
-                value={form.level}
-                onChange={(e) => set({ level: e.target.value as Level })}
-                className={input}
-              >
-                {LEVELS.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
               <select
                 aria-label='Employment type'
                 value={form.employmentType}

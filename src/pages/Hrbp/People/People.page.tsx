@@ -36,7 +36,6 @@ const toSheetPerson = (e: Employee): SheetPerson => ({
   employeeCode: e.employeeCode,
   designation: e.designationName,
   department: e.departmentName ?? null,
-  level: e.level,
   status: e.status,
   dateOfJoining: e.dateOfJoining,
 });
@@ -159,7 +158,6 @@ const PeoplePage = () => {
                     <th className='px-4 py-3'>Email</th>
                     <th className='px-4 py-3'>Role</th>
                     <th className='px-4 py-3'>Department</th>
-                    <th className='px-4 py-3'>Level</th>
                     <th className='px-4 py-3'>Status</th>
                     <th className='px-4 py-3'></th>
                   </tr>
@@ -185,7 +183,6 @@ const PeoplePage = () => {
                         <td className='px-4 py-3 text-slate-500'>
                           {employee.departmentName ?? '—'}
                         </td>
-                        <td className='px-4 py-3 text-slate-500'>{employee.level}</td>
                         <td className='px-4 py-3 text-slate-500'>{employee.status}</td>
                         <td className='space-x-3 whitespace-nowrap px-4 py-3 text-right'>
                           <button
@@ -226,14 +223,14 @@ const PeoplePage = () => {
                   })}
                   {(employees ?? []).length > 0 && filtered.length === 0 && (
                     <tr>
-                      <td colSpan={8} className='px-4 py-8 text-center text-slate-500'>
+                      <td colSpan={7} className='px-4 py-8 text-center text-slate-500'>
                         Nobody matches these filters.
                       </td>
                     </tr>
                   )}
                   {(employees ?? []).length === 0 && (
                     <tr>
-                      <td colSpan={8} className='px-4 py-8 text-center text-slate-500'>
+                      <td colSpan={7} className='px-4 py-8 text-center text-slate-500'>
                         No employees yet — HRBP adds people top-down (managers first).
                       </td>
                     </tr>

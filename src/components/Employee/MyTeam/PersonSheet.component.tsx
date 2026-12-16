@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
-import type { AttendanceDay, Level } from '@app-types/api.types';
+import type { AttendanceDay } from '@app-types/api.types';
 import { leaveTypeLabel } from '@constants/Common/leaves/leave.constants';
-import PromotionHistory from '@components/Employee/Growth/PromotionHistory.component';
 import RoadmapNotes from '@components/Employee/Growth/RoadmapNotes.component';
 import PersonAssets from '@components/Ops/PersonAssets.component';
 import { PersonPips } from '@components/Common/Pip/PipLists.component';
@@ -61,7 +60,6 @@ export interface SheetPerson {
   employeeCode: string;
   designation: string | null;
   department: string | null;
-  level: Level;
   status: 'invited' | 'active' | 'exiting' | 'inactive';
   dateOfJoining: string | null;
 }
@@ -129,7 +127,6 @@ const PersonSheet = ({
     queryFn: () => performanceApi.teamMemberUpdates(member.id, 14),
   });
   const careerTeam = useQuery({ queryKey: ['career-team'], queryFn: careerApi.team });
-  const myCareer = useQuery({ queryKey: ['my-career'], queryFn: careerApi.mine });
   const notes = useQuery({
     queryKey: ['person-notes', member.id],
     queryFn: () => feedbackApi.about(member.id),
@@ -167,9 +164,6 @@ const PersonSheet = ({
   const theirUpdates = (updates.data ?? []).slice(0, 5);
 
   const careerRow = (careerTeam.data ?? []).find((r) => r.employee.id === member.id) ?? null;
-  const ladder = myCareer.data?.ladder ?? [];
-  const band = ladder.find((b) => b.code === member.level) ?? null;
-  const nextBand = band?.next ? ladder.find((b) => b.code === band.next) : null;
 
   const g = goals.data;
   const awards = careerRow?.recognitions ?? 0;
@@ -214,9 +208,6 @@ const PersonSheet = ({
             <div className='min-w-0 flex-1'>
               <div className='flex flex-wrap items-center gap-2'>
                 <h2 className='text-lg font-semibold text-slate-800'>{member.name}</h2>
-                <span className='rounded-full bg-brand-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand-700'>
-                  {member.level}
-                </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${STATUS_CHIP[member.status]}`}
                 >
@@ -610,17 +601,9 @@ const PersonSheet = ({
             }
           >
             <div className='flex flex-wrap items-center gap-2 text-sm'>
-              <span className='rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700'>
-                {band ? `${band.code} · ${band.name}` : member.level}
-              </span>
-              {nextBand && (
-                <span className='text-xs text-slate-500'>
-                  next up: {nextBand.code} · {nextBand.name}
-                </span>
-              )}
               {openTrack && (
                 <span className='rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-medium text-green-700'>
-                  conversation open → {openTrack.targetBand}
+                  conversation open
                 </span>
               )}
               {careerRow && (
@@ -637,14 +620,8 @@ const PersonSheet = ({
                 starts looking elsewhere without saying anything first.
               </p>
             )}
-            {personCareer.data && (
-              <div className='mt-4 grid gap-4 sm:grid-cols-2'>
-                <div>
-                  <h4 className='text-xs font-medium text-slate-500'>Band history</h4>
-                  <div className='mt-2'>
-                    <PromotionHistory history={personCareer.data.history} />
-                  </div>
-                </div>
+            {personCareer.data?.track && (
+              <div className='mt-4'>
                 {personCareer.data.track && (
                   <div>
                     <h4 className='text-xs font-medium text-slate-500'>Roadmap notes</h4>

@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
 import type { MyCareer, TeamCareerRow } from '@app-types/api.types';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
-import PromotionHistory from '@components/Employee/Growth/PromotionHistory.component';
 import RoadmapNotes from '@components/Employee/Growth/RoadmapNotes.component';
 import TrainingsTab from '@components/Employee/Growth/TrainingsTab.component';
-import { POLICIES_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { careerApi } from '@services/api/career.api';
 import { meApi } from '@services/api/me.api';
 import { performanceApi } from '@services/api/performance.api';
-import { policiesApi } from '@services/api/policies.api';
 import { trainingsApi } from '@services/api/trainings.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { tenureOf } from '@utils/tenure';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
@@ -22,7 +18,6 @@ const DAY_MS = 86_400_000;
 
 /** One line naming the weakest area — derived, in a fixed order. */
 const readingOf = (c: MyCareer): string => {
-  if (c.next === null) return 'Top of the ladder — the card below is for the people you grow.';
   const att = c.evidence.quarter.attainment;
   if (att !== null && att < 60)
     return `This quarter's goals are at ${att}%. Closing the gap there is the clearest signal you can send.`;
@@ -53,8 +48,7 @@ const TeamNotesModal = ({ row, onClose }: { row: TeamCareerRow; onClose: () => v
             </h2>
             {person.data?.track && (
               <p className='text-xs text-slate-500'>
-                {person.data.track.bandCode} → {person.data.track.targetBand} · open since{' '}
-                {person.data.track.createdAt.slice(0, 10)}
+                Open since {person.data.track.createdAt.slice(0, 10)}
               </p>
             )}
           </div>
@@ -82,7 +76,7 @@ const TeamNotesModal = ({ row, onClose }: { row: TeamCareerRow; onClose: () => v
   );
 };
 
-/** Own ladder, derived evidence, and the roadmap conversation. */
+/** Derived evidence and the roadmap conversation. */
 const MyGrowthPage = () => {
   const queryClient = useQueryClient();
   const [closing, setClosing] = useState<TeamCareerRow | null>(null);
@@ -97,11 +91,6 @@ const MyGrowthPage = () => {
   const myTrainings = useQuery({ queryKey: ['trainings-mine'], queryFn: trainingsApi.mine });
 
   const mine = useQuery({ queryKey: ['my-career'], queryFn: careerApi.mine });
-  // The band policy, for the source line under the ladder (same cache as My policies).
-  const policies = useQuery({ queryKey: ['my-policies'], queryFn: policiesApi.mine });
-  const bandPolicy =
-    (policies.data ?? []).find((p) => p.code.toLowerCase() === 'band') ??
-    (policies.data ?? []).find((p) => /grade\s*(&|and)\s*band/i.test(p.title));
   const team = useQuery({ queryKey: ['career-team'], queryFn: careerApi.team });
   // This quarter's goal attainment per person (the same rows as Goals → My team).
   const teamGoals = useQuery({
@@ -134,8 +123,6 @@ const MyGrowthPage = () => {
   if (!mine.data) return null;
 
   const c = mine.data;
-  const current = c.ladder.find((b) => b.code === c.current)!;
-  const next = c.next ? c.ladder.find((b) => b.code === c.next) : null;
   // Mine | My team: the RM's roadmap work sits on its own tab.
   const hasTeam = (team.data?.length ?? 0) > 0;
   const dueCount = (team.data ?? []).filter(dueConversation).length;
@@ -160,73 +147,6 @@ const MyGrowthPage = () => {
 
       {view === 'mine' && (
         <>
-          {/* Current vs next band */}
-          <div className='grid gap-3 sm:grid-cols-2'>
-            <div className='rounded-xl border border-slate-200 bg-white p-5'>
-              <p className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-                You are here
-              </p>
-              <p className='mt-1 text-lg font-semibold text-slate-800'>
-                {current.code} · {current.name}
-              </p>
-              <p className='mt-1 text-sm text-slate-600'>{current.expects}</p>
-            </div>
-            {next ? (
-              <div className='rounded-xl border border-brand-200 bg-white p-5'>
-                <p className='text-xs font-semibold uppercase tracking-wide text-brand-600'>Next</p>
-                <p className='mt-1 text-lg font-semibold text-slate-800'>
-                  {next.code} · {next.name}
-                </p>
-                <p className='mt-1 text-sm text-slate-600'>{next.expects}</p>
-              </div>
-            ) : (
-              <div className='rounded-xl border border-slate-200 bg-white p-5'>
-                <p className='text-xs font-semibold uppercase tracking-wide text-slate-500'>Next</p>
-                <p className='mt-1 text-sm text-slate-500'>There is no band above this one.</p>
-              </div>
-            )}
-          </div>
-
-          {/* The ladder */}
-          <div className='rounded-xl border border-slate-200 bg-white p-5'>
-            <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-              The ladder
-            </h2>
-            <div className='mt-3 space-y-1.5'>
-              {[...c.ladder].reverse().map((b) => (
-                <div
-                  key={b.code}
-                  className={`flex flex-wrap items-baseline gap-2 rounded-md px-3 py-1.5 ${
-                    b.code === c.current ? 'bg-brand-50' : b.code === c.next ? 'bg-slate-50' : ''
-                  }`}
-                >
-                  <span className='w-8 font-mono text-xs text-slate-500'>{b.code}</span>
-                  <span className='font-medium text-slate-700'>{b.name}</span>
-                  {b.code === c.current && (
-                    <span className='rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold uppercase text-white'>
-                      you
-                    </span>
-                  )}
-                  <span className='min-w-0 flex-1 text-xs text-slate-500'>{b.expects}</span>
-                </div>
-              ))}
-            </div>
-            <p className='mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500'>
-              {bandPolicy ? (
-                <>
-                  The rungs and their wording come from{' '}
-                  <Link to={POLICIES_ROUTE} className='text-brand-600 underline'>
-                    {bandPolicy.title}
-                  </Link>{' '}
-                  v{bandPolicy.version}
-                  {bandPolicy.effectiveFrom ? `, effective ${bandPolicy.effectiveFrom}` : ''}.
-                </>
-              ) : (
-                'The rungs and their wording come from the Grade & Band Structure policy.'
-              )}
-            </p>
-          </div>
-
           {/* Evidence + conversation */}
           <div className='rounded-xl border border-slate-200 bg-white p-5'>
             <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
@@ -278,8 +198,7 @@ const MyGrowthPage = () => {
                     conversation open
                   </span>
                   <span className='ml-2 text-slate-600'>
-                    {c.track.bandCode} → {c.track.targetBand}
-                    {c.track.openedByName ? ` · opened by ${c.track.openedByName}` : ''} ·{' '}
+                    {c.track.openedByName ? `opened by ${c.track.openedByName} · ` : ''}
                     {c.track.createdAt.slice(0, 10)}
                   </span>
                   {c.track.note && <p className='mt-1 text-xs text-slate-500'>{c.track.note}</p>}
@@ -290,7 +209,7 @@ const MyGrowthPage = () => {
                     <RoadmapNotes notes={c.notes} />
                   </div>
                 </div>
-              ) : c.next ? (
+              ) : (
                 <>
                   {request.error && (
                     <p className='mb-2 text-sm text-red-600'>{apiErrorMessage(request.error)}</p>
@@ -305,7 +224,7 @@ const MyGrowthPage = () => {
                   </button>
                   {c.selfRequest.allowed ? (
                     <p className='mt-1 text-xs text-slate-500'>
-                      Opens a conversation with your manager about the band above this one.
+                      Opens a conversation with your manager about your next step.
                     </p>
                   ) : (
                     <div className='mt-2 text-xs text-slate-500'>
@@ -321,22 +240,7 @@ const MyGrowthPage = () => {
                     </div>
                   )}
                 </>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Band history */}
-          <div className='rounded-xl border border-slate-200 bg-white p-5'>
-            <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-              Your band history
-            </h2>
-            {c.selfRequest.inBandSince && (
-              <p className='mt-1 text-xs text-slate-500'>
-                In {c.current} since {c.selfRequest.inBandSince}
-              </p>
-            )}
-            <div className='mt-3'>
-              <PromotionHistory history={c.history} />
+              )}
             </div>
           </div>
         </>
@@ -357,8 +261,6 @@ const MyGrowthPage = () => {
               <thead>
                 <tr className='text-left text-xs uppercase tracking-wide text-slate-500'>
                   <th className='py-2 pr-4'>Person</th>
-                  <th className='py-2 pr-4'>Band</th>
-                  <th className='py-2 pr-4'>Time in band</th>
                   <th className='py-2 pr-4'>Goals this quarter</th>
                   <th className='py-2 pr-4'>Awards</th>
                   <th className='py-2 pr-4'>Roadmap</th>
@@ -373,18 +275,6 @@ const MyGrowthPage = () => {
                       {dueConversation(r) && (
                         <span className='ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700'>
                           due a conversation
-                        </span>
-                      )}
-                    </td>
-                    <td className='py-2.5 pr-4 font-mono text-xs text-slate-500'>{r.level}</td>
-                    <td className='py-2.5 pr-4 text-slate-600'>
-                      {tenureOf(r.inBandSince)}
-                      {r.bandTenureMet && (
-                        <span
-                          title='Past the months-in-band minimum in the career settings'
-                          className='ml-2 rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700'
-                        >
-                          eligible
                         </span>
                       )}
                     </td>
@@ -419,7 +309,7 @@ const MyGrowthPage = () => {
                     <td className='py-2.5 pr-4'>
                       {r.track ? (
                         <span className='rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700'>
-                          open → {r.track.targetBand}
+                          open
                         </span>
                       ) : (
                         <span className='text-xs text-slate-500'>none</span>
@@ -472,8 +362,7 @@ const MyGrowthPage = () => {
             </h2>
             <p className='mt-1 text-xs text-slate-500'>
               “Met” means the step up is agreed; “closed” ends it without one (they wait out the
-              cooldown before asking again). Changing their level on the People page closes it as
-              met by itself and records the promotion.
+              cooldown before asking again).
             </p>
             <div className='mt-4 flex justify-end gap-2'>
               <button

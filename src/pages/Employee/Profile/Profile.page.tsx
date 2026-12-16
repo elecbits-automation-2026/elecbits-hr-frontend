@@ -278,7 +278,6 @@ const ProfilePage = () => {
           }
         />
         <Fact label='Reports to' value={person(me.manager)} />
-        <Fact label='Level' value={me.level} />
         <Fact label='Employment type' value={dash(me.employmentType)} />
       </>,
     ),

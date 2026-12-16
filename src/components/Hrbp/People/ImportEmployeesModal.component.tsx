@@ -7,9 +7,9 @@ import { apiErrorMessage } from '@utils/apiError';
 import { csvCell, downloadText, parseCsv } from '@utils/csv';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
-const TEMPLATE_HEADER = 'email,name,manager_email,level,date_of_joining,department,designation';
+const TEMPLATE_HEADER = 'email,name,manager_email,date_of_joining,department,designation';
 const TEMPLATE_EXAMPLE =
-  'new.hire@elecbits.in,Asha Verma,rahul.manager@elecbits.in,L2,2026-11-03,Engineering,Firmware Engineer';
+  'new.hire@elecbits.in,Asha Verma,rahul.manager@elecbits.in,2026-11-03,Engineering,Firmware Engineer';
 
 /** Header cell -> row field; spaces, underscores and case don't matter. */
 const HEADER_FIELDS: Record<string, keyof ImportEmployeeRow> = {
@@ -18,7 +18,6 @@ const HEADER_FIELDS: Record<string, keyof ImportEmployeeRow> = {
   fullname: 'name',
   manageremail: 'managerEmail',
   manager: 'managerEmail',
-  level: 'level',
   dateofjoining: 'dateOfJoining',
   joiningdate: 'dateOfJoining',
   doj: 'dateOfJoining',
@@ -38,9 +37,7 @@ const toRows = (text: string): { rows: ImportEmployeeRow[] } | { error: string }
   const [header, ...body] = parseCsv(text.replace(/^\uFEFF/, ''));
   if (!header) return { error: 'The file is empty.' };
   const fields = header.map((h) => HEADER_FIELDS[h.toLowerCase().replace(/[\s_-]/g, '')]);
-  const missing = (['email', 'name', 'managerEmail', 'level'] as const).filter(
-    (f) => !fields.includes(f),
-  );
+  const missing = (['email', 'name', 'managerEmail'] as const).filter((f) => !fields.includes(f));
   if (missing.length > 0) {
     // Show what was actually read \u2014 usually a title line above the header.
     const read = header.join(' | ').slice(0, 160);
@@ -52,7 +49,7 @@ const toRows = (text: string): { rows: ImportEmployeeRow[] } | { error: string }
   if (body.length > 500) return { error: 'At most 500 people per file — split it up.' };
   return {
     rows: body.map((cells) => {
-      const row: ImportEmployeeRow = { email: '', name: '', managerEmail: '', level: '' };
+      const row: ImportEmployeeRow = { email: '', name: '', managerEmail: '' };
       fields.forEach((f, i) => {
         if (f) row[f] = (cells[i] ?? '').trim();
       });
@@ -177,8 +174,7 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
               <p>
                 One row per person. Required: <code className='text-xs'>email</code>,{' '}
                 <code className='text-xs'>name</code>,{' '}
-                <code className='text-xs'>manager_email</code>,{' '}
-                <code className='text-xs'>level</code> (L1–L6). Optional:{' '}
+                <code className='text-xs'>manager_email</code>. Optional:{' '}
                 <code className='text-xs'>date_of_joining</code> (YYYY-MM-DD),{' '}
                 <code className='text-xs'>department</code> (an existing name),{' '}
                 <code className='text-xs'>designation</code>. A manager can be someone already in

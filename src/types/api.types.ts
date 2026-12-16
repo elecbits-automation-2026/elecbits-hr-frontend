@@ -6,8 +6,6 @@
 
 import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
 
-export type Level = 'L1' | 'L2' | 'L3' | 'L4' | 'L5' | 'L6';
-
 export interface Session {
   accessToken: string;
   user: { id: string; email: string; employeeId: string };
@@ -22,7 +20,6 @@ export interface Me {
   email: string;
   phone: string | null;
   employeeCode: string;
-  level: Level;
   status: 'invited' | 'active' | 'exiting' | 'inactive';
   departmentId: string | null;
   reportsTo: string | null;
@@ -377,7 +374,6 @@ export interface Employee {
   departmentId: string | null;
   /** The department's name (list / get / incomplete records). */
   departmentName?: string | null;
-  level: Level;
   reportsTo: string | null;
   status: 'invited' | 'active' | 'exiting' | 'inactive';
   /** Where the person is based (a company location), with its name. */
@@ -410,7 +406,6 @@ export interface CreateEmployeeInput {
   phone?: string;
   departmentId?: string;
   locationId?: string;
-  level: Level;
   reportsTo: string;
   status?: 'active' | 'inactive';
   designationId?: string;
@@ -427,7 +422,6 @@ export interface InviteEmployeeInput {
   name: string;
   reportsTo: string;
   locationId?: string;
-  level: Level;
   /** Roles given beside the Employee role every new employee gets. */
   roleIds: string[];
   dateOfJoining?: string;
@@ -669,7 +663,7 @@ export interface WfhRequest {
   createdAt: string;
 }
 
-/** Divisions and departments form the home tree; a chapter is joined by membership only. */
+/** Divisions and departments form a tree (department_relationship); a chapter sits outside it. */
 export type UnitKind = 'division' | 'department' | 'chapter';
 
 export interface Department {
@@ -680,22 +674,8 @@ export interface Department {
   createdAt: string;
   /** The open department-head seat (divisions and departments only). */
   head: { employeeId: string; name: string; acting: boolean } | null;
-  /** A chapter's lead — a name, no powers. */
-  lead: { employeeId: string; name: string } | null;
-  /** Home members of this unit itself (not sub-units), leavers excluded. */
+  /** People assigned to this unit itself (not sub-units), leavers excluded. */
   memberCount: number;
-  /** Extra ("also in" / chapter) members. */
-  extraCount: number;
-}
-
-/** An extra membership — display only; access keeps using the home unit. */
-export interface DepartmentMembership {
-  id: string;
-  departmentId: string;
-  employeeId: string;
-  employeeName: string;
-  isLead: boolean;
-  createdAt: string;
 }
 
 // ── Roles & access (GET/POST /permissions/*, /employees/:id/access) ──────────
@@ -779,8 +759,7 @@ export interface TeamMember {
   relation: 'report' | 'approver_only';
   /** Not-yet-active people show a status tag instead of an attendance chip. */
   status: 'invited' | 'active' | 'exiting';
-  /** For the person sheet: tenure + band badge. Still no pay, no personal data. */
-  level: Level;
+  /** For the person sheet: tenure. Still no pay, no personal data. */
   dateOfJoining: string | null;
 }
 
@@ -1069,36 +1048,17 @@ export interface DecideRecognitionInput {
   reason?: string;
 }
 
-// ── Career ladder & roadmap ─────────────────────────────────────────────────
-
-export interface Band {
-  code: Level;
-  name: string;
-  next: Level | null;
-  expects: string;
-}
+// ── Career roadmap ──────────────────────────────────────────────────────────
 
 export interface CareerTrack {
   id: string;
   employeeId: string;
-  bandCode: Level;
-  targetBand: Level;
   note: string | null;
   openedByName: string | null;
   status: 'open' | 'met' | 'closed';
   closeReason: string | null;
   closedAt: string | null;
   createdAt: string;
-}
-
-/** One band change on record (written when HR edits the level). */
-export interface LevelChange {
-  from: Level;
-  to: Level;
-  at: string;
-  byName: string | null;
-  /** The roadmap this change fulfilled, if one was open. */
-  trackId: string | null;
 }
 
 export interface CareerTrackNote {
@@ -1109,9 +1069,6 @@ export interface CareerTrackNote {
 }
 
 export interface MyCareer {
-  ladder: Band[];
-  current: Level;
-  next: Level | null;
   /** Derived from the record — nothing on this card can be typed into. */
   evidence: {
     punchedDays30: number;
@@ -1125,41 +1082,29 @@ export interface MyCareer {
   track: CareerTrack | null;
   /** Notes on the open track, oldest first. */
   notes: CareerTrackNote[];
-  /** Band changes, oldest first. */
-  history: LevelChange[];
   /** Whether the employee may ask for the conversation themselves, and why not. */
   selfRequest: {
     allowed: boolean;
     blockers: string[];
-    inBandSince: string | null;
     lastQuarter: { name: string; attainment: number | null };
   };
 }
 
 /** One person's career for their RM or HR. */
 export interface PersonCareer {
-  current: Level;
-  next: Level | null;
   track: CareerTrack | null;
   notes: CareerTrackNote[];
-  history: LevelChange[];
 }
 
 export interface TeamCareerRow {
   employee: { id: string; name: string; employeeCode: string };
-  level: Level;
   recognitions: number;
   lastRecognizedAt: string | null;
   track: CareerTrack | null;
-  /** Last band change, else the joining date; null when neither is on record. */
-  inBandSince: string | null;
-  /** Past the months-in-band minimum; null when unknown or the rule is off. */
-  bandTenureMet: boolean | null;
 }
 
 export interface OpenCareerTrackInput {
   employeeId: string;
-  targetBand?: Level;
   note?: string;
 }
 
@@ -1492,7 +1437,6 @@ export interface ImportEmployeeRow {
   email: string;
   name: string;
   managerEmail: string;
-  level: string;
   dateOfJoining?: string;
   department?: string;
   designation?: string;
@@ -2766,7 +2710,6 @@ export type BgvStatus = 'not_started' | 'in_progress' | 'clear' | 'failed';
 export interface MarkHiredInput {
   email: string;
   employeeCode: string;
-  level: Level;
   reportsToId: string;
   /** From the designation list; left out, a designation named like the role title is used. */
   designationId?: string;

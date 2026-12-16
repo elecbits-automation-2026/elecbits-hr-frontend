@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Employee, EmployeeWithClaim, Level } from '@app-types/api.types';
+import type { Employee, EmployeeWithClaim } from '@app-types/api.types';
 import { accessApi } from '@services/api/access.api';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
@@ -9,8 +9,6 @@ import { apiErrorMessage } from '@utils/apiError';
 import { ROLE_KEYS } from '@constants/Common/auth/permissions.generated';
 import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
-
-const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const labelClass = 'block text-xs font-medium text-slate-600';
@@ -39,7 +37,7 @@ const inviteText = (employee: EmployeeWithClaim) => {
 
 /**
  * The Admin invite door (access-first, decisions D1–D4): admin chooses who
- * (email), where they sit (manager + level) and what they may do (roles).
+ * (email), where they sit (manager) and what they may do (roles).
  * The employee code is auto-generated; the person fills in their own details
  * in Profile after claiming. Email delivery is a later transport — for now
  * the admin copies the claim instructions.
@@ -49,7 +47,6 @@ const InviteEmployeePage = () => {
 
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
-  const [level, setLevel] = useState<Level>('L1');
   const [reportsTo, setReportsTo] = useState('');
   const [locationId, setLocationId] = useState('');
   const [roleIds, setRoleIds] = useState<string[]>([]);
@@ -87,7 +84,6 @@ const InviteEmployeePage = () => {
       email,
       name,
       reportsTo,
-      level,
       roleIds,
       ...(locationId ? { locationId } : {}),
       ...(dateOfJoining ? { dateOfJoining } : {}),
@@ -112,7 +108,6 @@ const InviteEmployeePage = () => {
   const reset = () => {
     setEmail('');
     setName('');
-    setLevel('L1');
     setReportsTo('');
     setRoleIds([]);
     setDateOfJoining('');
@@ -130,7 +125,7 @@ const InviteEmployeePage = () => {
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <p className='text-sm text-slate-700'>
             <span className='font-medium'>{invited.name}</span> — {invited.employeeCode} ·{' '}
-            {invited.level} · {invited.email}
+            {invited.email}
           </p>
           <p className='mt-1 text-xs text-slate-500'>
             Status: {invited.status} — becomes active when they claim their record.
@@ -217,21 +212,6 @@ const InviteEmployeePage = () => {
               {managers.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name} — {m.employeeCode}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Level</label>
-            <select
-              aria-label='Level'
-              value={level}
-              onChange={(e) => setLevel(e.target.value as Level)}
-              className={inputClass}
-            >
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
                 </option>
               ))}
             </select>

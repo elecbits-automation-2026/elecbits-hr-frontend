@@ -80,8 +80,7 @@ const buildOrg = (all: Employee[]): OrgModel => {
   };
   // Roots: nobody above them (no manager, or a manager who isn't on the roster).
   const roots = [...noManager, ...dangling]
-    .sort((a, b) => a.level.localeCompare(b.level) || a.name.localeCompare(b.name))
-    .reverse()
+    .sort((a, b) => a.name.localeCompare(b.name))
     .map((p) => toNode(p, 1));
 
   const looped = people.filter((p) => !seen.has(p.id));
@@ -180,9 +179,6 @@ const Node = ({
         >
           {node.person.name}
         </button>
-        <span className='rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500'>
-          {node.person.level}
-        </span>
         {statusChip(node.person)}
         {parentIsApex && (
           <span
@@ -275,7 +271,6 @@ const OrgStructurePage = () => {
       employeeCode: p.employeeCode,
       designation: p.designationName,
       department: deptName(p.departmentId ?? null),
-      level: p.level,
       status: p.status,
       dateOfJoining: p.dateOfJoining,
     });

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { CreateEmployeeInput, EmploymentType, Level } from '@app-types/api.types';
+import type { CreateEmployeeInput, EmploymentType } from '@app-types/api.types';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
@@ -9,7 +9,6 @@ import ModalShell from '@components/Common/Utilities/ModalShell.component';
 import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
 
-const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
 
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
@@ -31,7 +30,6 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
   // null until HR types one — the suggested next code shows meanwhile.
   const [typedCode, setTypedCode] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
-  const [level, setLevel] = useState<Level>('L1');
   const [reportsTo, setReportsTo] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [newDeptName, setNewDeptName] = useState('');
@@ -84,7 +82,6 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
       firstName: firstName.trim(),
       email,
       employeeCode,
-      level,
       reportsTo,
     };
     if (middleName.trim()) input.middleName = middleName.trim();
@@ -175,21 +172,6 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
               className={inputClass}
               placeholder='EB-0002'
             />
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Level</label>
-            <select
-              aria-label='Level'
-              value={level}
-              onChange={(e) => setLevel(e.target.value as Level)}
-              className={inputClass}
-            >
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
-                </option>
-              ))}
-            </select>
           </div>
         </div>
 

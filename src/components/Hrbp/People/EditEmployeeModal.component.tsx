@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { CreateEmployeeInput, Employee, EmploymentType, Level } from '@app-types/api.types';
+import type { CreateEmployeeInput, Employee, EmploymentType } from '@app-types/api.types';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
@@ -9,7 +9,6 @@ import ModalShell from '@components/Common/Utilities/ModalShell.component';
 import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
 
-const LEVELS: Level[] = ['L1', 'L2', 'L3', 'L4', 'L5', 'L6'];
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
 
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
@@ -23,7 +22,6 @@ const formOf = (e: Employee) => ({
   email: e.email,
   employeeCode: e.employeeCode,
   phone: e.phone ?? '',
-  level: e.level,
   reportsTo: e.reportsTo ?? '',
   departmentId: e.departmentId ?? '',
   locationId: e.locationId ?? '',
@@ -184,23 +182,6 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
               {managers.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name} — {m.employeeCode}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className='space-y-1'>
-            <label htmlFor='edit-level' className={labelClass}>
-              Level
-            </label>
-            <select
-              id='edit-level'
-              value={form.level}
-              onChange={(e) => set('level', e.target.value as Level)}
-              className={inputClass}
-            >
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {l}
                 </option>
               ))}
             </select>

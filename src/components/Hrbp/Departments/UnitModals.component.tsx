@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { Department, DepartmentMembership, Employee, UnitKind } from '@app-types/api.types';
+import type { Department, Employee, UnitKind } from '@app-types/api.types';
 import { departmentsApi, homeUnits, KIND_LABEL } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
@@ -18,12 +18,7 @@ const secondaryBtn =
 const useInvalidate = () => {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of [
-      'departments',
-      'department-memberships',
-      'employees',
-      'employees-incomplete',
-    ]) {
+    for (const key of ['departments', 'employees', 'employees-incomplete']) {
       queryClient.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -160,8 +155,8 @@ export const UnitModal = ({
           </div>
           <p className='text-xs text-slate-500'>
             {kind === 'chapter'
-              ? 'A chapter groups people across departments (e.g. Quality). People join it as extra members; it has a lead with no special powers, and it never changes anyone’s access.'
-              : 'Divisions and departments are people’s home units. A division usually holds departments.'}
+              ? 'A chapter is a cross-department label (e.g. Quality). It sits outside the tree, has no head, and nobody is assigned to it.'
+              : 'Divisions and departments are what people are assigned to. A division usually holds departments.'}
           </p>
         </div>
         {kind !== 'chapter' && (
@@ -327,31 +322,26 @@ export const HeadModal = ({
 };
 
 /**
- * Who is in a unit. Home members (divisions / departments) are moved here
- * through the person's record — that DOES move their department-wide access
- * and approvals. Extra members ("also in", chapter members) are display only.
+ * Who is assigned to a unit. People are moved here through their record
+ * (employees.department_id) — that DOES move their department-wide access and
+ * approvals. A chapter has no assigned members.
  */
 export const MembersModal = ({
   unit,
   all,
   people,
-  memberships,
   onClose,
 }: {
   unit: Department;
   all: Department[];
   people: Employee[];
-  memberships: DepartmentMembership[];
   onClose: () => void;
 }) => {
   const invalidate = useInvalidate();
   const [homeId, setHomeId] = useState('');
-  const [extraId, setExtraId] = useState('');
   const isChapter = unit.kind === 'chapter';
   const current = people.filter((p) => p.status !== 'inactive');
   const home = current.filter((p) => p.departmentId === unit.id);
-  const extras = memberships.filter((m) => m.departmentId === unit.id);
-  const extraIds = new Set(extras.map((m) => m.employeeId));
   const nameOf = (id: string | null) => (id ? (all.find((d) => d.id === id)?.name ?? null) : null);
 
   const moveHere = useMutation({
@@ -361,33 +351,22 @@ export const MembersModal = ({
       invalidate();
     },
   });
-  const addExtra = useMutation({
-    mutationFn: () => departmentsApi.addMember(unit.id, extraId),
-    onSuccess: () => {
-      setExtraId('');
-      invalidate();
-    },
-  });
-  const remove = useMutation({
-    mutationFn: (membershipId: string) => departmentsApi.removeMember(membershipId),
-    onSuccess: invalidate,
-  });
-  const lead = useMutation({
-    mutationFn: (employeeId: string | null) => departmentsApi.setLead(unit.id, employeeId),
-    onSuccess: invalidate,
-  });
 
   const moving = current.find((p) => p.id === homeId);
 
   return (
     <Shell title={`${unit.name} — members`} onClose={onClose}>
-      {!isChapter && (
+      {isChapter ? (
+        <p className='text-sm text-slate-500'>
+          A chapter has no assigned members — people are assigned to a division or department.
+        </p>
+      ) : (
         <section className='space-y-2'>
           <h3 className='text-sm font-semibold text-slate-700'>
-            Home members <span className='font-normal text-slate-500'>({home.length})</span>
+            Assigned members <span className='font-normal text-slate-500'>({home.length})</span>
           </h3>
           {home.length === 0 ? (
-            <p className='text-sm text-slate-500'>Nobody calls this unit home yet.</p>
+            <p className='text-sm text-slate-500'>Nobody is assigned to this unit yet.</p>
           ) : (
             <ul className='divide-y divide-slate-100 rounded-md border border-slate-200 text-sm'>
               {home.map((p) => (
@@ -426,106 +405,13 @@ export const MembersModal = ({
           </form>
           {moving && (
             <p className='text-xs text-amber-700'>
-              {moving.name}’s home moves from {nameOf(moving.departmentId) ?? 'no department'} to{' '}
+              {moving.name} moves from {nameOf(moving.departmentId) ?? 'no department'} to{' '}
               {unit.name}. Anyone with department-wide access now sees them in {unit.name} instead.
             </p>
           )}
           <ErrorLine error={moveHere.error} />
         </section>
       )}
-
-      <section className='space-y-2'>
-        <h3 className='text-sm font-semibold text-slate-700'>
-          {isChapter ? 'Chapter members' : 'Also in this unit'}{' '}
-          <span className='font-normal text-slate-500'>({extras.length})</span>
-        </h3>
-        <p className='text-xs text-slate-500'>
-          {isChapter
-            ? 'Members keep their home department; the chapter is for display only.'
-            : 'People who also work here but belong to another home unit. Display only — access stays with their home unit.'}
-        </p>
-        {extras.length > 0 && (
-          <ul className='divide-y divide-slate-100 rounded-md border border-slate-200 text-sm'>
-            {extras.map((m) => {
-              const person = current.find((p) => p.id === m.employeeId);
-              return (
-                <li key={m.id} className='flex items-center justify-between gap-2 px-3 py-1.5'>
-                  <span className='text-slate-800'>
-                    {m.employeeName}
-                    {m.isLead && (
-                      <span className='ml-2 rounded-full bg-violet-50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-violet-700'>
-                        lead
-                      </span>
-                    )}
-                    <span className='ml-2 text-xs text-slate-500'>
-                      sits in {nameOf(person?.departmentId ?? null) ?? 'no department'}
-                    </span>
-                  </span>
-                  <span className='flex shrink-0 gap-2 text-xs'>
-                    {isChapter && !m.isLead && (
-                      <button
-                        type='button'
-                        onClick={() => lead.mutate(m.employeeId)}
-                        disabled={lead.isPending}
-                        className='text-brand-600 hover:underline'
-                      >
-                        Make lead
-                      </button>
-                    )}
-                    {isChapter && m.isLead && (
-                      <button
-                        type='button'
-                        onClick={() => lead.mutate(null)}
-                        disabled={lead.isPending}
-                        className='text-slate-500 hover:underline'
-                      >
-                        No lead
-                      </button>
-                    )}
-                    <button
-                      type='button'
-                      onClick={() => remove.mutate(m.id)}
-                      disabled={remove.isPending}
-                      className='text-red-600 hover:underline'
-                    >
-                      Remove
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            addExtra.mutate();
-          }}
-          className='flex gap-2'
-        >
-          <select
-            aria-label='Add someone'
-            className={inputClass}
-            value={extraId}
-            onChange={(e) => setExtraId(e.target.value)}
-          >
-            <option value=''>
-              {isChapter ? 'Add a member…' : 'Add someone who also works here…'}
-            </option>
-            {current
-              .filter((p) => !extraIds.has(p.id) && p.departmentId !== unit.id)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} — {nameOf(p.departmentId) ?? 'no department'}
-                </option>
-              ))}
-          </select>
-          <button type='submit' disabled={!extraId || addExtra.isPending} className={primaryBtn}>
-            Add
-          </button>
-        </form>
-        <ErrorLine error={addExtra.error ?? remove.error ?? lead.error} />
-      </section>
 
       <div className='flex justify-end'>
         <button type='button' onClick={onClose} className={secondaryBtn}>

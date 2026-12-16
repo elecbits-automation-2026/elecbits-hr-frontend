@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Department, DepartmentMembership, Employee } from '@app-types/api.types';
+import type { Department, Employee } from '@app-types/api.types';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import {
   HeadModal,
@@ -25,12 +25,12 @@ type Open =
 interface UnitNode {
   unit: Department;
   children: UnitNode[];
-  /** Home members here and in every sub-unit. */
+  /** Assigned members here and in every sub-unit. */
   total: number;
 }
 
 /**
- * The home tree from parent links, loop-safe like the org chart: walk from
+ * The tree from parent links (department_relationship), loop-safe like the org chart: walk from
  * the tops with a seen-set; any unit never reached sits in a parent loop and
  * is reported, not dropped.
  */
@@ -78,14 +78,12 @@ const linkBtn = 'text-xs text-brand-600 hover:underline';
 const UnitRow = ({
   node,
   people,
-  memberships,
   expanded,
   onToggle,
   onOpen,
 }: {
   node: UnitNode;
   people: Employee[];
-  memberships: DepartmentMembership[];
   expanded: Set<string>;
   onToggle: (id: string) => void;
   onOpen: (o: Open) => void;
@@ -93,8 +91,7 @@ const UnitRow = ({
   const { unit } = node;
   const open = expanded.has(unit.id);
   const home = people.filter((p) => p.departmentId === unit.id);
-  const extras = memberships.filter((m) => m.departmentId === unit.id);
-  const canOpen = node.children.length > 0 || home.length > 0 || extras.length > 0;
+  const canOpen = node.children.length > 0 || home.length > 0;
   return (
     <div>
       <div className='flex flex-wrap items-center gap-2 py-1.5'>
@@ -125,7 +122,6 @@ const UnitRow = ({
         <span className='text-xs text-slate-500'>
           {unit.memberCount} {unit.memberCount === 1 ? 'person' : 'people'}
           {node.total > unit.memberCount && ` · ${node.total} with sub-units`}
-          {unit.extraCount > 0 && ` · +${unit.extraCount} also in`}
         </span>
         <span className='ml-auto flex gap-3'>
           <button
@@ -145,22 +141,14 @@ const UnitRow = ({
       </div>
       {open && (
         <div className='ml-2.5 space-y-1 border-l border-slate-200 pl-4'>
-          {(home.length > 0 || extras.length > 0) && (
-            <p className='py-1 text-xs text-slate-500'>
-              {home.map((p) => p.name).join(', ')}
-              {extras.length > 0 && (
-                <span className='text-slate-500'>
-                  {home.length > 0 && ' · '}also in: {extras.map((m) => m.employeeName).join(', ')}
-                </span>
-              )}
-            </p>
+          {home.length > 0 && (
+            <p className='py-1 text-xs text-slate-500'>{home.map((p) => p.name).join(', ')}</p>
           )}
           {node.children.map((c) => (
             <UnitRow
               key={c.unit.id}
               node={c}
               people={people}
-              memberships={memberships}
               expanded={expanded}
               onToggle={onToggle}
               onOpen={onOpen}
@@ -190,12 +178,12 @@ const UnplacedRow = ({ person, units }: { person: Employee; units: Department[] 
       <span className='text-xs text-slate-500'>{person.designationName}</span>
       <span className='ml-auto flex gap-2'>
         <select
-          aria-label={`Home unit for ${person.name}`}
+          aria-label={`Department for ${person.name}`}
           className='rounded-md border border-slate-300 px-2 py-1 text-sm'
           value={departmentId}
           onChange={(e) => setDepartmentId(e.target.value)}
         >
-          <option value=''>Pick a home unit…</option>
+          <option value=''>Pick a department…</option>
           {units.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
@@ -219,9 +207,8 @@ const UnplacedRow = ({ person, units }: { person: Employee; units: Department[] 
 };
 
 /**
- * Departments (learner, 2026-11-16): the home tree of divisions and
- * departments with their heads, cross-department chapters with their leads,
- * and who sits where. Separate from the reporting line (Org structure).
+ * Departments: the tree of divisions and departments (department_relationship)
+ * with their heads, cross-department chapters, and who is assigned where. Separate from the reporting line (Org structure).
  */
 const DepartmentsPage = () => {
   const [tab, setTab] = useState<Tab>('tree');
@@ -229,10 +216,6 @@ const DepartmentsPage = () => {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list });
-  const memberships = useQuery({
-    queryKey: ['department-memberships'],
-    queryFn: departmentsApi.memberships,
-  });
   const employees = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
   // Which unit is the HR department (its head stays Admin-only). Read softly:
@@ -355,7 +338,6 @@ const DepartmentsPage = () => {
                   key={n.unit.id}
                   node={n}
                   people={people}
-                  memberships={memberships.data ?? []}
                   expanded={expanded}
                   onOpen={setOpen}
                   onToggle={(id) =>
@@ -377,7 +359,8 @@ const DepartmentsPage = () => {
                 In no department ({unplaced.length})
               </h2>
               <p className='text-xs text-slate-500'>
-                Department-wide access, the department filter and hiring all need a home unit.
+                Department-wide access, the department filter and hiring all need an assigned
+                department.
               </p>
               <ul className='mt-2 divide-y divide-slate-100'>
                 {unplaced.map((p) => (
@@ -392,8 +375,8 @@ const DepartmentsPage = () => {
       {tab === 'chapters' && (
         <div className='space-y-3'>
           <p className='text-sm text-slate-500'>
-            Chapters group people across departments (e.g. Quality, Safety). Members keep their home
-            department; a chapter changes nobody’s access or approvals.
+            Chapters are cross-department labels (e.g. Quality, Safety). They sit outside the tree,
+            have no head and no assigned members, and change nobody’s access or approvals.
           </p>
           {chapters.length === 0 ? (
             <div className='rounded-xl border border-dashed border-slate-300 bg-white p-6 text-center text-sm text-slate-500'>
@@ -401,61 +384,21 @@ const DepartmentsPage = () => {
             </div>
           ) : (
             <div className='grid gap-3 md:grid-cols-2'>
-              {chapters.map((c) => {
-                const members = (memberships.data ?? []).filter((m) => m.departmentId === c.id);
-                const depts = new Set(
-                  members.map((m) => people.find((p) => p.id === m.employeeId)?.departmentId ?? ''),
-                );
-                return (
-                  <div
-                    key={c.id}
-                    className='space-y-2 rounded-xl border border-slate-200 bg-white p-4'
+              {chapters.map((c) => (
+                <div
+                  key={c.id}
+                  className='flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-4'
+                >
+                  <p className='font-medium text-slate-800'>{c.name}</p>
+                  <button
+                    type='button'
+                    className={linkBtn}
+                    onClick={() => setOpen({ kind: 'unit', unit: c })}
                   >
-                    <div className='flex items-start justify-between gap-2'>
-                      <div>
-                        <p className='font-medium text-slate-800'>{c.name}</p>
-                        <p className='text-xs text-slate-500'>
-                          {c.lead ? `Lead: ${c.lead.name}` : 'No lead'} · {members.length}{' '}
-                          {members.length === 1 ? 'person' : 'people'} from{' '}
-                          {[...depts].filter(Boolean).length} departments
-                        </p>
-                      </div>
-                      <span className='flex gap-3'>
-                        <button
-                          type='button'
-                          className={linkBtn}
-                          onClick={() => setOpen({ kind: 'members', unit: c })}
-                        >
-                          Members
-                        </button>
-                        <button
-                          type='button'
-                          className={linkBtn}
-                          onClick={() => setOpen({ kind: 'unit', unit: c })}
-                        >
-                          Edit
-                        </button>
-                      </span>
-                    </div>
-                    {members.length > 0 && (
-                      <div className='flex flex-wrap gap-1.5'>
-                        {members.map((m) => (
-                          <span
-                            key={m.id}
-                            className={`rounded-full px-2 py-0.5 text-xs ${
-                              m.isLead
-                                ? 'bg-violet-50 text-violet-700'
-                                : 'bg-slate-100 text-slate-600'
-                            }`}
-                          >
-                            {m.employeeName}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    Edit
+                  </button>
+                </div>
+              ))}
             </div>
           )}
         </div>
@@ -479,7 +422,6 @@ const DepartmentsPage = () => {
           unit={all.find((d) => d.id === open.unit.id) ?? open.unit}
           all={all}
           people={employees.data ?? []}
-          memberships={memberships.data ?? []}
           onClose={() => setOpen(null)}
         />
       )}

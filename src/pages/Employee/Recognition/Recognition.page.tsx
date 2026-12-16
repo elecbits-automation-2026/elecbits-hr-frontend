@@ -316,7 +316,6 @@ const RecognitionPage = () => {
         employeeCode: emp.employeeCode,
         designation: emp.designationName,
         department: emp.departmentName ?? null,
-        level: emp.level,
         status: emp.status,
         dateOfJoining: emp.dateOfJoining,
       };
@@ -329,7 +328,6 @@ const RecognitionPage = () => {
         employeeCode: tm.employeeCode,
         designation: tm.designation,
         department: tm.department,
-        level: tm.level,
         status: tm.status,
         dateOfJoining: tm.dateOfJoining,
       };

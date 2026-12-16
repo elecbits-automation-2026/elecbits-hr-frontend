@@ -1,4 +1,4 @@
-import type { Department, DepartmentMembership, UnitKind } from '@app-types/api.types';
+import type { Department, UnitKind } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
 
 export const KIND_LABEL: Record<UnitKind, string> = {
@@ -7,15 +7,13 @@ export const KIND_LABEL: Record<UnitKind, string> = {
   chapter: 'Chapter',
 };
 
-/** Units a person can call home — a chapter is joined by membership only. */
+/** Units a person can be assigned to — never a chapter. */
 export const homeUnits = (list: Department[] | undefined): Department[] =>
   (list ?? []).filter((d) => d.kind !== 'chapter');
 
 /** The org units: divisions, departments and chapters (§2.4). */
 export const departmentsApi = {
   list: async (): Promise<Department[]> => (await api.get<Department[]>('/departments')).data,
-  memberships: async (): Promise<DepartmentMembership[]> =>
-    (await api.get<DepartmentMembership[]>('/departments/memberships')).data,
   create: async (input: {
     name: string;
     kind?: UnitKind;
@@ -31,10 +29,4 @@ export const departmentsApi = {
   ): Promise<Department> => (await api.put<Department>(`/departments/${id}/head`, input)).data,
   clearHead: async (id: string): Promise<Department> =>
     (await api.delete<Department>(`/departments/${id}/head`)).data,
-  addMember: async (id: string, employeeId: string): Promise<Department> =>
-    (await api.post<Department>(`/departments/${id}/members`, { employeeId })).data,
-  removeMember: async (membershipId: string): Promise<Department> =>
-    (await api.delete<Department>(`/departments/memberships/${membershipId}`)).data,
-  setLead: async (id: string, employeeId: string | null): Promise<Department> =>
-    (await api.put<Department>(`/departments/${id}/lead`, { employeeId })).data,
 };
