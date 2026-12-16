@@ -10,7 +10,6 @@ import { api } from '@utils/axiosInstance';
 
 /** Policy library: readable by everyone; managing it needs hrbp.policies. */
 export const policiesApi = {
-  list: async (): Promise<Policy[]> => (await api.get<Policy[]>('/policies')).data,
   /** HR: live AND retired policies (hrbp.policies read). */
   manage: async (): Promise<Policy[]> => (await api.get<Policy[]>('/policies/manage')).data,
   retire: async (id: string): Promise<Policy> =>

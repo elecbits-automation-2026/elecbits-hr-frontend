@@ -630,19 +630,6 @@ export interface Holiday {
   name: string;
 }
 
-export interface Regularization {
-  id: string;
-  employee: { id: string; name: string; employeeCode: string };
-  date: string;
-  proposedIn: string;
-  proposedOut: string;
-  reason: string | null;
-  status: ApprovalStatus;
-  decidedBy: string | null;
-  decisionReason: string | null;
-  createdAt: string;
-}
-
 export type RemoteWorkType = 'wfh' | 'client_visit' | 'remote';
 
 export interface WfhRequest {
@@ -1344,7 +1331,6 @@ export interface PublicSettings {
     saturdays: 'all_working' | 'all_off' | 'first_third_off';
     effectiveFrom?: string;
   };
-  'concerns.icContact'?: { contact: string };
   'assistant.enabled'?: { enabled: boolean };
 }
 
@@ -2704,8 +2690,6 @@ export interface MyInterview {
 }
 
 // ── Hiring Step E: decision, offer, BGV, hire ────────────────────────────
-export type HireRole = 'dept_head' | 'ta_rm' | 'hr_head' | 'admin';
-export type BgvStatus = 'not_started' | 'in_progress' | 'clear' | 'failed';
 
 export interface MarkHiredInput {
   email: string;

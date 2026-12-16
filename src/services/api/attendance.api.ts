@@ -3,14 +3,13 @@ import type {
   EmployeeAttendance,
   Holiday,
   MyAttendance,
-  Regularization,
   WfhRequest,
 } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
 
 /**
- * Attendance: punches, classified month views, holidays, and the two
- * RM-approved request flows (regularization, WFH). Self views are keyed to
+ * Attendance: punches, classified month views, holidays, and the
+ * RM-approved WFH request flow. Self views are keyed to
  * the caller server-side; the org view sits behind hrbp.attendance.
  */
 export const attendanceApi = {
@@ -65,22 +64,6 @@ export const attendanceApi = {
   removeHoliday: async (id: string): Promise<void> => {
     await api.delete(`/attendance/holidays/${id}`);
   },
-
-  raiseRegularization: async (input: {
-    date: string;
-    proposedIn: string;
-    proposedOut: string;
-    reason?: string;
-  }): Promise<Regularization> =>
-    (await api.post<Regularization>('/attendance/regularizations', input)).data,
-  myRegularizations: async (): Promise<Regularization[]> =>
-    (await api.get<Regularization[]>('/attendance/regularizations/mine')).data,
-  teamRegularizations: async (): Promise<Regularization[]> =>
-    (await api.get<Regularization[]>('/attendance/regularizations/team')).data,
-  decideRegularization: async (id: string, input: DecideLeaveInput): Promise<Regularization> =>
-    (await api.post<Regularization>(`/attendance/regularizations/${id}/decision`, input)).data,
-  cancelRegularization: async (id: string): Promise<Regularization> =>
-    (await api.post<Regularization>(`/attendance/regularizations/${id}/cancel`)).data,
 
   raiseWfh: async (input: {
     startDate: string;
