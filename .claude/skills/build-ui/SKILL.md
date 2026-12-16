@@ -13,7 +13,7 @@ state, and write copy that reads like a person.
 - CLAUDE.md (house rules and copy rules).
 - The nearest existing screen in the same section, and the component folder it uses
   (`src/components/{Common,Employee,Hrbp,Ta,Pr,Ops,Admin}/<Area>/`).
-- `src/components/Common/Utilities/`: `QueryError`, `ModalShell`, `PlaceholderScreen`.
+- `src/components/Common/Utilities/`: `QueryError`, `ModalShell`, `RouteErrorBoundary`, `Toaster`.
 - `src/utils/toast.ts` and `src/providers/queryClient.ts` (mutation `meta` toasts).
 
 ## Steps

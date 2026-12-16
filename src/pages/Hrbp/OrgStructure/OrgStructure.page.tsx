@@ -182,7 +182,7 @@ const Node = ({
         {statusChip(node.person)}
         {parentIsApex && (
           <span
-            title='Reports to the Admin account: nobody above them, so their leave, remote work and regularizations approve themselves and they set their own goals'
+            title='Reports to the Admin account: nobody above them, so their leave and remote work approve themselves and they set their own goals'
             className='rounded-full bg-sky-50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-sky-700'
           >
             self-governing
