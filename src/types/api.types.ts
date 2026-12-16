@@ -2320,6 +2320,14 @@ export interface RecruiterOption {
   employeeCode: string;
 }
 
+/** Someone a department head can name as a line's reporting manager or interviewer. */
+export interface PlanPerson {
+  id: string;
+  name: string;
+  employeeCode: string;
+  designation: string | null;
+}
+
 export interface TaRmOption {
   id: string;
   name: string;

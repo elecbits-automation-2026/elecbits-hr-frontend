@@ -63,6 +63,12 @@ export const quarterOf = (d: Date): string =>
  * Plans a head can look at: the one being planned (first) and the earlier
  * ones back to this quarter — already sent, kept for returned / approved lines.
  */
+/** First day of a 'YYYY-Qn' quarter, as YYYY-MM-DD: the earliest target joining date for its plan. */
+export const quarterStart = (quarter: string): string => {
+  const [y, q] = quarter.split('-Q').map(Number);
+  return `${y}-${String(((q ?? 1) - 1) * 3 + 1).padStart(2, '0')}-01`;
+};
+
 export const planViewQuarters = (planQuarter: string, now = new Date()): string[] => {
   const out: string[] = [];
   for (

@@ -7,6 +7,7 @@ import type {
   HiringReport,
   JdContent,
   PendingAction,
+  PlanPerson,
   RecruiterOption,
   Requisition,
   RequisitionInput,
@@ -68,6 +69,9 @@ export const hiringApi = {
     input: { version: number; decision: 'approve' | 'reject'; reason?: string },
   ): Promise<Requisition> =>
     (await api.post<Requisition>(`/hiring/documents/${documentId}/decide`, input)).data,
+  // Who a department head can pick as a line's reporting manager / interviewer.
+  planPeople: async (): Promise<PlanPerson[]> =>
+    (await api.get<PlanPerson[]>('/hiring/plan-people')).data,
   // Admin gives an approved line to a TA RM.
   recruiters: async (): Promise<RecruiterOption[]> =>
     (await api.get<RecruiterOption[]>('/hiring/recruiters')).data,

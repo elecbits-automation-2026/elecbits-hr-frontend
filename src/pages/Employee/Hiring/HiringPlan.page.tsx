@@ -17,8 +17,8 @@ import {
   ROUND_LABEL,
   longDate,
   planViewQuarters,
+  quarterStart,
 } from '@constants/Common/hiring.constants';
-import { employeesApi } from '@services/api/employees.api';
 import { hiringApi } from '@services/api/hiring.api';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
@@ -33,6 +33,7 @@ const btn =
 const LineForm = ({
   initial,
   title,
+  minJoiningOn,
   onSave,
   onClose,
   saving,
@@ -40,12 +41,15 @@ const LineForm = ({
 }: {
   initial: RequisitionInput;
   title: string;
+  /** The planned quarter's first day: no earlier target joining date. */
+  minJoiningOn: string;
   onSave: (v: RequisitionInput) => void;
   onClose: () => void;
   saving: boolean;
   error: unknown;
 }) => {
-  const people = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
+  // Heads outside HR can't read the HR people list; this one is for the plan form.
+  const people = useQuery({ queryKey: ['hiring-plan-people'], queryFn: hiringApi.planPeople });
   const [roleTitle, setRoleTitle] = useState(initial.roleTitle);
   const [quantity, setQuantity] = useState(initial.quantity);
   const [notes, setNotes] = useState(initial.notes ?? '');
@@ -55,8 +59,14 @@ const LineForm = ({
   const [reportingManagerId, setReportingManagerId] = useState(initial.reportingManagerId);
   const [priority, setPriority] = useState<HiringPriority>(initial.priority);
   const [employmentType, setEmploymentType] = useState(initial.employmentType);
+  const dateTooEarly = !!targetJoiningOn && targetJoiningOn < minJoiningOn;
   const detailsOk =
-    reason.trim() && targetJoiningOn && location.trim() && reportingManagerId && employmentType;
+    reason.trim() &&
+    targetJoiningOn &&
+    !dateTooEarly &&
+    location.trim() &&
+    reportingManagerId &&
+    employmentType;
   const [rounds, setRounds] = useState<Map<InterviewRound, string | null>>(
     new Map(initial.rounds.map((r) => [r.round, r.interviewerId])),
   );
@@ -114,9 +124,15 @@ const LineForm = ({
             <input
               type='date'
               value={targetJoiningOn}
+              min={minJoiningOn}
               onChange={(e) => setTargetJoiningOn(e.target.value)}
               className={input}
             />
+            {dateTooEarly && (
+              <span className='block text-xs text-red-600'>
+                Pick {longDate(minJoiningOn)} or later — the start of the quarter being planned
+              </span>
+            )}
           </label>
           <label className='space-y-1'>
             <span className='text-xs text-slate-500'>Location</span>
@@ -135,13 +151,11 @@ const LineForm = ({
               className={input}
             >
               <option value=''>Pick…</option>
-              {people.data
-                ?.filter((p) => p.status === 'active')
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
+              {people.data?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
             </select>
           </label>
           <label className='space-y-1'>
@@ -197,13 +211,11 @@ const LineForm = ({
                     <option value=''>
                       {round === 'hr_final' ? 'The recruiter (default)' : 'Name later'}
                     </option>
-                    {people.data
-                      ?.filter((p) => p.status === 'active')
-                      .map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
+                    {people.data?.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
                   </select>
                 )
               )}
@@ -512,6 +524,7 @@ const HiringPlanPage = () => {
       {form && (
         <LineForm
           title={form.edit ? `Edit: ${form.edit.roleTitle}` : `New line · ${quarter}`}
+          minJoiningOn={quarterStart(form.edit?.quarter ?? me.data.planQuarter)}
           initial={
             form.edit
               ? {
