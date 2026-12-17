@@ -5,7 +5,10 @@ import type { OnboardingJourney } from '@app-types/api.types';
 import OnboardingChecklist from '@components/Common/Onboarding/OnboardingChecklist.component';
 import { MyProbation } from '@components/Common/Probation/Probation.component';
 import { fmtDay } from '@constants/Common/onboarding.constants';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
+import { meApi } from '@services/api/me.api';
 import { onboardingApi } from '@services/api/onboarding.api';
+import { holds } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
 const todayStr = () => new Date().toLocaleDateString('en-CA');
@@ -162,7 +165,13 @@ const MyTeam = ({ team, onChanged }: { team: OnboardingJourney[]; onChanged: () 
 const MyOnboardingPage = () => {
   const queryClient = useQueryClient();
   const mine = useQuery({ queryKey: ['my-onboarding'], queryFn: onboardingApi.mine });
-  const team = useQuery({ queryKey: ['team-onboarding'], queryFn: onboardingApi.team });
+  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  // Only people with reports hold the team key; others never ask.
+  const team = useQuery({
+    queryKey: ['team-onboarding'],
+    queryFn: onboardingApi.team,
+    enabled: !!me.data && holds(me.data, PERMISSIONS.TEAM_ONBOARDING.VIEW),
+  });
   const hasTeam = (team.data?.length ?? 0) > 0;
   const [tab, setTab] = useState<'mine' | 'team'>('mine');
   // With no journey of my own but joiners to look after, open on My team.

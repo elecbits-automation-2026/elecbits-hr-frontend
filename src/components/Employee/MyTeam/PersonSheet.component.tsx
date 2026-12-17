@@ -6,13 +6,16 @@ import RoadmapNotes from '@components/Employee/Growth/RoadmapNotes.component';
 import PersonAssets from '@components/Ops/PersonAssets.component';
 import { PersonPips } from '@components/Common/Pip/PipLists.component';
 import { BAND_LOOK } from '@constants/Common/quarter.constants';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 import { careerApi } from '@services/api/career.api';
 import { feedbackApi } from '@services/api/feedback.api';
+import { meApi } from '@services/api/me.api';
 import { quarterReportsApi } from '@services/api/quarterReports.api';
 import { STREAM_LABEL, trainingsApi } from '@services/api/trainings.api';
 import { leavesApi } from '@services/api/leaves.api';
 import { performanceApi } from '@services/api/performance.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { holds } from '@utils/sections';
 import { tenureOf } from '@utils/tenure';
 
 const todayStr = () => new Date().toLocaleDateString('en-CA');
@@ -126,7 +129,13 @@ const PersonSheet = ({
     queryKey: ['team-member-updates', member.id],
     queryFn: () => performanceApi.teamMemberUpdates(member.id, 14),
   });
-  const careerTeam = useQuery({ queryKey: ['career-team'], queryFn: careerApi.team });
+  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  // HR opens this sheet too (People, Org structure) without a team of their own.
+  const careerTeam = useQuery({
+    queryKey: ['career-team'],
+    queryFn: careerApi.team,
+    enabled: !!me.data && holds(me.data, PERMISSIONS.TEAM_CAREER.VIEW),
+  });
   const notes = useQuery({
     queryKey: ['person-notes', member.id],
     queryFn: () => feedbackApi.about(member.id),
