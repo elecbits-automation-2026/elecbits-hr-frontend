@@ -2,23 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
-import { APP_SECTION } from '@constants/Common/auth/portal.constants';
-import {
-  ADMIN_NAV,
-  EMPLOYEE_NAV,
-  RM_ONLY_ROUTES,
-  ONBOARDING_ROUTES,
-  NAV_GROUP_LABEL,
-  type NavGroupKey,
-  HEAD_ONLY_ROUTES,
-  HIRING_APPROVER_ROUTES,
-  INTERVIEWER_ROUTES,
-  type NavItem,
-} from '@constants/Common/navigation/nav.constants';
+import type { NavGroupKey, NavPage } from '@app-types/api.types';
+import { NAV_GROUP_LABEL } from '@constants/Common/navigation/nav.constants';
 import { ADMIN_ROUTE, AUTH_ROUTE, HR_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { meApi } from '@services/api/me.api';
 import { authService } from '@services/auth.service';
-import { canEnterSection, holdsAny, hrItemsFor } from '@utils/sections';
+import { pagesIn } from '@utils/sections';
 import { cn } from '@utils/cn';
 import { toast } from '@utils/toast';
 
@@ -39,10 +28,10 @@ const initialsOf = (name: string): string => {
   return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
 };
 
-const NavLinks = ({ items }: { items: NavItem[] }) => (
+const NavLinks = ({ items }: { items: NavPage[] }) => (
   <>
     {items.map((item) => (
-      <NavLink key={item.to} to={item.to} end={item.end} className={linkClass}>
+      <NavLink key={item.key} to={item.path} end={item.end} className={linkClass}>
         {item.label}
       </NavLink>
     ))}
@@ -53,7 +42,7 @@ const NavLinks = ({ items }: { items: NavItem[] }) => (
  * The employee menu under its headings (Me — no heading —, Work, My team,
  * Company, Hiring); a heading shows only when something under it does.
  */
-const GroupedLinks = ({ items }: { items: NavItem[] }) => {
+const GroupedLinks = ({ items }: { items: NavPage[] }) => {
   const order = Object.keys(NAV_GROUP_LABEL) as NavGroupKey[];
   return (
     <>
@@ -86,7 +75,7 @@ const NavGroup = ({
 }: {
   label: string;
   basePath: string;
-  items: NavItem[];
+  items: NavPage[];
 }) => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(pathname.startsWith(basePath));
@@ -111,11 +100,11 @@ const NavGroup = ({
 };
 
 /**
- * ONE sidebar for the whole app (design doc §1): Employee items for everyone,
- * then nested HR ▾ / Admin ▾ branches for those who can enter them. Visibility
- * comes from utils/sections.ts — the same helper the route guard uses, so the
- * sidebar can never offer a screen the guard would bounce. The backend still
- * enforces access on every request; hiding here is UX, not security (§10).
+ * ONE sidebar for the whole app (design doc §1): Employee items, then nested
+ * HR ▾ / Admin ▾ branches. Every item comes from `me.navigation`, the pages the
+ * server says this person's permissions open, the same list the route guard
+ * checks, so the sidebar can never offer a screen the guard would bounce. The
+ * backend still enforces access on every request; hiding here is UX (§10).
  */
 const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; children: ReactNode }) => {
   const navigate = useNavigate();
@@ -154,24 +143,10 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
     }
   }, [isAdmin, pathname, navigate]);
 
-  // Admin and system accounts are not people: no employee pages.
-  const employeeItems =
-    isAdmin || isSystem
-      ? []
-      : EMPLOYEE_NAV.filter(
-          (item) =>
-            (!RM_ONLY_ROUTES.includes(item.to) || me?.hasReports) &&
-            (!ONBOARDING_ROUTES.includes(item.to) || !!me?.showOnboarding) &&
-            (!HEAD_ONLY_ROUTES.includes(item.to) || !!me?.seats?.includes('dept_head')) &&
-            // HRBP (requests), the HR Head (offers), a TA RM (JD / scorecard reviews).
-            (!HIRING_APPROVER_ROUTES.includes(item.to) || !!me?.hiringApprover) &&
-            (!INTERVIEWER_ROUTES.includes(item.to) || !!me?.hasInterviews) &&
-            // Self-service keys are everyone's by default; an Admin can take one away.
-            (!item.needs || (!!me && holdsAny(me, item.needs))),
-        );
-  const hrItems = me ? hrItemsFor(me) : [];
-  const showHr = me !== undefined && canEnterSection(me, APP_SECTION.hr) && hrItems.length > 0;
-  const showAdmin = me !== undefined && canEnterSection(me, APP_SECTION.admin);
+  // The server already left out employee pages for admin and system accounts.
+  const employeeItems = me ? pagesIn(me, 'employee') : [];
+  const hrItems = me ? pagesIn(me, 'hr') : [];
+  const adminItems = me ? pagesIn(me, 'admin') : [];
 
   return (
     <div className='flex min-h-screen'>
@@ -221,8 +196,10 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
         </div>
         <nav className='flex-1 space-y-1 overflow-y-auto p-3'>
           <GroupedLinks items={employeeItems} />
-          {showHr && <NavGroup label='HR' basePath={HR_ROUTE} items={hrItems} />}
-          {showAdmin && <NavGroup label='Admin' basePath={ADMIN_ROUTE} items={ADMIN_NAV} />}
+          {hrItems.length > 0 && <NavGroup label='HR' basePath={HR_ROUTE} items={hrItems} />}
+          {adminItems.length > 0 && (
+            <NavGroup label='Admin' basePath={ADMIN_ROUTE} items={adminItems} />
+          )}
         </nav>
         {me && me.portalType === 'employee' && (
           <div className='mx-3 mb-2 flex items-center gap-3 border-t border-slate-200 px-2 pt-3'>

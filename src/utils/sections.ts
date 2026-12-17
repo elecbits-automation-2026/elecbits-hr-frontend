@@ -1,31 +1,46 @@
-import type { Me } from '@app-types/api.types';
+import type { Me, NavPage, NavSection, NavTab } from '@app-types/api.types';
 import { APP_SECTION, type AppSection } from '@constants/Common/auth/portal.constants';
 import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
-import { HR_NAV, type HrNavItem } from '@constants/Common/navigation/nav.constants';
 import {
+  ADMIN_ROUTE,
   HOME_ROUTE,
   HR_ASSETS_ROUTE,
   HR_HIRING_ROUTE,
   HR_PAYROLL_ROUTE,
   HR_PEOPLE_ROUTE,
-  HR_ROUTE,
 } from '@constants/Common/navigation/routes.constants';
 
 /**
- * The ONE place that answers "may this person enter this section" on the
- * frontend. Both the route guard and the sidebar consume it, so what is
- * clickable and what is enterable can never drift apart. The backend still
- * enforces real access on every request (§10) — this is visibility only.
+ * The ONE place that answers "may this person see this page or tab" on the frontend. The
+ * answer comes from the server: `me.navigation` lists the pages (and the tabs inside them)
+ * the person's permissions open (backend `me.navigation.ts`), so the sidebar, the route
+ * guard and every page's tabs draw from the same list and never hardcode who sees what.
+ * The backend still checks every request; this is visibility only.
  */
+
+/** The pages of one console this person may open, in menu order. */
+export const pagesIn = (me: Me, section: NavSection): NavPage[] =>
+  me.navigation.pages.filter((p) => p.section === section);
+
+/** May this person open the page with this catalogue key (e.g. `my-team`)? */
+export const canOpenPage = (me: Me, page: string): boolean =>
+  me.navigation.pages.some((p) => p.key === page);
+
+/** The tabs of a page this person may open, in order (empty when the page has none). */
+export const tabsFor = (me: Me | undefined, page: string): NavTab[] =>
+  me?.navigation.pages.find((p) => p.key === page)?.tabs ?? [];
+
+/** Does this person see the tab `tab` on `page`? */
+export const hasTab = (me: Me | undefined, page: string, tab: string): boolean =>
+  tabsFor(me, page).some((t) => t.key === tab);
+
+/** May this person enter a console: Employee for everyone, HR and Admin when they open a page. */
 export const canEnterSection = (me: Me, section: AppSection): boolean =>
-  section === APP_SECTION.employee ||
-  me.portalType === 'admin' ||
-  // HR: any HR page this person's permissions open. Admin: the flags above only.
-  (section === APP_SECTION.hr && hrItemsFor(me).length > 0);
+  section === APP_SECTION.employee || pagesIn(me, section).length > 0;
 
 /**
- * Does this person hold `key`? Admin accounts hold everything. The same keys the server
- * checks on every request — this is visibility only.
+ * Does this person hold `key`? Admin accounts hold everything. For buttons and actions inside
+ * a page; which pages and tabs show comes from `me.navigation`.
  */
 export const holds = (me: Me, key: PermissionKey): boolean =>
   me.portalType === 'admin' || me.permissions.includes(key);
@@ -34,43 +49,21 @@ export const holds = (me: Me, key: PermissionKey): boolean =>
 export const holdsAny = (me: Me, keys: readonly PermissionKey[]): boolean =>
   keys.some((k) => holds(me, k));
 
-/** The HR pages this person may open — the sidebar list and the guard both use it. */
-export const hrItemsFor = (me: Me): HrNavItem[] =>
-  HR_NAV.filter((item) => holdsAny(me, item.needs));
+/** Each HR team's own main page, in the order a person in several teams lands. */
+const PORTAL_HOMES = [HR_PEOPLE_ROUTE, HR_HIRING_ROUTE, HR_PAYROLL_ROUTE, HR_ASSETS_ROUTE];
 
-/** Each HR portal's own main page, in the order a multi-portal person lands. */
-const PORTAL_HOME: { portal: string; to: string }[] = [
-  { portal: 'HRBP', to: HR_PEOPLE_ROUTE },
-  { portal: 'TA', to: HR_HIRING_ROUTE },
-  { portal: 'PR', to: HR_PAYROLL_ROUTE },
-  { portal: 'OPS', to: HR_ASSETS_ROUTE },
-];
-
-/** Plain names for the teams behind each HR portal (for "this page is for …"). */
-const PORTAL_TEAM: Record<string, string> = {
-  HRBP: 'HR',
-  TA: 'hiring (TA)',
-  PR: 'payroll',
-  OPS: 'OPS',
-};
-
-/** The HR page this person starts on: their own portal's main page, else their first HR page. */
+/** The HR page this person starts on: their own team's main page, else their first HR page. */
 export const hrHomeFor = (me: Me): string => {
-  const allowed = hrItemsFor(me);
-  const own = PORTAL_HOME.find((p) => allowed.some((item) => item.to === p.to));
-  return own?.to ?? allowed[0]?.to ?? HOME_ROUTE;
+  const allowed = pagesIn(me, 'hr').map((p) => p.path);
+  return PORTAL_HOMES.find((to) => allowed.includes(to)) ?? allowed[0] ?? HOME_ROUTE;
 };
 
-/** "Payroll is for the payroll team." — why an /hr page was refused. */
-export const hrDeniedReason = (pathname: string): string | null => {
-  const path = pathname.replace(/\/+$/, '');
-  const page = HR_NAV.find((item) => path === item.to || path.startsWith(`${item.to}/`));
-  if (!page) return null;
-  const portals = Array.isArray(page.portal) ? page.portal : [page.portal];
-  const teams = portals.map((p) => PORTAL_TEAM[p] ?? p);
-  const who =
-    teams.length > 1 ? `${teams.slice(0, -1).join(', ')} and ${teams[teams.length - 1]}` : teams[0];
-  return `${page.label} is for the ${who} team${teams.length > 1 ? 's' : ''}.`;
+/** Where a person lands when a page is refused: their home, else HR, else Admin. */
+export const landingFor = (me: Me): string => {
+  if (canOpenPage(me, 'home')) return HOME_ROUTE;
+  if (pagesIn(me, 'hr').length > 0) return hrHomeFor(me);
+  if (pagesIn(me, 'admin').length > 0) return ADMIN_ROUTE;
+  return HOME_ROUTE;
 };
 
 /** Why a whole console was refused. */
@@ -78,18 +71,3 @@ export const sectionDeniedReason = (section: AppSection): string =>
   section === APP_SECTION.admin
     ? 'Admin pages are for the company owner and admins.'
     : 'The HR console is for the HR, hiring, payroll and OPS teams.';
-
-/**
- * Where an /hr path should go: `null` when this person may open it, else
- * their own HR main page (Payroll for PR, Assets for OPS, …). Bare /hr lands
- * there too, so an OPS holder never starts on the HRBP People page.
- */
-export const hrRedirectFor = (me: Me, pathname: string): string | null => {
-  const allowed = hrItemsFor(me);
-  const first = hrHomeFor(me);
-  const path = pathname.replace(/\/+$/, '');
-  if (path === HR_ROUTE) return first;
-  const page = HR_NAV.find((item) => path === item.to || path.startsWith(`${item.to}/`));
-  if (page && !allowed.includes(page)) return first;
-  return null;
-};

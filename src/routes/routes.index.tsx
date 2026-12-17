@@ -132,7 +132,7 @@ const AppRoutes = () => (
       <Route
         index
         element={
-          <RouteScreen title={ROUTE_TITLES.home}>
+          <RouteScreen title={ROUTE_TITLES.home} page='home'>
             <HomePage />
           </RouteScreen>
         }
@@ -140,7 +140,7 @@ const AppRoutes = () => (
       <Route
         path='profile'
         element={
-          <RouteScreen title={ROUTE_TITLES.profile}>
+          <RouteScreen title={ROUTE_TITLES.profile} page='profile'>
             <ProfilePage />
           </RouteScreen>
         }
@@ -148,7 +148,7 @@ const AppRoutes = () => (
       <Route
         path='my-team'
         element={
-          <RouteScreen title={ROUTE_TITLES.myTeam}>
+          <RouteScreen title={ROUTE_TITLES.myTeam} page='my-team'>
             <TeamHubPage />
           </RouteScreen>
         }
@@ -156,7 +156,7 @@ const AppRoutes = () => (
       <Route
         path='my-assets'
         element={
-          <RouteScreen title={ROUTE_TITLES.myAssets}>
+          <RouteScreen title={ROUTE_TITLES.myAssets} page='my-assets'>
             <MyAssetsPage />
           </RouteScreen>
         }
@@ -164,7 +164,7 @@ const AppRoutes = () => (
       <Route
         path='my-leaves'
         element={
-          <RouteScreen title={ROUTE_TITLES.myLeaves}>
+          <RouteScreen title={ROUTE_TITLES.myLeaves} page='my-leaves'>
             <MyLeavesPage />
           </RouteScreen>
         }
@@ -174,7 +174,7 @@ const AppRoutes = () => (
       <Route
         path='my-attendance'
         element={
-          <RouteScreen title={ROUTE_TITLES.myAttendance}>
+          <RouteScreen title={ROUTE_TITLES.myAttendance} page='my-attendance'>
             <MyAttendancePage />
           </RouteScreen>
         }
@@ -183,7 +183,7 @@ const AppRoutes = () => (
       <Route
         path='my-payslips'
         element={
-          <RouteScreen title={ROUTE_TITLES.myPayslips}>
+          <RouteScreen title={ROUTE_TITLES.myPayslips} page='my-payslips'>
             <MyPayslipsPage />
           </RouteScreen>
         }
@@ -191,7 +191,7 @@ const AppRoutes = () => (
       <Route
         path='reimbursements'
         element={
-          <RouteScreen title={ROUTE_TITLES.reimbursements}>
+          <RouteScreen title={ROUTE_TITLES.reimbursements} page='reimbursements'>
             <ReimbursementsPage />
           </RouteScreen>
         }
@@ -199,7 +199,7 @@ const AppRoutes = () => (
       <Route
         path='grievances'
         element={
-          <RouteScreen title={ROUTE_TITLES.grievances}>
+          <RouteScreen title={ROUTE_TITLES.grievances} page='grievances'>
             <GrievancesPage />
           </RouteScreen>
         }
@@ -224,7 +224,7 @@ const AppRoutes = () => (
       <Route
         path='hiring/plan'
         element={
-          <RouteScreen title={ROUTE_TITLES.hiringPlan}>
+          <RouteScreen title={ROUTE_TITLES.hiringPlan} page='hiring-plan'>
             <HiringPlanPage />
           </RouteScreen>
         }
@@ -232,7 +232,7 @@ const AppRoutes = () => (
       <Route
         path='hiring/approvals'
         element={
-          <RouteScreen title={ROUTE_TITLES.hiringApprovals}>
+          <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='hiring-approvals'>
             <HiringApprovalsPage />
           </RouteScreen>
         }
@@ -240,7 +240,7 @@ const AppRoutes = () => (
       <Route
         path='hiring/interviews'
         element={
-          <RouteScreen title={ROUTE_TITLES.myInterviews}>
+          <RouteScreen title={ROUTE_TITLES.myInterviews} page='hiring-interviews'>
             <MyInterviewsPage />
           </RouteScreen>
         }
@@ -248,7 +248,7 @@ const AppRoutes = () => (
       <Route
         path='hiring/joiners'
         element={
-          <RouteScreen title={ROUTE_TITLES.joiners}>
+          <RouteScreen title={ROUTE_TITLES.joiners} page='hiring-joiners'>
             <JoinersPage />
           </RouteScreen>
         }
@@ -256,7 +256,7 @@ const AppRoutes = () => (
       <Route
         path='policies'
         element={
-          <RouteScreen title={ROUTE_TITLES.policies}>
+          <RouteScreen title={ROUTE_TITLES.policies} page='policies'>
             <MyPoliciesPage />
           </RouteScreen>
         }
@@ -264,7 +264,7 @@ const AppRoutes = () => (
       <Route
         path='onboarding'
         element={
-          <RouteScreen title={ROUTE_TITLES.onboarding}>
+          <RouteScreen title={ROUTE_TITLES.onboarding} page='onboarding'>
             <MyOnboardingPage />
           </RouteScreen>
         }
@@ -272,7 +272,7 @@ const AppRoutes = () => (
       <Route
         path='recognition'
         element={
-          <RouteScreen title={ROUTE_TITLES.recognition}>
+          <RouteScreen title={ROUTE_TITLES.recognition} page='recognition'>
             <RecognitionPage />
           </RouteScreen>
         }
@@ -280,7 +280,7 @@ const AppRoutes = () => (
       <Route
         path='growth'
         element={
-          <RouteScreen title={ROUTE_TITLES.growth}>
+          <RouteScreen title={ROUTE_TITLES.growth} page='growth'>
             <MyGrowthPage />
           </RouteScreen>
         }
@@ -288,7 +288,7 @@ const AppRoutes = () => (
       <Route
         path='daily-kpi'
         element={
-          <RouteScreen title={ROUTE_TITLES.dailyKpi}>
+          <RouteScreen title={ROUTE_TITLES.dailyKpi} page='daily-kpi'>
             <DailyKpiPage />
           </RouteScreen>
         }
@@ -296,7 +296,7 @@ const AppRoutes = () => (
       <Route
         path='performance'
         element={
-          <RouteScreen title={ROUTE_TITLES.performance}>
+          <RouteScreen title={ROUTE_TITLES.performance} page='performance'>
             <MyPerformancePage />
           </RouteScreen>
         }
@@ -313,18 +313,11 @@ const AppRoutes = () => (
 
     {/* ── HR console (HRBP / TA / PR / OPS, by permission) ── */}
     <Route path='/hr' element={<HrShell />}>
-      <Route
-        index
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrPeople}>
-            <PeoplePage />
-          </RouteScreen>
-        }
-      />
+      {/* Bare /hr: the guard sends each person to their own HR main page. */}
       <Route
         path='people'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrPeople}>
+          <RouteScreen title={ROUTE_TITLES.hrPeople} page='hr-people'>
             <PeoplePage />
           </RouteScreen>
         }
@@ -332,7 +325,7 @@ const AppRoutes = () => (
       <Route
         path='org-structure'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrOrg}>
+          <RouteScreen title={ROUTE_TITLES.hrOrg} page='hr-org-structure'>
             <OrgStructurePage />
           </RouteScreen>
         }
@@ -340,7 +333,7 @@ const AppRoutes = () => (
       <Route
         path='departments'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrDepartments}>
+          <RouteScreen title={ROUTE_TITLES.hrDepartments} page='hr-departments'>
             <DepartmentsPage />
           </RouteScreen>
         }
@@ -348,7 +341,7 @@ const AppRoutes = () => (
       <Route
         path='designations'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrDesignations}>
+          <RouteScreen title={ROUTE_TITLES.hrDesignations} page='hr-designations'>
             <DesignationsPage />
           </RouteScreen>
         }
@@ -356,7 +349,7 @@ const AppRoutes = () => (
       <Route
         path='locations'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrLocations}>
+          <RouteScreen title={ROUTE_TITLES.hrLocations} page='hr-locations'>
             <LocationsPage />
           </RouteScreen>
         }
@@ -364,7 +357,7 @@ const AppRoutes = () => (
       <Route
         path='trainings'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrTrainings}>
+          <RouteScreen title={ROUTE_TITLES.hrTrainings} page='hr-trainings'>
             <TrainingsPage />
           </RouteScreen>
         }
@@ -372,7 +365,7 @@ const AppRoutes = () => (
       <Route
         path='exits'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrExits}>
+          <RouteScreen title={ROUTE_TITLES.hrExits} page='hr-exits'>
             <ExitsPage />
           </RouteScreen>
         }
@@ -380,7 +373,7 @@ const AppRoutes = () => (
       <Route
         path='leaves'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrLeaves}>
+          <RouteScreen title={ROUTE_TITLES.hrLeaves} page='hr-leaves'>
             <HrLeavesPage />
           </RouteScreen>
         }
@@ -388,7 +381,7 @@ const AppRoutes = () => (
       <Route
         path='attendance'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrAttendance}>
+          <RouteScreen title={ROUTE_TITLES.hrAttendance} page='hr-attendance'>
             <HrAttendancePage />
           </RouteScreen>
         }
@@ -396,7 +389,7 @@ const AppRoutes = () => (
       <Route
         path='quarter-reports'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrQuarterReports}>
+          <RouteScreen title={ROUTE_TITLES.hrQuarterReports} page='hr-quarter-reports'>
             <QuarterReportsPage />
           </RouteScreen>
         }
@@ -404,7 +397,7 @@ const AppRoutes = () => (
       <Route
         path='settings'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrSettings}>
+          <RouteScreen title={ROUTE_TITLES.hrSettings} page='hr-settings'>
             <HrSettingsPage />
           </RouteScreen>
         }
@@ -412,7 +405,7 @@ const AppRoutes = () => (
       <Route
         path='policies'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrPolicies}>
+          <RouteScreen title={ROUTE_TITLES.hrPolicies} page='hr-policies'>
             <HrPoliciesPage />
           </RouteScreen>
         }
@@ -420,7 +413,7 @@ const AppRoutes = () => (
       <Route
         path='onboarding'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrOnboarding}>
+          <RouteScreen title={ROUTE_TITLES.hrOnboarding} page='hr-onboarding'>
             <HrOnboardingPage />
           </RouteScreen>
         }
@@ -428,7 +421,7 @@ const AppRoutes = () => (
       <Route
         path='hiring'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrHiring}>
+          <RouteScreen title={ROUTE_TITLES.hrHiring} page='hr-hiring'>
             <HiringPage />
           </RouteScreen>
         }
@@ -436,7 +429,7 @@ const AppRoutes = () => (
       <Route
         path='candidates'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrCandidates}>
+          <RouteScreen title={ROUTE_TITLES.hrCandidates} page='hr-candidates'>
             <CandidatesPage />
           </RouteScreen>
         }
@@ -444,7 +437,7 @@ const AppRoutes = () => (
       <Route
         path='payroll'
         element={
-          <RouteScreen title={ROUTE_TITLES.hrPayroll}>
+          <RouteScreen title={ROUTE_TITLES.hrPayroll} page='hr-payroll'>
             <PayrollPage />
           </RouteScreen>
         }
@@ -453,7 +446,7 @@ const AppRoutes = () => (
       <Route
         path='assets'
         element={
-          <RouteScreen title={ROUTE_TITLES.opsAssets}>
+          <RouteScreen title={ROUTE_TITLES.opsAssets} page='hr-assets'>
             <AssetsPage />
           </RouteScreen>
         }
@@ -461,7 +454,7 @@ const AppRoutes = () => (
       <Route
         path='asset-requests'
         element={
-          <RouteScreen title={ROUTE_TITLES.opsRequests}>
+          <RouteScreen title={ROUTE_TITLES.opsRequests} page='hr-asset-requests'>
             <RequestQueuePage />
           </RouteScreen>
         }
@@ -469,7 +462,7 @@ const AppRoutes = () => (
       <Route
         path='gate-passes'
         element={
-          <RouteScreen title={ROUTE_TITLES.opsGatePasses}>
+          <RouteScreen title={ROUTE_TITLES.opsGatePasses} page='hr-gate-passes'>
             <GatePassesPage />
           </RouteScreen>
         }
@@ -477,7 +470,7 @@ const AppRoutes = () => (
       <Route
         path='stock'
         element={
-          <RouteScreen title={ROUTE_TITLES.opsStock}>
+          <RouteScreen title={ROUTE_TITLES.opsStock} page='hr-stock'>
             <StockPage />
           </RouteScreen>
         }
@@ -485,7 +478,7 @@ const AppRoutes = () => (
       <Route
         path='ops-setup'
         element={
-          <RouteScreen title={ROUTE_TITLES.opsSetup}>
+          <RouteScreen title={ROUTE_TITLES.opsSetup} page='hr-ops-setup'>
             <OpsSetupPage />
           </RouteScreen>
         }
@@ -497,7 +490,7 @@ const AppRoutes = () => (
       <Route
         index
         element={
-          <RouteScreen title={ROUTE_TITLES.adminHome}>
+          <RouteScreen title={ROUTE_TITLES.adminHome} page='admin-home'>
             <AdminHomePage />
           </RouteScreen>
         }
@@ -505,7 +498,7 @@ const AppRoutes = () => (
       <Route
         path='invite'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminInvite}>
+          <RouteScreen title={ROUTE_TITLES.adminInvite} page='admin-invite'>
             <InviteEmployeePage />
           </RouteScreen>
         }
@@ -513,7 +506,7 @@ const AppRoutes = () => (
       <Route
         path='access'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminAccess}>
+          <RouteScreen title={ROUTE_TITLES.adminAccess} page='admin-access'>
             <RolesAccessPage />
           </RouteScreen>
         }
@@ -521,7 +514,7 @@ const AppRoutes = () => (
       <Route
         path='seats'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminSeats}>
+          <RouteScreen title={ROUTE_TITLES.adminSeats} page='admin-seats'>
             <SeatsPage />
           </RouteScreen>
         }
@@ -531,7 +524,7 @@ const AppRoutes = () => (
       <Route
         path='settings'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminSettings}>
+          <RouteScreen title={ROUTE_TITLES.adminSettings} page='admin-settings'>
             <OrgSettingsPage />
           </RouteScreen>
         }
@@ -539,7 +532,7 @@ const AppRoutes = () => (
       <Route
         path='hiring-approvals'
         element={
-          <RouteScreen title={ROUTE_TITLES.hiringApprovals}>
+          <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='admin-hiring-approvals'>
             <HiringApprovalsPage />
           </RouteScreen>
         }
@@ -547,7 +540,7 @@ const AppRoutes = () => (
       <Route
         path='reimbursements'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminReimbursements}>
+          <RouteScreen title={ROUTE_TITLES.adminReimbursements} page='admin-reimbursements'>
             <AdminReimbursementsPage />
           </RouteScreen>
         }
@@ -555,7 +548,7 @@ const AppRoutes = () => (
       <Route
         path='audit-log'
         element={
-          <RouteScreen title={ROUTE_TITLES.adminAudit}>
+          <RouteScreen title={ROUTE_TITLES.adminAudit} page='admin-audit-log'>
             <AuditLogPage />
           </RouteScreen>
         }

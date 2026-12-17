@@ -11,6 +11,8 @@ import { meApi } from '@services/api/me.api';
 import { performanceApi } from '@services/api/performance.api';
 import { trainingsApi } from '@services/api/trainings.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
+import { hasTab, holds, tabsFor } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
@@ -91,7 +93,13 @@ const MyGrowthPage = () => {
   const myTrainings = useQuery({ queryKey: ['trainings-mine'], queryFn: trainingsApi.mine });
 
   const mine = useQuery({ queryKey: ['my-career'], queryFn: careerApi.mine });
-  const team = useQuery({ queryKey: ['career-team'], queryFn: careerApi.team });
+  // The My team tab is the Manager role's (the server lists it in `me.navigation`).
+  const showTeam = hasTab(me.data, 'growth', 'team');
+  const team = useQuery({
+    queryKey: ['career-team'],
+    queryFn: careerApi.team,
+    enabled: showTeam,
+  });
   // This quarter's goal attainment per person (the same rows as Goals → My team).
   const teamGoals = useQuery({
     queryKey: ['team-goals'],
@@ -123,27 +131,25 @@ const MyGrowthPage = () => {
   if (!mine.data) return null;
 
   const c = mine.data;
-  // Mine | My team: the RM's roadmap work sits on its own tab.
-  const hasTeam = (team.data?.length ?? 0) > 0;
+  // Mine | My team | Trainings: the tabs the server lists for this person.
+  const hasTeam = showTeam && (team.data?.length ?? 0) > 0;
   const dueCount = (team.data ?? []).filter(dueConversation).length;
-  const view = tab === 'team' && !hasTeam ? 'mine' : tab;
   const openTrainings = (myTrainings.data ?? []).filter((t) => t.status === 'assigned').length;
+  const counts: Record<string, number> = { team: dueCount, trainings: openTrainings };
+  const tabs = tabsFor(me.data, 'growth')
+    .filter((t) => t.key !== 'team' || hasTeam)
+    .map((t) => ({ key: t.key as typeof tab, label: t.label, count: counts[t.key] }));
+  const view = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? 'mine');
 
   return (
     <div className='w-full space-y-4'>
       <h1 className='text-2xl font-semibold text-slate-800'>Career path</h1>
 
-      <PageTabs
-        tabs={[
-          { key: 'mine', label: 'Me' },
-          ...(hasTeam ? [{ key: 'team' as const, label: 'My team', count: dueCount }] : []),
-          { key: 'trainings', label: 'Trainings', count: openTrainings },
-        ]}
-        active={view}
-        onChange={setTab}
-      />
+      <PageTabs tabs={tabs} active={view} onChange={setTab} />
 
-      {view === 'trainings' && <TrainingsTab isRm={!!me.data?.hasReports} />}
+      {view === 'trainings' && (
+        <TrainingsTab isRm={!!me.data && holds(me.data, PERMISSIONS.TEAM_TRAINING.VIEW)} />
+      )}
 
       {view === 'mine' && (
         <>

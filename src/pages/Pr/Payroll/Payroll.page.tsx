@@ -22,9 +22,7 @@ import ReimbursementDesk from '@components/Common/Reimbursements/ReimbursementDe
 import { meApi } from '@services/api/me.api';
 import { payrollApi } from '@services/api/payroll.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { holds } from '@utils/sections';
-import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
-import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
+import { tabsFor } from '@utils/sections';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 /** True once the month's last day has started (server checks the same). */
@@ -169,40 +167,15 @@ const EditableCell = ({
  * payslips (LOP days + deduction amounts), finalize to publish, mark paid.
  * Finalized numbers are immutable snapshots.
  */
-const TAB_LABELS = {
-  runs: 'Runs',
-  compensation: 'Compensation',
-  tds: 'TDS calculator',
-  reimbursements: 'Reimbursements',
-  loans: 'Loans',
-  statutory: 'Statutory',
-  settings: 'Settings',
-} as const;
-type PayrollTab = keyof typeof TAB_LABELS;
+type PayrollTab =
+  'runs' | 'compensation' | 'tds' | 'reimbursements' | 'loans' | 'statutory' | 'settings';
 
-/**
- * The grant each tab's API checks (BUG-002): a role with only Salaries + Bank
- * details sees Compensation / TDS / Loans, never the run-based tabs that would
- * answer "no access". Visibility only — the server still checks every call.
+/*
+ * Which tabs show comes from the server (`me.navigation`, backend `me.navigation.ts`): each
+ * tab opens with the permission its API checks (BUG-002), so a role with only Salaries + Bank
+ * details sees Compensation / TDS / Loans, never the run-based tabs that would answer
+ * "no access". Visibility only: the server still checks every call.
  */
-const TAB_NEEDS: Record<PayrollTab, PermissionKey> = {
-  runs: PERMISSIONS.PAYROLL_RUN.VIEW,
-  compensation: PERMISSIONS.COMPENSATION.VIEW,
-  tds: PERMISSIONS.TDS.VIEW,
-  reimbursements: PERMISSIONS.REIMBURSEMENT.VIEW,
-  loans: PERMISSIONS.LOAN.VIEW,
-  statutory: PERMISSIONS.PAYROLL_RUN.VIEW,
-  settings: PERMISSIONS.PAYROLL_SETTING.VIEW,
-};
-const TAB_ORDER: PayrollTab[] = [
-  'runs',
-  'compensation',
-  'tds',
-  'reimbursements',
-  'loans',
-  'statutory',
-  'settings',
-];
 
 const PayrollPage = () => {
   const queryClient = useQueryClient();
@@ -210,10 +183,13 @@ const PayrollPage = () => {
   const [params] = useSearchParams();
   const asked = params.get('tab');
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const tabs = me.data ? TAB_ORDER.filter((t) => holds(me.data!, TAB_NEEDS[t])) : [];
+  const navTabs = tabsFor(me.data, 'hr-payroll');
+  const tabs = navTabs.map((t) => t.key as PayrollTab);
+  const tabLabel = (key: PayrollTab) => navTabs.find((t) => t.key === key)?.label ?? key;
   const canRuns = tabs.includes('runs');
   const [picked, setView] = useState<PayrollTab | null>(
-    asked && asked in TAB_LABELS ? (asked as PayrollTab) : null,
+    // Kept as asked: `view` below drops it if it isn't one of this person's tabs.
+    asked as PayrollTab | null,
   );
   // The asked/clicked tab when this role can use it, else the first one it can.
   const view: PayrollTab | null = picked && tabs.includes(picked) ? picked : (tabs[0] ?? null);
@@ -349,7 +325,7 @@ const PayrollPage = () => {
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {TAB_LABELS[v]}
+              {tabLabel(v)}
             </button>
           ))}
           {view === 'runs' && (

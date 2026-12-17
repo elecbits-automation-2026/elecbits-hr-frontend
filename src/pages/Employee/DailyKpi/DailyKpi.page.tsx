@@ -6,8 +6,7 @@ import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import { dailyKpiApi } from '@services/api/dailyKpi.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { holds } from '@utils/sections';
-import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
+import { tabsFor } from '@utils/sections';
 
 type Tab = 'me' | 'team' | 'org';
 
@@ -469,25 +468,22 @@ const DailyKpiPage = () => {
   const today = todayIso();
   const oldest = shift(today, -MAX_DAYS_BACK);
   const [date, setDate] = useState(today);
-  const [tab, setTab] = useState<Tab>('me');
+  const [picked, setTab] = useState<Tab>('me');
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const isHr = me.data ? holds(me.data, PERMISSIONS.DAILY_KPI.VIEW_ANY) : false;
-  const isRm = !!me.data?.hasReports;
+
+  // My day | My team (Manager role) | Everyone (HR): the tabs the server lists for this person.
+  const tabs = useMemo(
+    () => tabsFor(me.data, 'daily-kpi').map((t) => ({ key: t.key as Tab, label: t.label })),
+    [me.data],
+  );
+  const tab: Tab = tabs.some((t) => t.key === picked) ? picked : (tabs[0]?.key ?? 'me');
 
   const fetchers = { me: dailyKpiApi.mine, team: dailyKpiApi.team, org: dailyKpiApi.org };
   const view = useQuery({
     queryKey: ['daily-kpi', tab, date],
     queryFn: () => fetchers[tab](date),
+    enabled: !!me.data,
   });
-
-  const tabs = useMemo(
-    () => [
-      { key: 'me' as const, label: 'My day' },
-      ...(isRm ? [{ key: 'team' as const, label: 'My team' }] : []),
-      ...(isHr ? [{ key: 'org' as const, label: 'Everyone' }] : []),
-    ],
-    [isRm, isHr],
-  );
 
   return (
     <div className='w-full space-y-4'>

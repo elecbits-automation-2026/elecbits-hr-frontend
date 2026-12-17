@@ -18,9 +18,8 @@ import { attendanceApi } from '@services/api/attendance.api';
 import { feedbackApi } from '@services/api/feedback.api';
 import { leavesApi } from '@services/api/leaves.api';
 import { meApi } from '@services/api/me.api';
-import { holds, holdsAny } from '@utils/sections';
+import { canOpenPage, hasTab } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 const todayStr = () => new Date().toLocaleDateString('en-CA');
@@ -172,58 +171,67 @@ const HomePage = () => {
         <h2 className='mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500'>
           Quick actions
         </h2>
-        {/* Role-based: everyone gets the self-service four; RMs gain their
-            team doors; HR and payroll permission holders gain their console doors. */}
+        {/* Each door shows only when `me.navigation` opens its page: the self-service
+            ones for everyone, the team doors with the Manager role, the console doors with
+            the HR and payroll permissions. */}
         <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-          <QuickAction
-            to={MY_LEAVES_ROUTE}
-            title='Request leave'
-            hint='Sick, earned, vacation or unpaid — approvals follow the policy'
-          />
-          <QuickAction
-            to={MY_ATTENDANCE_ROUTE}
-            title='Check in / out'
-            hint='Geo punch from any office zone, or request remote work'
-          />
-          <QuickAction
-            to={MY_PAYSLIPS_ROUTE}
-            title='Pay'
-            hint='Published payslips, month by month'
-          />
-          <QuickAction
-            to={PROFILE_ROUTE}
-            title='My profile'
-            hint='Keep contacts, address and personal details current'
-          />
-          {me.hasReports && (
-            <>
-              <QuickAction
-                to={TEAM_LEAVES_ROUTE}
-                title='Team approvals'
-                hint='Leave and remote requests waiting on your yes'
-              />
-              <QuickAction
-                to={MY_TEAM_ROUTE}
-                title='My team'
-                hint="Your people: who's in, who's away, who needs a note"
-              />
-            </>
+          {canOpenPage(me, 'my-leaves') && (
+            <QuickAction
+              to={MY_LEAVES_ROUTE}
+              title='Request leave'
+              hint='Sick, earned, vacation or unpaid — approvals follow the policy'
+            />
           )}
-          {holdsAny(me, [PERMISSIONS.ONBOARDING.VIEW, PERMISSIONS.POLICY_TRACKER.VIEW]) && (
-            <>
-              <QuickAction
-                to={HR_ONBOARDING_ROUTE}
-                title='Onboarding queue'
-                hint="Who's onboarding, progress, and journeys to start"
-              />
-              <QuickAction
-                to={HR_POLICIES_ROUTE}
-                title='Policy tracker'
-                hint='Who has signed what — and what needs re-signing'
-              />
-            </>
+          {canOpenPage(me, 'my-attendance') && (
+            <QuickAction
+              to={MY_ATTENDANCE_ROUTE}
+              title='Check in / out'
+              hint='Geo punch from any office zone, or request remote work'
+            />
           )}
-          {holds(me, PERMISSIONS.PAYROLL_RUN.VIEW) && (
+          {canOpenPage(me, 'my-payslips') && (
+            <QuickAction
+              to={MY_PAYSLIPS_ROUTE}
+              title='Pay'
+              hint='Published payslips, month by month'
+            />
+          )}
+          {canOpenPage(me, 'profile') && (
+            <QuickAction
+              to={PROFILE_ROUTE}
+              title='My profile'
+              hint='Keep contacts, address and personal details current'
+            />
+          )}
+          {hasTab(me, 'my-team', 'leave') && (
+            <QuickAction
+              to={TEAM_LEAVES_ROUTE}
+              title='Team approvals'
+              hint='Leave and remote requests waiting on your yes'
+            />
+          )}
+          {canOpenPage(me, 'my-team') && (
+            <QuickAction
+              to={MY_TEAM_ROUTE}
+              title='My team'
+              hint="Your people: who's in, who's away, who needs a note"
+            />
+          )}
+          {canOpenPage(me, 'hr-onboarding') && (
+            <QuickAction
+              to={HR_ONBOARDING_ROUTE}
+              title='Onboarding queue'
+              hint="Who's onboarding, progress, and journeys to start"
+            />
+          )}
+          {canOpenPage(me, 'hr-policies') && (
+            <QuickAction
+              to={HR_POLICIES_ROUTE}
+              title='Policy tracker'
+              hint='Who has signed what — and what needs re-signing'
+            />
+          )}
+          {hasTab(me, 'hr-payroll', 'runs') && (
             <QuickAction
               to={HR_PAYROLL_ROUTE}
               title='Payroll'
@@ -236,7 +244,7 @@ const HomePage = () => {
       {/* Exception-first team panel for RMs/approvers: waiting requests,
           late/absence patterns, and the two gap charts. Sources live in the
           pluggable src/insights registry. */}
-      {me.hasReports && <TeamInsights />}
+      {canOpenPage(me, 'my-team') && <TeamInsights />}
 
       <div>
         <div className='rounded-xl border border-slate-200 bg-white p-5'>

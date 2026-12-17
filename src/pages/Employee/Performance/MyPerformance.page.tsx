@@ -25,6 +25,7 @@ import { quarterReportsApi } from '@services/api/quarterReports.api';
 import { meApi } from '@services/api/me.api';
 import { performanceApi } from '@services/api/performance.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { hasTab, tabsFor } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
@@ -342,7 +343,13 @@ const MyPerformancePage = () => {
     queryKey: ['my-work-updates'],
     queryFn: () => performanceApi.myUpdates(14),
   });
-  const teamGoals = useQuery({ queryKey: ['team-goals'], queryFn: performanceApi.teamGoals });
+  // The My team tab is the Manager role's (the server lists it in `me.navigation`).
+  const showTeam = hasTab(me.data, 'performance', 'team');
+  const teamGoals = useQuery({
+    queryKey: ['team-goals'],
+    queryFn: performanceApi.teamGoals,
+    enabled: showTeam,
+  });
   const myReports = useQuery({
     queryKey: ['my-quarter-reports'],
     queryFn: quarterReportsApi.mine,
@@ -350,9 +357,14 @@ const MyPerformancePage = () => {
   const teamUpdates = useQuery({
     queryKey: ['team-work-updates'],
     queryFn: () => performanceApi.teamUpdates(7),
+    enabled: showTeam,
   });
   // RM: late entries for missed days waiting for a decision.
-  const lateQueue = useQuery({ queryKey: ['late-updates'], queryFn: performanceApi.lateQueue });
+  const lateQueue = useQuery({
+    queryKey: ['late-updates'],
+    queryFn: performanceApi.lateQueue,
+    enabled: showTeam,
+  });
   const decideLate = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: 'approve' | 'decline' }) =>
       performanceApi.decideLate(id, decision),
@@ -451,10 +463,15 @@ const MyPerformancePage = () => {
   const goalTitle = new Map(g.goals.map((x) => [x.id, x.title]));
   const isRm = (teamGoals.data?.length ?? 0) > 0;
   const lateCount = lateQueue.data?.length ?? 0;
-  // Mine | My team: an RM's team work gets its own tab; HR reach never shows
-  // here (that lives under HR → Quarter reports).
-  const hasTeam = isRm || !!me.data?.hasReports || lateCount > 0;
-  const view = hasTeam ? tab : 'mine';
+  // Mine | My team: the tabs the server lists for this person (the team tab comes with the
+  // Manager role); HR reach never shows here (that lives under HR → Quarter reports).
+  const tabs = tabsFor(me.data, 'performance').map((t) => ({
+    key: t.key as typeof tab,
+    label: t.label,
+    count: t.key === 'team' ? lateCount : undefined,
+  }));
+  const hasTeam = tabs.length > 1;
+  const view = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? 'mine');
 
   return (
     <div className='w-full space-y-4'>
@@ -472,16 +489,7 @@ const MyPerformancePage = () => {
         </span>
       </div>
 
-      {hasTeam && (
-        <PageTabs
-          tabs={[
-            { key: 'mine', label: 'Me' },
-            { key: 'team', label: 'My team', count: lateCount },
-          ]}
-          active={view}
-          onChange={setTab}
-        />
-      )}
+      {hasTeam && <PageTabs tabs={tabs} active={view} onChange={setTab} />}
 
       {view === 'mine' && <MyPips />}
 

@@ -432,6 +432,7 @@ export const PERMISSION_KEYS: readonly PermissionKey[] = Object.values(PERMISSIO
 /** The built-in roles' keys. EMPLOYEE is given to everyone automatically. */
 export const ROLE_KEYS = {
   EMPLOYEE: 'role-employee',
+  MANAGER: 'role-manager',
   HRBP: 'role-hrbp',
   PR: 'role-pr',
   OPS: 'role-ops',

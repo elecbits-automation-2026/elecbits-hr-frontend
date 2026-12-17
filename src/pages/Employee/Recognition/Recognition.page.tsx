@@ -14,7 +14,7 @@ import { employeesApi } from '@services/api/employees.api';
 import { meApi } from '@services/api/me.api';
 import { recognitionsApi } from '@services/api/recognitions.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { holds } from '@utils/sections';
+import { holds, tabsFor } from '@utils/sections';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
@@ -286,10 +286,11 @@ const RecognitionPage = () => {
   // The server enforces the same gate; this just avoids dead-end clicks.
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isHr = me.data ? holds(me.data, PERMISSIONS.RECOGNITION.APPROVE) : false;
+  const isRm = !!me.data && holds(me.data, PERMISSIONS.TEAM.VIEW);
   const myTeam = useQuery({
     queryKey: ['my-team'],
     queryFn: meApi.team,
-    enabled: !!me.data?.hasReports,
+    enabled: isRm,
   });
   const roster = useQuery({
     queryKey: ['employees'],
@@ -299,7 +300,7 @@ const RecognitionPage = () => {
   const teamAttendance = useQuery({
     queryKey: ['team-attendance', month],
     queryFn: () => attendanceApi.team(month),
-    enabled: !!me.data?.hasReports,
+    enabled: !!me.data && holds(me.data, PERMISSIONS.TEAM_ATTENDANCE.VIEW),
   });
   const orgAttendance = useQuery({
     queryKey: ['org-attendance', month, ''],
@@ -364,21 +365,17 @@ const RecognitionPage = () => {
     },
   });
 
-  const tabs: Array<{ key: typeof tab; label: string }> = [
-    { key: 'board', label: 'Board' },
-    { key: 'mine', label: 'My awards' },
-    ...(canNominate ? [{ key: 'sent' as const, label: 'My nominations' }] : []),
-    // HR gives the final approval — only HR has this queue.
-    ...(isHr
-      ? [
-          {
-            key: 'approvals' as const,
-            label: `HR approvals${pending.data?.length ? ` (${pending.data.length})` : ''}`,
-          },
-          { key: 'usage' as const, label: 'Usage' },
-        ]
-      : []),
-  ];
+  // The tabs the server lists for this person (`me.navigation`): HR's approvals and usage come
+  // with the approve permission. My nominations also needs someone to nominate.
+  const tabs: Array<{ key: typeof tab; label: string }> = tabsFor(me.data, 'recognition')
+    .filter((t) => t.key !== 'sent' || canNominate)
+    .map((t) => ({
+      key: t.key as typeof tab,
+      label:
+        t.key === 'approvals' && pending.data?.length
+          ? `${t.label} (${pending.data.length})`
+          : t.label,
+    }));
 
   return (
     <div className='w-full space-y-4'>

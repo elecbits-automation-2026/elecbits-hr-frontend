@@ -83,6 +83,30 @@ export interface Me {
   hasInterviews: boolean;
   /** Own onboarding still open (or about to start), or a report's is — shows Onboarding. */
   showOnboarding: boolean;
+  /** The pages and tabs this person's permissions open (backend `me.navigation.ts`). */
+  navigation: Navigation;
+}
+
+export type NavSection = 'employee' | 'hr' | 'admin';
+export type NavGroupKey = 'me' | 'work' | 'team' | 'company' | 'hiring';
+export type HrPortal = 'HRBP' | 'TA' | 'PR' | 'OPS';
+export interface NavTab {
+  key: string;
+  label: string;
+}
+/** One page the caller may open; `tabs` are the tabs inside it they may open, in order. */
+export interface NavPage {
+  key: string;
+  label: string;
+  path: string;
+  section: NavSection;
+  group: NavGroupKey | null;
+  portal: HrPortal[];
+  end: boolean;
+  tabs: NavTab[];
+}
+export interface Navigation {
+  pages: NavPage[];
 }
 
 /** PATCH /me body — self-serve identity fields only (decision D3). */

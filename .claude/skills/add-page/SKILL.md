@@ -12,10 +12,12 @@ How a new URL gets into this React Router SPA, end to end, in one change.
 - CLAUDE.md (house rules).
 - `src/routes/routes.index.tsx`: the whole route tree, the three shells (`EmployeeShell`,
   `HrShell`, `AdminShell`) and how pages are loaded with `lazyRoute`.
-- `src/constants/Common/navigation/nav.constants.ts`: `EMPLOYEE_NAV` (with `group`), `HR_NAV`
-  (with `portal` and `needs`), `ADMIN_NAV`.
-- `src/utils/sections.ts`: `canEnterSection`, `holds` / `holdsAny`, `hrItemsFor`. The guard and the
-  sidebar both read it, so what is clickable and what is enterable can't drift apart.
+- The backend's `src/features/me/me.navigation.ts`: the page catalogue. Every page, its tabs and
+  the permission keys that open them. `GET /me` returns the slice a person may see as
+  `me.navigation`.
+- `src/utils/sections.ts`: `pagesIn`, `canOpenPage`, `tabsFor`, `hasTab` read `me.navigation`. The
+  sidebar, the route guard and the page tabs all use it, so what is clickable and what is
+  enterable can't drift apart.
 
 ## Steps
 
@@ -49,14 +51,15 @@ How a new URL gets into this React Router SPA, end to end, in one change.
    the page only when the page is the detail of a list; prefer a query string or a drawer for
    detail views like the neighbours do.
 
-6. **Sidebar, if the page is a destination.**
-   - Employee: an item in `EMPLOYEE_NAV` with its `group`.
-   - HR: an item in `HR_NAV` with its `portal` (`HRBP`, `TA`, `PR`, `OPS`) and `needs`
-     (`[PERMISSIONS.<RESOURCE>.<ACTION>]` from `@constants/Common/auth/permissions.generated`). `needs`
-     must match the backend gate of the page's main data, or people will see a page that answers 403. A page with several tabs lists every key that opens one of them. A key missing from
-     the generated file means the backend hasn't added it yet: run `yarn gen:permissions` in the
-     backend, never hand-edit the generated file.
-   - Admin: an item in `ADMIN_NAV`.
+6. **Sidebar, if the page is a destination.** This is a backend change, which merges first.
+   - Add the page to `NAV_CATALOGUE` in the backend's `src/features/me/me.navigation.ts`. Give it
+     a `key`, `label`, `path` (the route constant's value) and `section`. An employee page also
+     gets its `group`, and an HR page its `portal`. Add `needs` (`PERMISSIONS` keys matching the
+     backend gate of the page's main data, or people see a page that answers 403) and, if it has
+     tabs, `tabs` with their own `needs`.
+   - In the route tree, give its `RouteScreen` the same key: `page='<key>'`. A route without
+     `page` is open to everyone in the shell.
+   - In the page, draw tabs from `tabsFor(me, '<key>')` and never from a hardcoded list.
 7. **Links to the page** use `<Link to={...}>` or `useNavigate()` with the route constant. A
    notification that should open it uses the same path in the backend's `link`.
 
@@ -64,7 +67,7 @@ How a new URL gets into this React Router SPA, end to end, in one change.
 
 - `yarn verify` (typecheck and lint) and `yarn build` pass.
 - In `yarn dev`: the tab title, the sidebar highlight and a reload on the URL all land right;
-  someone without the `needs` doesn't see the item, and opening the URL directly redirects them
+  someone whose `me.navigation` lacks the page doesn't see the item, and opening the URL directly redirects them
   with a toast saying why.
 - No em dash in any new label or title (`grep -n "—"` the files you touched; comments are fine).
 
@@ -72,5 +75,6 @@ How a new URL gets into this React Router SPA, end to end, in one change.
 
 - Put markup or data fetching in `src/routes/*`.
 - Import a page statically into the route file. Every page goes through `lazyRoute`.
-- Hide a page by role name. Use `needs` with `PERMISSIONS` keys; the server is the real gate.
+- Hide a page or tab by role name or a flag like `hasReports`. It belongs in the catalogue with
+  `needs`; the server is the real gate.
 - Build an Admin page into the HR console, or give HR roles & access, the audit log or other Admin consoles.
