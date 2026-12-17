@@ -284,7 +284,7 @@ const EmployeeAccessPanel = ({ tree, roles }: { tree: PermissionGroupNode[]; rol
     },
   });
 
-  const bypass = access.data?.isOwner || access.data?.isSuperadmin;
+  const bypass = access.data?.portalType === 'admin';
   return (
     <div className='rounded-xl border border-slate-200 bg-white p-5'>
       <h2 className='text-lg font-semibold text-slate-800'>One person’s access</h2>
@@ -314,8 +314,7 @@ const EmployeeAccessPanel = ({ tree, roles }: { tree: PermissionGroupNode[]; rol
       {access.error && <QueryError error={access.error} />}
       {access.data && bypass && (
         <p className='mt-3 text-sm text-slate-600'>
-          {access.data.isOwner ? 'The Admin' : 'A SuperAdmin'} holds every permission; there is
-          nothing to give.
+          An admin account holds every permission; there is nothing to give.
         </p>
       )}
       {access.data && !bypass && (

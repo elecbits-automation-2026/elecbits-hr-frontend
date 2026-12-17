@@ -65,7 +65,7 @@ const PeoplePage = () => {
   // Admin (Owner / SuperAdmin) decides access requests, so never raises one —
   // they give the person access directly (Roles & access).
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
-  const isAdmin = !!(me.data?.isOwner || me.data?.isSuperadmin);
+  const isAdmin = me.data?.portalType === 'admin';
   // Same key as the HR Attendance page (zone filter '') — the cache is shared.
   const orgAttendance = useQuery({
     queryKey: ['org-attendance', month, ''],

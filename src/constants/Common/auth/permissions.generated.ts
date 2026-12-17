@@ -25,9 +25,6 @@ export const PERMISSIONS = {
     HANDLE: 'asset-request:handle',
     VIEW: 'asset-request:view',
   },
-  ASSISTANT: {
-    USE: 'assistant:use',
-  },
   ATTENDANCE: {
     APPROVE_HR: 'attendance:approve-hr',
     EXPORT: 'attendance:export',

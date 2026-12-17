@@ -29,11 +29,11 @@ const slotTitle = (s: Slot) =>
 
 const AssignDialog = ({
   slot,
-  ownerId,
+  adminIds,
   onClose,
 }: {
   slot: Slot;
-  ownerId: string | null;
+  adminIds: string[];
   onClose: () => void;
 }) => {
   const queryClient = useQueryClient();
@@ -75,7 +75,7 @@ const AssignDialog = ({
         >
           <option value=''>Who?</option>
           {people.data
-            ?.filter((p) => p.status === 'active' && p.id !== ownerId)
+            ?.filter((p) => p.status === 'active' && !adminIds.includes(p.id))
             .map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} · {p.employeeCode}
@@ -307,7 +307,7 @@ const SeatsPage = () => {
       {assigning && (
         <AssignDialog
           slot={assigning}
-          ownerId={overview.data.ownerEmployeeId}
+          adminIds={overview.data.adminEmployeeIds}
           onClose={() => setAssigning(null)}
         />
       )}

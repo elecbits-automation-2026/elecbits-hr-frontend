@@ -156,7 +156,7 @@ const HiringApprovalsPage = () => {
   // Offers the HR Head approves and signs (workflow deck step 15).
   const decisions = useQuery({ queryKey: ['pending-offers'], queryFn: hireApi.pendingOffers });
   const owner = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const isAdmin = !!owner.data?.isOwner;
+  const isAdmin = owner.data?.portalType === 'admin';
   // Lines Admin still has to give (or may still move): approved,
   // and nobody on the TA RM's team holds one of its positions yet.
   const lines = useQuery({

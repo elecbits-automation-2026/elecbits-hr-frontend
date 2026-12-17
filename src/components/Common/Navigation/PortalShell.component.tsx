@@ -2,10 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
-import { AssistantLauncher } from '@components/Common/Assistant/AssistantDrawer.component';
 import { APP_SECTION } from '@constants/Common/auth/portal.constants';
-import { usePublicSettings } from '@hooks/Common/usePublicSettings.hook';
-import { assistantApi } from '@services/api/assistant.api';
 import {
   ADMIN_NAV,
   EMPLOYEE_NAV,
@@ -134,54 +131,47 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
   };
 
   const { pathname } = useLocation();
+  const isAdmin = me?.portalType === 'admin';
+  const isSystem = me?.portalType === 'system';
   // Phones only: the sidebar is a slide-in menu, closed after every navigation.
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [pathname]);
 
-  // The Owner-linked account is the ADMINISTRATION concept, not a person: no
+  // An admin account is the ADMINISTRATION concept, not a person: no
   // employee surfaces at all — it lives in the Admin console (roles &
   // permissions). Landing anywhere else bounces it to /admin. For everyone
   // else, team views only make sense for an RM. Hiding is UX, not security —
   // the backend enforces the real rules regardless.
   useEffect(() => {
-    if (me?.isOwner && !pathname.startsWith(ADMIN_ROUTE) && !pathname.startsWith(HR_ROUTE)) {
+    if (isAdmin && !pathname.startsWith(ADMIN_ROUTE) && !pathname.startsWith(HR_ROUTE)) {
       // Say why when a real page was asked for (not the bare home after sign-in).
       if (pathname !== '/') {
         toast.info(
-          'The Owner account has no personal pages. Sign in with your own employee account for leave, pay and attendance.',
+          'The Admin account has no personal pages. Sign in with your own employee account for leave, pay and attendance.',
         );
       }
       navigate(ADMIN_ROUTE, { replace: true });
     }
-  }, [me?.isOwner, pathname, navigate]);
+  }, [isAdmin, pathname, navigate]);
 
-  const employeeItems = me?.isOwner
-    ? []
-    : EMPLOYEE_NAV.filter(
-        (item) =>
-          (!RM_ONLY_ROUTES.includes(item.to) || me?.hasReports) &&
-          (!ONBOARDING_ROUTES.includes(item.to) || !!me?.showOnboarding) &&
-          (!HEAD_ONLY_ROUTES.includes(item.to) || !!me?.seats?.includes('dept_head')) &&
-          // HRBP (requests), the HR Head (offers), a TA RM (JD / scorecard reviews).
-          (!HIRING_APPROVER_ROUTES.includes(item.to) || !!me?.hiringApprover) &&
-          (!INTERVIEWER_ROUTES.includes(item.to) || !!me?.hasInterviews) &&
-          // Self-service keys are everyone's by default; an Admin can take one away.
-          (!item.needs || (!!me && holdsAny(me, item.needs))),
-      );
+  // Admin and system accounts are not people: no employee pages.
+  const employeeItems =
+    isAdmin || isSystem
+      ? []
+      : EMPLOYEE_NAV.filter(
+          (item) =>
+            (!RM_ONLY_ROUTES.includes(item.to) || me?.hasReports) &&
+            (!ONBOARDING_ROUTES.includes(item.to) || !!me?.showOnboarding) &&
+            (!HEAD_ONLY_ROUTES.includes(item.to) || !!me?.seats?.includes('dept_head')) &&
+            // HRBP (requests), the HR Head (offers), a TA RM (JD / scorecard reviews).
+            (!HIRING_APPROVER_ROUTES.includes(item.to) || !!me?.hiringApprover) &&
+            (!INTERVIEWER_ROUTES.includes(item.to) || !!me?.hasInterviews) &&
+            // Self-service keys are everyone's by default; an Admin can take one away.
+            (!item.needs || (!!me && holdsAny(me, item.needs))),
+        );
   const hrItems = me ? hrItemsFor(me) : [];
   const showHr = me !== undefined && canEnterSection(me, APP_SECTION.hr) && hrItems.length > 0;
   const showAdmin = me !== undefined && canEnterSection(me, APP_SECTION.admin);
-  // HR Assistant: only for people it will answer — the server's own rule
-  // (switch on, HR or a manager), so Payroll / TA / OPS-only roles whose HR
-  // section has no people or attendance view don't get a button that refuses.
-  const { assistantEnabled } = usePublicSettings();
-  const assistantAccess = useQuery({
-    queryKey: ['assistant-access', me?.id],
-    queryFn: assistantApi.access,
-    enabled: assistantEnabled && !!me,
-    staleTime: 5 * 60_000,
-  });
-  const showAssistant = assistantEnabled && assistantAccess.data?.allowed === true;
 
   return (
     <div className='flex min-h-screen'>
@@ -234,7 +224,7 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
           {showHr && <NavGroup label='HR' basePath={HR_ROUTE} items={hrItems} />}
           {showAdmin && <NavGroup label='Admin' basePath={ADMIN_ROUTE} items={ADMIN_NAV} />}
         </nav>
-        {me && !me.isOwner && (
+        {me && me.portalType === 'employee' && (
           <div className='mx-3 mb-2 flex items-center gap-3 border-t border-slate-200 px-2 pt-3'>
             <span
               aria-hidden
@@ -260,8 +250,16 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
         </button>
       </aside>
       {/* min-w-0 lets wide page content wrap instead of overflowing the viewport. */}
-      <main className='min-w-0 flex-1 p-4 pt-20 md:p-8'>{children}</main>
-      {showAssistant && <AssistantLauncher />}
+      <main className='min-w-0 flex-1 p-4 pt-20 md:p-8'>
+        {/* The system portal has no features yet: signing in is all it does. */}
+        {isSystem ? (
+          <div className='rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600'>
+            You are signed in to the system portal. There is nothing here yet.
+          </div>
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 };

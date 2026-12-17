@@ -50,8 +50,6 @@ export const settingSummary = (key: string, value: unknown): string => {
     text = [v.companyName ?? '—', v.address, v.logo ? 'with logo' : 'no logo']
       .filter(Boolean)
       .join(' · ');
-  } else if (key === 'assistant.enabled' && value && typeof value === 'object') {
-    text = (value as { enabled?: boolean }).enabled ? 'On for HR and managers' : 'Off';
   } else if (key === 'concerns.aiTriage' && value && typeof value === 'object') {
     text = (value as { enabled?: boolean }).enabled ? 'On — handlers see a suggestion' : 'Off';
   } else if (key === 'privacy.notice' && value && typeof value === 'object') {

@@ -412,7 +412,7 @@ const DepartmentsPage = () => {
           unit={all.find((d) => d.id === open.unit.id) ?? open.unit}
           people={people}
           meId={me.data?.id ?? null}
-          isOwner={me.data?.isOwner ?? false}
+          isOwner={me.data?.portalType === 'admin'}
           hrDepartmentId={hrDepartmentId}
           onClose={() => setOpen(null)}
         />

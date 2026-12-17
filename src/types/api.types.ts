@@ -14,6 +14,9 @@ export interface Session {
 /** A person link resolved for display (RM, approvers). */
 export type PersonRef = { id: string; name: string; employeeCode: string } | null;
 
+/** Which portal an account signs in to (`employees.portal_type`). */
+export type PortalType = 'employee' | 'admin' | 'system';
+
 export interface Me {
   id: string;
   name: string;
@@ -62,12 +65,12 @@ export interface Me {
   roles: string[];
   /**
    * Every permission key held after roles, groups and dependencies — what pages and
-   * buttons show from (UX only; the backend checks every request). Empty for the
-   * Owner / SuperAdmins, who hold everything (see the flags).
+   * buttons show from (UX only; the backend checks every request). Empty for
+   * admin accounts, who hold everything (see `portalType`).
    */
   permissions: PermissionKey[];
-  isOwner: boolean;
-  isSuperadmin: boolean;
+  /** The portal this account signs in to. */
+  portalType: PortalType;
   /** Anyone routes to this person as RM or leave approver (Team-leaves nav). */
   hasReports: boolean;
   /** Reports to the Admin account: own requests self-approve, sets own goals. */
@@ -719,8 +722,7 @@ export interface AccessSelection {
 /** An employee's access: what was given, and every key it adds up to. */
 export interface EmployeeAccess extends AccessSelection {
   employeeId: string;
-  isOwner: boolean;
-  isSuperadmin: boolean;
+  portalType: PortalType;
   effective: PermissionKey[];
 }
 
@@ -1331,57 +1333,6 @@ export interface PublicSettings {
     saturdays: 'all_working' | 'all_off' | 'first_third_off';
     effectiveFrom?: string;
   };
-  'assistant.enabled'?: { enabled: boolean };
-}
-
-/** One text turn of an HR Assistant chat (held in the browser only — never stored). */
-export interface AssistantTurn {
-  role: 'user' | 'assistant';
-  content: string;
-}
-
-/**
- * An action the HR Assistant set up (phase 2) — nothing is saved until the
- * user confirms; Confirm posts `payload` to the existing endpoint.
- */
-export interface AssistantProposal {
-  type: 'proposal';
-  id: string;
-  action: 'add_goal' | 'assign_training' | 'nominate' | 'raise_opening';
-  title: string;
-  lines: string[];
-  /** e.g. "POST /api/v1/goals" — informational; the drawer maps `action` to the API call. */
-  endpoint: string;
-  payload: Record<string, unknown>;
-  link: string;
-  linkLabel: string;
-}
-
-/** A draft from the HR Assistant — shown with Copy, never stored. */
-export interface AssistantNote {
-  type: 'note';
-  id: string;
-  title: string;
-  kind: string;
-  content: string;
-}
-
-/** One server-sent event from POST /assistant/chat. */
-export type AssistantEvent =
-  | { type: 'tool'; name: string; label: string }
-  | { type: 'text'; delta: string }
-  | { type: 'done'; tools: string[] }
-  | { type: 'error'; code: string; message: string }
-  | AssistantProposal
-  | AssistantNote;
-
-/** POST /assistant/quick — the offline buttons (no model). */
-export type AssistantQuickQuestion = 'out' | 'updates' | 'cases';
-export interface AssistantQuickResult {
-  question: AssistantQuickQuestion;
-  label: string;
-  tool: string;
-  text: string;
 }
 
 export interface AwardCatalogEntry {
@@ -2244,8 +2195,8 @@ export interface VacantSeat {
 export interface SeatsOverview {
   seats: Seat[];
   vacant: VacantSeat[];
-  /** The Admin account — never offered as a holder. */
-  ownerEmployeeId: string | null;
+  /** The admin accounts — never offered as holders. */
+  adminEmployeeIds: string[];
 }
 
 // ── Hiring (TA Step B) ───────────────────────────────────────────────────

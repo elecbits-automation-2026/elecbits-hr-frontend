@@ -132,15 +132,6 @@ const EDITOR_BY_KEY: Record<string, EditorFor> = {
       {btn}
     </ToggleFieldsEditor>
   ),
-  'assistant.enabled': (v, onSave, btn) => (
-    <ToggleFieldsEditor
-      value={v as Record<string, boolean>}
-      onSave={onSave}
-      labels={{ enabled: 'Turn on the HR Assistant for HR and managers' }}
-    >
-      {btn}
-    </ToggleFieldsEditor>
-  ),
   'concerns.aiTriage': (v, onSave, btn) => (
     <ToggleFieldsEditor
       value={v as Record<string, boolean>}

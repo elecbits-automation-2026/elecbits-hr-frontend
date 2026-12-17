@@ -19,17 +19,16 @@ import {
  */
 export const canEnterSection = (me: Me, section: AppSection): boolean =>
   section === APP_SECTION.employee ||
-  me.isOwner ||
-  me.isSuperadmin ||
+  me.portalType === 'admin' ||
   // HR: any HR page this person's permissions open. Admin: the flags above only.
   (section === APP_SECTION.hr && hrItemsFor(me).length > 0);
 
 /**
- * Does this person hold `key`? Owner/SuperAdmin hold everything. The same keys the server
+ * Does this person hold `key`? Admin accounts hold everything. The same keys the server
  * checks on every request — this is visibility only.
  */
 export const holds = (me: Me, key: PermissionKey): boolean =>
-  me.isOwner || me.isSuperadmin || me.permissions.includes(key);
+  me.portalType === 'admin' || me.permissions.includes(key);
 
 /** Holds at least one of `keys`. */
 export const holdsAny = (me: Me, keys: readonly PermissionKey[]): boolean =>
