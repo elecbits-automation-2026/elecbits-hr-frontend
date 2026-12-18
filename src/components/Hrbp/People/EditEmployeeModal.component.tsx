@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { CreateEmployeeInput, Employee, EmploymentType } from '@app-types/api.types';
+import type { Employee, EmploymentType, UpdateEmployeeInput } from '@app-types/api.types';
 import { departmentsApi, homeUnits } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { apiErrorMessage } from '@utils/apiError';
@@ -10,6 +10,7 @@ import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.com
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
 
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
+const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const labelClass = 'block text-xs font-medium text-slate-600';
@@ -31,6 +32,14 @@ const formOf = (e: Employee) => ({
   offerDate: e.offerDate ?? '',
   confirmationDate: e.confirmationDate ?? '',
   noticeDays: e.noticeDays === null ? '' : String(e.noticeDays),
+  // Personal profile details: HR can fill what the person hasn't yet.
+  gender: e.gender ?? '',
+  dateOfBirth: e.dateOfBirth ?? '',
+  personalEmail: e.personalEmail ?? '',
+  preferredContactEmail: e.preferredContactEmail ?? '',
+  currentAddress: e.currentAddress ?? '',
+  permanentAddress: e.permanentAddress ?? '',
+  workUpdateSheetLink: e.workUpdateSheetLink ?? '',
 });
 type Form = ReturnType<typeof formOf>;
 
@@ -67,7 +76,7 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
     queryClient.invalidateQueries({ queryKey: ['employees-incomplete'] });
   };
   const save = useMutation({
-    mutationFn: (input: Partial<CreateEmployeeInput>) => employeesApi.update(employee.id, input),
+    mutationFn: (input: UpdateEmployeeInput) => employeesApi.update(employee.id, input),
     onSuccess: () => {
       invalidate();
       onClose();
@@ -81,14 +90,14 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
     },
   });
 
-  const changes = (): Partial<CreateEmployeeInput> => {
+  const changes = (): UpdateEmployeeInput => {
     const out: Record<string, unknown> = {};
     for (const k of Object.keys(form) as (keyof Form)[]) {
       const now = form[k].trim();
       if (now === initial[k].trim() || now === '') continue;
       out[k] = k === 'noticeDays' ? Number(now) : now;
     }
-    return out as Partial<CreateEmployeeInput>;
+    return out as UpdateEmployeeInput;
   };
   const pending = changes();
   const nothingChanged = Object.keys(pending).length === 0;
@@ -104,6 +113,20 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
         onChange={(e) => set(k, e.target.value as Form[typeof k])}
         className={inputClass}
         {...props}
+      />
+    </div>
+  );
+
+  const textArea = (k: keyof Form, label: string) => (
+    <div className='space-y-1'>
+      <label htmlFor={`edit-${k}`} className={labelClass}>
+        {label}
+      </label>
+      <textarea
+        id={`edit-${k}`}
+        value={form[k]}
+        onChange={(e) => set(k, e.target.value as Form[typeof k])}
+        className={`${inputClass} min-h-20`}
       />
     </div>
   );
@@ -239,6 +262,59 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
           {text('offerDate', 'Offer date', { type: 'date' })}
           {text('confirmationDate', 'Confirmation date', { type: 'date' })}
         </div>
+
+        <section className='space-y-3 border-t border-slate-100 pt-4'>
+          <h3 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
+            Personal details
+          </h3>
+          <div className='grid grid-cols-2 gap-3'>
+            <div className='space-y-1'>
+              <label htmlFor='edit-gender' className={labelClass}>
+                Gender
+              </label>
+              <select
+                id='edit-gender'
+                value={form.gender}
+                onChange={(e) => set('gender', e.target.value)}
+                className={inputClass}
+              >
+                {!form.gender && <option value=''>Not set</option>}
+                {GENDERS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {text('dateOfBirth', 'Date of birth', { type: 'date' })}
+          </div>
+          <div className='grid grid-cols-2 gap-3'>
+            {text('personalEmail', 'Personal email', { type: 'email' })}
+            <div className='space-y-1'>
+              <label htmlFor='edit-preferredContactEmail' className={labelClass}>
+                Preferred contact email
+              </label>
+              <select
+                id='edit-preferredContactEmail'
+                value={form.preferredContactEmail}
+                onChange={(e) => set('preferredContactEmail', e.target.value)}
+                className={inputClass}
+              >
+                {!form.preferredContactEmail && <option value=''>Not set</option>}
+                <option value='company'>company</option>
+                <option value='personal'>personal</option>
+              </select>
+            </div>
+          </div>
+          <div className='grid grid-cols-2 gap-3'>
+            {textArea('currentAddress', 'Current address')}
+            {textArea('permanentAddress', 'Permanent address')}
+          </div>
+          {text('workUpdateSheetLink', 'Work update sheet link', {
+            type: 'url',
+            placeholder: 'https://',
+          })}
+        </section>
 
         {save.error && <p className='text-sm text-red-600'>{apiErrorMessage(save.error)}</p>}
         <div className='flex justify-end gap-2'>

@@ -2,12 +2,13 @@ import type {
   ClaimInfo,
   CreateEmployeeInput,
   Employee,
-  IncompleteRecord,
-  ImportEmployeeRow,
-  ImportEmployeesResult,
   EmployeeSalary,
   EmployeeWithClaim,
+  ImportEmployeeRow,
+  ImportEmployeesResult,
+  IncompleteRecord,
   InviteEmployeeInput,
+  UpdateEmployeeInput,
   UpdateEmployeeSalaryInput,
 } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
@@ -38,7 +39,7 @@ export const employeesApi = {
     (await api.post<EmployeeWithClaim>('/employees', input)).data,
   invite: async (input: InviteEmployeeInput): Promise<EmployeeWithClaim> =>
     (await api.post<EmployeeWithClaim>('/employees/invite', input)).data,
-  update: async (id: string, input: Partial<CreateEmployeeInput>): Promise<Employee> =>
+  update: async (id: string, input: UpdateEmployeeInput): Promise<Employee> =>
     (await api.patch<Employee>(`/employees/${id}`, input)).data,
   /** Reissue the single-use claim link for a not-yet-claimed record. */
   issueClaimLink: async (id: string): Promise<ClaimInfo> =>

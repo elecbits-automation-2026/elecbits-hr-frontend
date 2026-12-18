@@ -45,6 +45,8 @@ export interface Me {
   preferredContactEmail: 'company' | 'personal' | null;
   currentAddress: string | null;
   permanentAddress: string | null;
+  /** Link to the person's work-update sheet. */
+  workUpdateSheetLink: string | null;
   // Resolved org links.
   department: { id: string; name: string } | null;
   /** Where the employee is based (a company location). */
@@ -114,6 +116,7 @@ export interface UpdateMeInput {
   preferredContactEmail?: 'company' | 'personal' | null;
   currentAddress?: string | null;
   permanentAddress?: string | null;
+  workUpdateSheetLink?: string | null;
 }
 
 /**
@@ -405,8 +408,27 @@ export interface Employee {
   offerDate: string | null;
   confirmationDate: string | null;
   noticeDays: number | null;
+  // Personal profile details, filled by the person (Profile) or by HR (edit).
+  gender: string | null;
+  dateOfBirth: string | null;
+  personalEmail: string | null;
+  preferredContactEmail: 'company' | 'personal' | null;
+  currentAddress: string | null;
+  permanentAddress: string | null;
+  workUpdateSheetLink: string | null;
   createdAt: string;
 }
+
+/** PATCH /employees/:id body: any create field, plus the personal profile details. */
+export type UpdateEmployeeInput = Partial<CreateEmployeeInput> & {
+  gender?: string | null;
+  dateOfBirth?: string | null;
+  personalEmail?: string | null;
+  preferredContactEmail?: 'company' | 'personal' | null;
+  currentAddress?: string | null;
+  permanentAddress?: string | null;
+  workUpdateSheetLink?: string | null;
+};
 
 /** POST /employees body, mirrors the backend's strict createEmployeeSchema. */
 export interface CreateEmployeeInput {

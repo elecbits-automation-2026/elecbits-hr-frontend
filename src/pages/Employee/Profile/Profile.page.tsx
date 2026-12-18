@@ -18,7 +18,6 @@ const TABS = [
   { key: 'joining', label: 'Joining' },
   { key: 'contacts', label: 'Contacts' },
   { key: 'address', label: 'Address' },
-  { key: 'approvers', label: 'Approvers' },
   { key: 'salary', label: 'Salary & Bank' },
   { key: 'assets', label: 'Assets' },
   { key: 'exit', label: 'Exit' },
@@ -107,6 +106,7 @@ interface FormState {
   preferredContactEmail: string;
   currentAddress: string;
   permanentAddress: string;
+  workUpdateSheetLink: string;
 }
 
 /**
@@ -134,6 +134,7 @@ const toForm = (me: Me): FormState => {
     preferredContactEmail: me.preferredContactEmail ?? '',
     currentAddress: me.currentAddress ?? '',
     permanentAddress: me.permanentAddress ?? '',
+    workUpdateSheetLink: me.workUpdateSheetLink ?? '',
   };
 };
 
@@ -141,7 +142,7 @@ const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
 
 /**
  * ERPNext-style employee profile in tabs. Personal identity fields are
- * self-serve (decision D3); company placement, joining terms and approvers are
+ * self-serve (decision D3); company placement and joining terms are
  * org-controlled and read-only here, HRBP changes those through People.
  * Salary & Bank is ME-SCOPED (§3.1): the backend serves only the caller's own
  * row, and other people's salary needs the PR compensation module.
@@ -208,6 +209,7 @@ const ProfilePage = () => {
           form.preferredContactEmail === 'company' || form.preferredContactEmail === 'personal'
             ? form.preferredContactEmail
             : null,
+        workUpdateSheetLink: orNull(form.workUpdateSheetLink),
       };
     }
     return {
@@ -299,6 +301,12 @@ const ProfilePage = () => {
           onChange={set('preferredContactEmail')}
           options={['company', 'personal']}
         />
+        <Field
+          label='Work update sheet link'
+          type='url'
+          value={form.workUpdateSheetLink}
+          onChange={set('workUpdateSheetLink')}
+        />
       </>,
     ),
     address: (
@@ -322,10 +330,6 @@ const ProfilePage = () => {
           />
         </div>
       </div>
-    ),
-    approvers: grid(
-      <>
-      </>,
     ),
     salary: (
       <div className='space-y-4'>
