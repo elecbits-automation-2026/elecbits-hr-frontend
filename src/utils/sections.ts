@@ -3,7 +3,8 @@ import { APP_SECTION, type AppSection } from '@constants/Common/auth/portal.cons
 import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
 import {
   ADMIN_ROUTE,
-  HOME_ROUTE,
+  EMPLOYEE_PORTAL_ROUTE,
+  SYSTEM_PORTAL_ROUTE,
   HR_ASSETS_ROUTE,
   HR_HIRING_ROUTE,
   HR_PAYROLL_ROUTE,
@@ -17,6 +18,32 @@ import {
  * guard and every page's tabs draw from the same list and never hardcode who sees what.
  * The backend still checks every request; this is visibility only.
  */
+
+/** Every portal's URL prefix. */
+export const PORTAL_PREFIXES = [EMPLOYEE_PORTAL_ROUTE, SYSTEM_PORTAL_ROUTE, ADMIN_ROUTE] as const;
+
+/** The URL prefix of this person's portal: /employee, /system or /admin. */
+export const portalPrefix = (me: Pick<Me, 'portalType'>): string =>
+  me.portalType === 'admin'
+    ? ADMIN_ROUTE
+    : me.portalType === 'system'
+      ? SYSTEM_PORTAL_ROUTE
+      : EMPLOYEE_PORTAL_ROUTE;
+
+/** The portal prefix `path` starts with, if any. */
+export const prefixOf = (path: string): string | undefined =>
+  PORTAL_PREFIXES.find((p) => path === p || path.startsWith(`${p}/`));
+
+/**
+ * `path` under this person's portal: '/hr/people' -> '/employee/hr/people', '/' -> '/employee'.
+ * A path already under a portal prefix is moved to this person's own.
+ */
+export const inPortal = (me: Pick<Me, 'portalType'>, path: string): string => {
+  const own = portalPrefix(me);
+  const found = prefixOf(path);
+  const rest = found ? path.slice(found.length) : path;
+  return rest === '' || rest === '/' ? own : `${own}${rest}`;
+};
 
 /** The pages of one console this person may open, in menu order. */
 export const pagesIn = (me: Me, section: NavSection): NavPage[] =>
@@ -55,15 +82,17 @@ const PORTAL_HOMES = [HR_PEOPLE_ROUTE, HR_HIRING_ROUTE, HR_PAYROLL_ROUTE, HR_ASS
 /** The HR page this person starts on: their own team's main page, else their first HR page. */
 export const hrHomeFor = (me: Me): string => {
   const allowed = pagesIn(me, 'hr').map((p) => p.path);
-  return PORTAL_HOMES.find((to) => allowed.includes(to)) ?? allowed[0] ?? HOME_ROUTE;
+  // Paths in me.navigation already carry the portal prefix (backend me.navigation).
+  const home = PORTAL_HOMES.map((to) => inPortal(me, to)).find((to) => allowed.includes(to));
+  return home ?? allowed[0] ?? portalPrefix(me);
 };
 
 /** Where a person lands when a page is refused: their home, else HR, else Admin. */
 export const landingFor = (me: Me): string => {
-  if (canOpenPage(me, 'home')) return HOME_ROUTE;
+  if (me.portalType === 'admin') return ADMIN_ROUTE;
+  if (canOpenPage(me, 'home')) return portalPrefix(me);
   if (pagesIn(me, 'hr').length > 0) return hrHomeFor(me);
-  if (pagesIn(me, 'admin').length > 0) return ADMIN_ROUTE;
-  return HOME_ROUTE;
+  return portalPrefix(me);
 };
 
 /** Why a whole console was refused. */

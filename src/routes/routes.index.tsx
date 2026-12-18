@@ -2,11 +2,17 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 
 import { APP_SECTION } from '@constants/Common/auth/portal.constants';
 import { ROUTE_TITLES } from '@constants/Common/navigation/documentTitles.constants';
-import { GRIEVANCES_ROUTE } from '@constants/Common/navigation/routes.constants';
+import {
+  ADMIN_ROUTE,
+  EMPLOYEE_PORTAL_ROUTE,
+  GRIEVANCES_ROUTE,
+  SYSTEM_PORTAL_ROUTE,
+} from '@constants/Common/navigation/routes.constants';
 import AdminLayout from '@layouts/Admin/admin.layout';
 import EmployeeLayout from '@layouts/Employee/employee.layout';
 import HrLayout from '@layouts/Hr/hr.layout';
 import NotFoundPage from '@pages/Common/Handlers/NotFound.page';
+import PortalRedirect from '@providers/PortalRedirect.guard';
 import ProtectedRoute from '@providers/ProtectedRoute.guard';
 import { lazyRoute } from '@utils/lazyRoute';
 import RouteScreen from './RouteScreen.route';
@@ -114,6 +120,435 @@ const AdminShell = () => (
   </ProtectedRoute>
 );
 
+/** The HR console's pages, mounted at /hr and, for admin accounts, at /admin/hr. */
+const hrRoutes = (
+  <>
+    {/* Bare /hr: the guard sends each person to their own HR main page. */}
+    <Route
+      path='people'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrPeople} page='hr-people'>
+          <PeoplePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='org-structure'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrOrg} page='hr-org-structure'>
+          <OrgStructurePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='departments'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrDepartments} page='hr-departments'>
+          <DepartmentsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='designations'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrDesignations} page='hr-designations'>
+          <DesignationsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='locations'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrLocations} page='hr-locations'>
+          <LocationsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='trainings'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrTrainings} page='hr-trainings'>
+          <TrainingsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='exits'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrExits} page='hr-exits'>
+          <ExitsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='leaves'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrLeaves} page='hr-leaves'>
+          <HrLeavesPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='attendance'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrAttendance} page='hr-attendance'>
+          <HrAttendancePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='quarter-reports'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrQuarterReports} page='hr-quarter-reports'>
+          <QuarterReportsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='policies'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrPolicies} page='hr-policies'>
+          <HrPoliciesPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='onboarding'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrOnboarding} page='hr-onboarding'>
+          <HrOnboardingPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='hiring'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrHiring} page='hr-hiring'>
+          <HiringPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='candidates'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrCandidates} page='hr-candidates'>
+          <CandidatesPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='payroll'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrPayroll} page='hr-payroll'>
+          <PayrollPage />
+        </RouteScreen>
+      }
+    />
+    {/* OPS section (asset management) */}
+    <Route
+      path='assets'
+      element={
+        <RouteScreen title={ROUTE_TITLES.opsAssets} page='hr-assets'>
+          <AssetsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='asset-requests'
+      element={
+        <RouteScreen title={ROUTE_TITLES.opsRequests} page='hr-asset-requests'>
+          <RequestQueuePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='gate-passes'
+      element={
+        <RouteScreen title={ROUTE_TITLES.opsGatePasses} page='hr-gate-passes'>
+          <GatePassesPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='stock'
+      element={
+        <RouteScreen title={ROUTE_TITLES.opsStock} page='hr-stock'>
+          <StockPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='ops-setup'
+      element={
+        <RouteScreen title={ROUTE_TITLES.opsSetup} page='hr-ops-setup'>
+          <OpsSetupPage />
+        </RouteScreen>
+      }
+    />
+  </>
+);
+
+/** Everyone's own pages (home, profile, leave ...), under /employee or /system. */
+const employeeRoutes = (
+  <>
+    <Route
+      index
+      element={
+        <RouteScreen title={ROUTE_TITLES.home} page='home'>
+          <HomePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='profile'
+      element={
+        <RouteScreen title={ROUTE_TITLES.profile} page='profile'>
+          <ProfilePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='my-team'
+      element={
+        <RouteScreen title={ROUTE_TITLES.myTeam} page='my-team'>
+          <TeamHubPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='my-assets'
+      element={
+        <RouteScreen title={ROUTE_TITLES.myAssets} page='my-assets'>
+          <MyAssetsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='my-leaves'
+      element={
+        <RouteScreen title={ROUTE_TITLES.myLeaves} page='my-leaves'>
+          <MyLeavesPage />
+        </RouteScreen>
+      }
+    />
+    {/* Old team pages live inside My team now, bells and bookmarks still land. */}
+    <Route path='team-leaves' element={<Navigate to='/my-team?tab=leave' replace />} />
+    <Route
+      path='my-attendance'
+      element={
+        <RouteScreen title={ROUTE_TITLES.myAttendance} page='my-attendance'>
+          <MyAttendancePage />
+        </RouteScreen>
+      }
+    />
+    <Route path='team-attendance' element={<Navigate to='/my-team?tab=attendance' replace />} />
+    <Route
+      path='my-payslips'
+      element={
+        <RouteScreen title={ROUTE_TITLES.myPayslips} page='my-payslips'>
+          <MyPayslipsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='reimbursements'
+      element={
+        <RouteScreen title={ROUTE_TITLES.reimbursements} page='reimbursements'>
+          <ReimbursementsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='grievances'
+      element={
+        <RouteScreen title={ROUTE_TITLES.grievances} page='grievances'>
+          <GrievancesPage />
+        </RouteScreen>
+      }
+    />
+    {/* Concerns and open door now live on Grievances; old links still work. */}
+    <Route path='concerns' element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=concerns`} replace />} />
+    <Route
+      path='concerns/follow-up'
+      element={
+        <RouteScreen title={ROUTE_TITLES.concernFollowUp}>
+          <ConcernFollowUpPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='open-door'
+      element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=open-door`} replace />}
+    />
+    <Route
+      path='hiring/plan'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hiringPlan} page='hiring-plan'>
+          <HiringPlanPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='hiring/approvals'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='hiring-approvals'>
+          <HiringApprovalsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='hiring/interviews'
+      element={
+        <RouteScreen title={ROUTE_TITLES.myInterviews} page='hiring-interviews'>
+          <MyInterviewsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='hiring/joiners'
+      element={
+        <RouteScreen title={ROUTE_TITLES.joiners} page='hiring-joiners'>
+          <JoinersPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='policies'
+      element={
+        <RouteScreen title={ROUTE_TITLES.policies} page='policies'>
+          <MyPoliciesPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='onboarding'
+      element={
+        <RouteScreen title={ROUTE_TITLES.onboarding} page='onboarding'>
+          <MyOnboardingPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='recognition'
+      element={
+        <RouteScreen title={ROUTE_TITLES.recognition} page='recognition'>
+          <RecognitionPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='growth'
+      element={
+        <RouteScreen title={ROUTE_TITLES.growth} page='growth'>
+          <MyGrowthPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='daily-kpi'
+      element={
+        <RouteScreen title={ROUTE_TITLES.dailyKpi} page='daily-kpi'>
+          <DailyKpiPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='performance'
+      element={
+        <RouteScreen title={ROUTE_TITLES.performance} page='performance'>
+          <MyPerformancePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='resignation'
+      element={
+        <RouteScreen title={ROUTE_TITLES.resignation}>
+          <ResignationPage />
+        </RouteScreen>
+      }
+    />
+  </>
+);
+
+/** The Admin console's pages, at the root of /admin. */
+const adminRoutes = (
+  <>
+    <Route
+      index
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminHome} page='admin-home'>
+          <AdminHomePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='invite'
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminInvite} page='admin-invite'>
+          <InviteEmployeePage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='access'
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminAccess} page='admin-access'>
+          <RolesAccessPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='seats'
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminSeats} page='admin-seats'>
+          <SeatsPage />
+        </RouteScreen>
+      }
+    />
+    {/* Punch zones became HR-managed locations (address + punch zone). */}
+    <Route path='punch-zones' element={<Navigate to='/hr/locations' replace />} />
+    <Route
+      path='settings'
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminSettings} page='admin-settings'>
+          <OrgSettingsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='hiring-approvals'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='admin-hiring-approvals'>
+          <HiringApprovalsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='reimbursements'
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminReimbursements} page='admin-reimbursements'>
+          <AdminReimbursementsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='audit-log'
+      element={
+        <RouteScreen title={ROUTE_TITLES.adminAudit} page='admin-audit-log'>
+          <AuditLogPage />
+        </RouteScreen>
+      }
+    />
+  </>
+);
+
+const notFound = (
+  <RouteScreen title={ROUTE_TITLES.notFound}>
+    <NotFoundPage />
+  </RouteScreen>
+);
+
 const AppRoutes = () => (
   <Routes>
     {/* ── Public: sign in / claim (outside every shell, reachable signed out) ── */}
@@ -126,435 +561,36 @@ const AppRoutes = () => (
       }
     />
 
-    {/* ── Employee (everyone) ─────────────────────────────── */}
-    <Route path='/' element={<EmployeeShell />}>
-      <Route
-        index
-        element={
-          <RouteScreen title={ROUTE_TITLES.home} page='home'>
-            <HomePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='profile'
-        element={
-          <RouteScreen title={ROUTE_TITLES.profile} page='profile'>
-            <ProfilePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='my-team'
-        element={
-          <RouteScreen title={ROUTE_TITLES.myTeam} page='my-team'>
-            <TeamHubPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='my-assets'
-        element={
-          <RouteScreen title={ROUTE_TITLES.myAssets} page='my-assets'>
-            <MyAssetsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='my-leaves'
-        element={
-          <RouteScreen title={ROUTE_TITLES.myLeaves} page='my-leaves'>
-            <MyLeavesPage />
-          </RouteScreen>
-        }
-      />
-      {/* Old team pages live inside My team now, bells and bookmarks still land. */}
-      <Route path='team-leaves' element={<Navigate to='/my-team?tab=leave' replace />} />
-      <Route
-        path='my-attendance'
-        element={
-          <RouteScreen title={ROUTE_TITLES.myAttendance} page='my-attendance'>
-            <MyAttendancePage />
-          </RouteScreen>
-        }
-      />
-      <Route path='team-attendance' element={<Navigate to='/my-team?tab=attendance' replace />} />
-      <Route
-        path='my-payslips'
-        element={
-          <RouteScreen title={ROUTE_TITLES.myPayslips} page='my-payslips'>
-            <MyPayslipsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='reimbursements'
-        element={
-          <RouteScreen title={ROUTE_TITLES.reimbursements} page='reimbursements'>
-            <ReimbursementsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='grievances'
-        element={
-          <RouteScreen title={ROUTE_TITLES.grievances} page='grievances'>
-            <GrievancesPage />
-          </RouteScreen>
-        }
-      />
-      {/* Concerns and open door now live on Grievances; old links still work. */}
-      <Route
-        path='concerns'
-        element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=concerns`} replace />}
-      />
-      <Route
-        path='concerns/follow-up'
-        element={
-          <RouteScreen title={ROUTE_TITLES.concernFollowUp}>
-            <ConcernFollowUpPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='open-door'
-        element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=open-door`} replace />}
-      />
-      <Route
-        path='hiring/plan'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hiringPlan} page='hiring-plan'>
-            <HiringPlanPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='hiring/approvals'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='hiring-approvals'>
-            <HiringApprovalsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='hiring/interviews'
-        element={
-          <RouteScreen title={ROUTE_TITLES.myInterviews} page='hiring-interviews'>
-            <MyInterviewsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='hiring/joiners'
-        element={
-          <RouteScreen title={ROUTE_TITLES.joiners} page='hiring-joiners'>
-            <JoinersPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='policies'
-        element={
-          <RouteScreen title={ROUTE_TITLES.policies} page='policies'>
-            <MyPoliciesPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='onboarding'
-        element={
-          <RouteScreen title={ROUTE_TITLES.onboarding} page='onboarding'>
-            <MyOnboardingPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='recognition'
-        element={
-          <RouteScreen title={ROUTE_TITLES.recognition} page='recognition'>
-            <RecognitionPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='growth'
-        element={
-          <RouteScreen title={ROUTE_TITLES.growth} page='growth'>
-            <MyGrowthPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='daily-kpi'
-        element={
-          <RouteScreen title={ROUTE_TITLES.dailyKpi} page='daily-kpi'>
-            <DailyKpiPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='performance'
-        element={
-          <RouteScreen title={ROUTE_TITLES.performance} page='performance'>
-            <MyPerformancePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='resignation'
-        element={
-          <RouteScreen title={ROUTE_TITLES.resignation}>
-            <ResignationPage />
-          </RouteScreen>
-        }
-      />
+    {/*
+      Every signed-in URL starts with the person's portal (me.portalType):
+      /employee, /system or /admin. The HR console sits under <portal>/hr.
+      An unprefixed URL (old links, '/hr/...', '/my-leaves') is sent to the
+      same page under the person's own portal by PortalRedirect below.
+    */}
+    <Route path={EMPLOYEE_PORTAL_ROUTE} element={<EmployeeShell />}>
+      {employeeRoutes}
+      <Route path='*' element={notFound} />
+    </Route>
+    <Route path={`${EMPLOYEE_PORTAL_ROUTE}/hr`} element={<HrShell />}>
+      {hrRoutes}
+    </Route>
+    <Route path={SYSTEM_PORTAL_ROUTE} element={<EmployeeShell />}>
+      {employeeRoutes}
+      <Route path='*' element={notFound} />
+    </Route>
+    <Route path={`${SYSTEM_PORTAL_ROUTE}/hr`} element={<HrShell />}>
+      {hrRoutes}
+    </Route>
+    <Route path={ADMIN_ROUTE} element={<AdminShell />}>
+      {adminRoutes}
+      <Route path='*' element={notFound} />
+    </Route>
+    <Route path={`${ADMIN_ROUTE}/hr`} element={<HrShell />}>
+      {hrRoutes}
     </Route>
 
-    {/* ── HR console (HRBP / TA / PR / OPS, by permission) ── */}
-    <Route path='/hr' element={<HrShell />}>
-      {/* Bare /hr: the guard sends each person to their own HR main page. */}
-      <Route
-        path='people'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrPeople} page='hr-people'>
-            <PeoplePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='org-structure'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrOrg} page='hr-org-structure'>
-            <OrgStructurePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='departments'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrDepartments} page='hr-departments'>
-            <DepartmentsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='designations'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrDesignations} page='hr-designations'>
-            <DesignationsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='locations'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrLocations} page='hr-locations'>
-            <LocationsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='trainings'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrTrainings} page='hr-trainings'>
-            <TrainingsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='exits'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrExits} page='hr-exits'>
-            <ExitsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='leaves'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrLeaves} page='hr-leaves'>
-            <HrLeavesPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='attendance'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrAttendance} page='hr-attendance'>
-            <HrAttendancePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='quarter-reports'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrQuarterReports} page='hr-quarter-reports'>
-            <QuarterReportsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='policies'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrPolicies} page='hr-policies'>
-            <HrPoliciesPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='onboarding'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrOnboarding} page='hr-onboarding'>
-            <HrOnboardingPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='hiring'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrHiring} page='hr-hiring'>
-            <HiringPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='candidates'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrCandidates} page='hr-candidates'>
-            <CandidatesPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='payroll'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrPayroll} page='hr-payroll'>
-            <PayrollPage />
-          </RouteScreen>
-        }
-      />
-      {/* OPS section (asset management) */}
-      <Route
-        path='assets'
-        element={
-          <RouteScreen title={ROUTE_TITLES.opsAssets} page='hr-assets'>
-            <AssetsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='asset-requests'
-        element={
-          <RouteScreen title={ROUTE_TITLES.opsRequests} page='hr-asset-requests'>
-            <RequestQueuePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='gate-passes'
-        element={
-          <RouteScreen title={ROUTE_TITLES.opsGatePasses} page='hr-gate-passes'>
-            <GatePassesPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='stock'
-        element={
-          <RouteScreen title={ROUTE_TITLES.opsStock} page='hr-stock'>
-            <StockPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='ops-setup'
-        element={
-          <RouteScreen title={ROUTE_TITLES.opsSetup} page='hr-ops-setup'>
-            <OpsSetupPage />
-          </RouteScreen>
-        }
-      />
-    </Route>
-
-    {/* ── Admin console (Owner / SuperAdmin) ──────────────── */}
-    <Route path='/admin' element={<AdminShell />}>
-      <Route
-        index
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminHome} page='admin-home'>
-            <AdminHomePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='invite'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminInvite} page='admin-invite'>
-            <InviteEmployeePage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='access'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminAccess} page='admin-access'>
-            <RolesAccessPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='seats'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminSeats} page='admin-seats'>
-            <SeatsPage />
-          </RouteScreen>
-        }
-      />
-      {/* Punch zones became HR-managed locations (address + punch zone). */}
-      <Route path='punch-zones' element={<Navigate to='/hr/locations' replace />} />
-      <Route
-        path='settings'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminSettings} page='admin-settings'>
-            <OrgSettingsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='hiring-approvals'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='admin-hiring-approvals'>
-            <HiringApprovalsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='reimbursements'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminReimbursements} page='admin-reimbursements'>
-            <AdminReimbursementsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='audit-log'
-        element={
-          <RouteScreen title={ROUTE_TITLES.adminAudit} page='admin-audit-log'>
-            <AuditLogPage />
-          </RouteScreen>
-        }
-      />
-    </Route>
-
-    {/* Outside every shell: an unmatched URL cannot assume a console's chrome. */}
-    <Route
-      path='*'
-      element={
-        <RouteScreen title={ROUTE_TITLES.notFound}>
-          <NotFoundPage />
-        </RouteScreen>
-      }
-    />
+    {/* Anything else: the same page under the person's own portal (or sign-in). */}
+    <Route path='*' element={<PortalRedirect />} />
   </Routes>
 );
 

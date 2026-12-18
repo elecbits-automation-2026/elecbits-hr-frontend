@@ -8,6 +8,9 @@ export const AUTH_ROUTE = '/auth';
 
 // Employee (everyone)
 export const HOME_ROUTE = '/';
+/** Every signed-in URL starts with the person's portal prefix (me.portalType). */
+export const EMPLOYEE_PORTAL_ROUTE = '/employee';
+export const SYSTEM_PORTAL_ROUTE = '/system';
 export const PROFILE_ROUTE = '/profile';
 export const MY_TEAM_ROUTE = '/my-team';
 export const MY_ASSETS_ROUTE = '/my-assets';

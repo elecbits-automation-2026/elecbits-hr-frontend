@@ -7,7 +7,15 @@ import { APP_SECTION, type AppSection } from '@constants/Common/auth/portal.cons
 import PrivacyGate from '@components/Common/Privacy/PrivacyGate.component';
 import { meApi } from '@services/api/me.api';
 import { authService } from '@services/auth.service';
-import { canEnterSection, hrHomeFor, landingFor, sectionDeniedReason } from '@utils/sections';
+import {
+  canEnterSection,
+  hrHomeFor,
+  inPortal,
+  landingFor,
+  portalPrefix,
+  prefixOf,
+  sectionDeniedReason,
+} from '@utils/sections';
 import { DeniedRedirect } from './PageGate.guard';
 
 /**
@@ -20,7 +28,7 @@ import { DeniedRedirect } from './PageGate.guard';
  */
 const ProtectedRoute = ({ children, section }: { children: ReactNode; section: AppSection }) => {
   const signedIn = authService.isSignedIn();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const {
     data: me,
     isLoading,
@@ -38,6 +46,15 @@ const ProtectedRoute = ({ children, section }: { children: ReactNode; section: A
   // breaks /me also leaves us unable to decide, back to sign-in.
   if (error || !me) return <Navigate to={AUTH_ROUTE} replace />;
 
+  // Every URL sits under the person's own portal (/employee, /system, /admin). A URL
+  // under another portal's prefix moves to the same page under their own; the Admin
+  // console itself is refused below instead (canEnterSection).
+  const own = portalPrefix(me);
+  const found = prefixOf(pathname);
+  if (found && found !== own && section !== APP_SECTION.admin) {
+    return <Navigate to={`${inPortal(me, pathname)}${search}${hash}`} replace />;
+  }
+
   // Same list the sidebar draws from (`me.navigation`): visibility and access can never drift.
   if (!canEnterSection(me, section)) {
     return (
@@ -49,7 +66,7 @@ const ProtectedRoute = ({ children, section }: { children: ReactNode; section: A
   }
   // Bare /hr lands on this person's own HR main page (Payroll for PR, Assets for OPS, ...).
   // Each page below checks its own entry in `me.navigation` (PageGate in RouteScreen).
-  if (section === APP_SECTION.hr && pathname.replace(/\/+$/, '') === HR_ROUTE) {
+  if (section === APP_SECTION.hr && pathname.replace(/\/+$/, '') === `${own}${HR_ROUTE}`) {
     return <Navigate to={hrHomeFor(me)} replace />;
   }
   // The privacy notice must be accepted (per version) before anything else.

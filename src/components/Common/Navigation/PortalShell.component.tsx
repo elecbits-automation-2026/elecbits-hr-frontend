@@ -7,7 +7,7 @@ import { NAV_GROUP_LABEL } from '@constants/Common/navigation/nav.constants';
 import { ADMIN_ROUTE, AUTH_ROUTE, HR_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { meApi } from '@services/api/me.api';
 import { authService } from '@services/auth.service';
-import { pagesIn } from '@utils/sections';
+import { pagesIn, portalPrefix } from '@utils/sections';
 import { cn } from '@utils/cn';
 import { toast } from '@utils/toast';
 
@@ -196,7 +196,13 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
         </div>
         <nav className='flex-1 space-y-1 overflow-y-auto p-3'>
           <GroupedLinks items={employeeItems} />
-          {hrItems.length > 0 && <NavGroup label='HR' basePath={HR_ROUTE} items={hrItems} />}
+          {hrItems.length > 0 && (
+            <NavGroup
+              label='HR'
+              basePath={me ? `${portalPrefix(me)}${HR_ROUTE}` : HR_ROUTE}
+              items={hrItems}
+            />
+          )}
           {adminItems.length > 0 && (
             <NavGroup label='Admin' basePath={ADMIN_ROUTE} items={adminItems} />
           )}
