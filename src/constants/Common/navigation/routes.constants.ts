@@ -67,7 +67,6 @@ export const HR_OPS_SETUP_ROUTE = '/hr/ops-setup';
 export const ADMIN_ROUTE = '/admin';
 export const ADMIN_INVITE_ROUTE = '/admin/invite';
 export const ADMIN_ACCESS_ROUTE = '/admin/access';
-export const ADMIN_SEATS_ROUTE = '/admin/seats';
 export const ADMIN_AUDIT_ROUTE = '/admin/audit-log';
 export const ADMIN_SETTINGS_ROUTE = '/admin/settings';
 export const ADMIN_HIRING_APPROVALS_ROUTE = '/admin/hiring-approvals';

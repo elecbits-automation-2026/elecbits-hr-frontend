@@ -75,8 +75,6 @@ export interface Me {
   hasReports: boolean;
   /** Reports to the Admin account: own requests self-approve, sets own goals. */
   selfGoverned: boolean;
-  /** Seats held right now, shows the hiring nav items (UX only). */
-  seats: SeatKind[];
   /** The HR department's head, or a TA RM with a hire to decide, shows Hiring approvals (UX only). */
   hiringApprover: boolean;
   /** Conducts a round on a live application, shows My interviews (UX only). */
@@ -686,8 +684,6 @@ export interface Department {
   kind: UnitKind;
   parentId: string | null;
   createdAt: string;
-  /** The open department-head seat (divisions and departments only). */
-  head: { employeeId: string; name: string; acting: boolean } | null;
   /** People assigned to this unit itself (not sub-units), leavers excluded. */
   memberCount: number;
 }
@@ -2152,42 +2148,6 @@ export interface CreatePipInput {
   targets: Pip['targets'];
   support: string;
   startOn?: string;
-}
-
-/** Seats HR assigns (TA groundwork): one holder each; ended, never deleted. */
-export type SeatKind = 'dept_head' | 'vp_hr_head';
-
-export interface Seat {
-  id: string;
-  seat: SeatKind;
-  departmentId: string | null;
-  departmentName: string | null;
-  employeeId: string;
-  employeeName: string;
-  acting: boolean;
-  startedAt: string;
-}
-
-/** A past holder of a seat (rows are ended, never deleted). */
-export interface PastSeat extends Seat {
-  endedAt: string;
-  /** replaced | vacated | relieved */
-  endedReason: string | null;
-  /** Null when the system ended it (exit day). */
-  endedByName: string | null;
-}
-
-export interface VacantSeat {
-  seat: SeatKind;
-  departmentId: string | null;
-  departmentName: string | null;
-}
-
-export interface SeatsOverview {
-  seats: Seat[];
-  vacant: VacantSeat[];
-  /** The admin accounts, never offered as holders. */
-  adminEmployeeIds: string[];
 }
 
 // ── Hiring (TA Step B) ───────────────────────────────────────────────────

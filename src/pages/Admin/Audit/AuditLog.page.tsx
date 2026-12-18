@@ -27,7 +27,7 @@ const detailText = (detail: string | null): string => {
 };
 
 /**
- * Audit log (Admin): every recorded change, access, settings, seats, people,
+ * Audit log (Admin): every recorded change, access, people,
  * payroll, leaves…, newest first, with who did it. Entries are immutable
  * (design doc §10); this page only reads them.
  */

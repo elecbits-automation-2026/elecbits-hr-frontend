@@ -23,10 +23,4 @@ export const departmentsApi = {
     id: string,
     input: { name?: string; kind?: UnitKind; parentId?: string | null },
   ): Promise<Department> => (await api.patch<Department>(`/departments/${id}`, input)).data,
-  setHead: async (
-    id: string,
-    input: { employeeId: string; acting: boolean },
-  ): Promise<Department> => (await api.put<Department>(`/departments/${id}/head`, input)).data,
-  clearHead: async (id: string): Promise<Department> =>
-    (await api.delete<Department>(`/departments/${id}/head`)).data,
 };

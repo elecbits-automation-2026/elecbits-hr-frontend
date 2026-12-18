@@ -47,7 +47,6 @@ export const ROUTE_TITLES = {
   adminHome: 'Admin console · Elecbits HR',
   adminInvite: 'Invite employee · Elecbits HR',
   adminAccess: 'Roles & access · Elecbits HR',
-  adminSeats: 'Seats · Elecbits HR',
   adminAudit: 'Audit log · Elecbits HR',
   adminReimbursements: 'Reimbursements · Admin · Elecbits HR',
   adminSettings: 'Org settings · Elecbits HR',

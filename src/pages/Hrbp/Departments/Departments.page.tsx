@@ -4,13 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Department, Employee } from '@app-types/api.types';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import {
-  HeadModal,
   MembersModal,
   UnitModal,
 } from '@components/Hrbp/Departments/UnitModals.component';
 import { departmentsApi, homeUnits, KIND_LABEL } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
-import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
@@ -18,7 +16,6 @@ type Tab = 'tree' | 'chapters';
 
 type Open =
   | { kind: 'unit'; unit: Department | null }
-  | { kind: 'head'; unit: Department }
   | { kind: 'members'; unit: Department };
 
 interface UnitNode {
@@ -108,16 +105,6 @@ const UnitRow = ({
         )}
         <span className='font-medium text-slate-800'>{unit.name}</span>
         {kindChip(unit)}
-        {unit.head ? (
-          <span className='text-xs text-slate-500'>
-            head {unit.head.name}
-            {unit.head.acting && ' (acting)'}
-          </span>
-        ) : (
-          <span className='rounded-full bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700'>
-            no head
-          </span>
-        )}
         <span className='text-xs text-slate-500'>
           {unit.memberCount} {unit.memberCount === 1 ? 'person' : 'people'}
           {node.total > unit.memberCount && ` · ${node.total} with sub-units`}
@@ -129,9 +116,6 @@ const UnitRow = ({
             onClick={() => onOpen({ kind: 'members', unit })}
           >
             Members
-          </button>
-          <button type='button' className={linkBtn} onClick={() => onOpen({ kind: 'head', unit })}>
-            Head
           </button>
           <button type='button' className={linkBtn} onClick={() => onOpen({ kind: 'unit', unit })}>
             Edit
@@ -207,7 +191,7 @@ const UnplacedRow = ({ person, units }: { person: Employee; units: Department[] 
 
 /**
  * Departments: the tree of divisions and departments (department_relationship)
- * with their heads, cross-department chapters, and who is assigned where. Separate from the reporting line (Org structure).
+ * with cross-department chapters, and who is assigned where. Separate from the reporting line (Org structure).
  */
 const DepartmentsPage = () => {
   const [tab, setTab] = useState<Tab>('tree');
@@ -216,9 +200,6 @@ const DepartmentsPage = () => {
 
   const departments = useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list });
   const employees = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  // No HR department is configured (org settings were removed).
-  const hrDepartmentId: string | null = null;
 
   const all = useMemo(() => departments.data ?? [], [departments.data]);
   const tree = useMemo(() => buildTree(all), [all]);
@@ -271,12 +252,6 @@ const DepartmentsPage = () => {
         </span>
         <span>
           <span className='font-semibold text-slate-800'>{chapters.length}</span> chapters
-        </span>
-        <span>
-          <span className='font-semibold text-slate-800'>
-            {homes.filter((d) => !d.head).length}
-          </span>{' '}
-          without a head
         </span>
         <span>
           <span className='font-semibold text-slate-800'>{unplaced.length}</span> people in no
@@ -395,16 +370,6 @@ const DepartmentsPage = () => {
 
       {open?.kind === 'unit' && (
         <UnitModal unit={open.unit} all={all} onClose={() => setOpen(null)} />
-      )}
-      {open?.kind === 'head' && (
-        <HeadModal
-          unit={all.find((d) => d.id === open.unit.id) ?? open.unit}
-          people={people}
-          meId={me.data?.id ?? null}
-          isOwner={me.data?.portalType === 'admin'}
-          hrDepartmentId={hrDepartmentId}
-          onClose={() => setOpen(null)}
-        />
       )}
       {open?.kind === 'members' && (
         <MembersModal

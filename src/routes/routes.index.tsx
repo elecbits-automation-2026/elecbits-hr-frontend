@@ -58,7 +58,6 @@ const DepartmentsPage = lazyRoute(() => import('@pages/Hrbp/Departments/Departme
 const DesignationsPage = lazyRoute(() => import('@pages/Hrbp/Designations/Designations.page'));
 const LocationsPage = lazyRoute(() => import('@pages/Hrbp/Locations/Locations.page'));
 const TrainingsPage = lazyRoute(() => import('@pages/Hrbp/Trainings/Trainings.page'));
-const SeatsPage = lazyRoute(() => import('@pages/Admin/Seats/Seats.page'));
 const ExitsPage = lazyRoute(() => import('@pages/Hrbp/Exits/Exits.page'));
 const HrLeavesPage = lazyRoute(() => import('@pages/Hrbp/Leaves/Leaves.page'));
 const HrAttendancePage = lazyRoute(() => import('@pages/Hrbp/Attendance/Attendance.page'));
@@ -495,14 +494,6 @@ const adminRoutes = (
       element={
         <RouteScreen title={ROUTE_TITLES.adminAccess} page='admin-access'>
           <RolesAccessPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='seats'
-      element={
-        <RouteScreen title={ROUTE_TITLES.adminSeats} page='admin-seats'>
-          <SeatsPage />
         </RouteScreen>
       }
     />
