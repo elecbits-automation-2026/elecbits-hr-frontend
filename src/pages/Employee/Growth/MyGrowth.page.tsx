@@ -5,14 +5,11 @@ import { useSearchParams } from 'react-router-dom';
 import type { MyCareer, TeamCareerRow } from '@app-types/api.types';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import RoadmapNotes from '@components/Employee/Growth/RoadmapNotes.component';
-import TrainingsTab from '@components/Employee/Growth/TrainingsTab.component';
 import { careerApi } from '@services/api/career.api';
 import { meApi } from '@services/api/me.api';
 import { performanceApi } from '@services/api/performance.api';
-import { trainingsApi } from '@services/api/trainings.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
-import { hasTab, holds, tabsFor } from '@utils/sections';
+import { hasTab, tabsFor } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
@@ -83,14 +80,13 @@ const MyGrowthPage = () => {
   const queryClient = useQueryClient();
   const [closing, setClosing] = useState<TeamCareerRow | null>(null);
   const [notesFor, setNotesFor] = useState<TeamCareerRow | null>(null);
-  // ?tab=trainings / ?tab=team open that tab directly (training and roadmap-request bells).
+  // ?tab=team opens that tab directly (roadmap-request bells).
   const [params] = useSearchParams();
-  const [tab, setTab] = useState<'mine' | 'team' | 'trainings'>(() => {
+  const [tab, setTab] = useState<'mine' | 'team'>(() => {
     const t = params.get('tab');
-    return t === 'trainings' || t === 'team' ? t : 'mine';
+    return t === 'team' ? t : 'mine';
   });
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const myTrainings = useQuery({ queryKey: ['trainings-mine'], queryFn: trainingsApi.mine });
 
   const mine = useQuery({ queryKey: ['my-career'], queryFn: careerApi.mine });
   // The My team tab is the Manager role's (the server lists it in `me.navigation`).
@@ -131,11 +127,10 @@ const MyGrowthPage = () => {
   if (!mine.data) return null;
 
   const c = mine.data;
-  // Mine | My team | Trainings: the tabs the server lists for this person.
+  // Mine | My team: the tabs the server lists for this person.
   const hasTeam = showTeam && (team.data?.length ?? 0) > 0;
   const dueCount = (team.data ?? []).filter(dueConversation).length;
-  const openTrainings = (myTrainings.data ?? []).filter((t) => t.status === 'assigned').length;
-  const counts: Record<string, number> = { team: dueCount, trainings: openTrainings };
+  const counts: Record<string, number> = { team: dueCount };
   const tabs = tabsFor(me.data, 'growth')
     .filter((t) => t.key !== 'team' || hasTeam)
     .map((t) => ({ key: t.key as typeof tab, label: t.label, count: counts[t.key] }));
@@ -146,10 +141,6 @@ const MyGrowthPage = () => {
       <h1 className='text-2xl font-semibold text-slate-800'>Career path</h1>
 
       <PageTabs tabs={tabs} active={view} onChange={setTab} />
-
-      {view === 'trainings' && (
-        <TrainingsTab isRm={!!me.data && holds(me.data, PERMISSIONS.TEAM_TRAINING.VIEW)} />
-      )}
 
       {view === 'mine' && (
         <>

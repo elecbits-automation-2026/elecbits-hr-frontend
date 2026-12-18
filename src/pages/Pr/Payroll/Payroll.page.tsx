@@ -15,7 +15,6 @@ import TdsCalculator from '@components/Pr/TdsCalculator.component';
 import LoansPanel from '@components/Pr/LoansPanel.component';
 import PayrollTrend from '@components/Pr/PayrollTrend.component';
 import StatutoryPanel from '@components/Pr/StatutoryPanel.component';
-import JoinerTasks from '@components/Common/Onboarding/JoinerTasks.component';
 import ReimbursementDesk from '@components/Common/Reimbursements/ReimbursementDesk.component';
 import { meApi } from '@services/api/me.api';
 import { payrollApi } from '@services/api/payroll.api';
@@ -364,8 +363,6 @@ const PayrollPage = () => {
         </>
       )}
       {view === 'runs' && runs.data && <PayrollTrend runs={runs.data} />}
-      {/* The joiner list is the payroll team's (pr.payroll), hidden otherwise. */}
-      {canRuns && (view === 'runs' || view === 'compensation') && <JoinerTasks owner='payroll' />}
 
       <div className={view === 'runs' ? 'space-y-4' : 'hidden'}>
         {mutationError && <p className='text-sm text-red-600'>{apiErrorMessage(mutationError)}</p>}

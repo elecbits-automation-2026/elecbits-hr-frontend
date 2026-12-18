@@ -5,7 +5,6 @@ import type { Asset, AssetStatus } from '@app-types/api.types';
 import AssetDrawer, { CloseIncident, StatusChip } from '@components/Ops/AssetDrawer.component';
 import AssetForm from '@components/Ops/AssetForm.component';
 import ImportAssetsModal from '@components/Ops/ImportAssetsModal.component';
-import JoinerTasks from '@components/Common/Onboarding/JoinerTasks.component';
 import {
   ASSET_STATUS_LABELS,
   DISPOSED,
@@ -123,7 +122,6 @@ const AssetsPage = () => {
         </div>
       </div>
 
-      <JoinerTasks owner='ops' />
 
       <div className='flex flex-wrap gap-2 text-xs'>
         {(['assigned', 'idle', 'in_use_shared', 'needs_repair'] as const).map((s) => (

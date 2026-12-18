@@ -51,8 +51,7 @@ const TalkNext = ({ ranked, onOpen }: { ranked: Ranked[]; onOpen: (m: TeamMember
               <span className='font-medium text-slate-800'>{r.member.name}</span>
               <span className='text-xs text-slate-500'>
                 goals {r.attainment === null ? '-' : `${r.attainment}%`} · {r.recognitions} award
-                {r.recognitions === 1 ? '' : 's'} · {r.openTrainings} open training
-                {r.openTrainings === 1 ? '' : 's'}
+                {r.recognitions === 1 ? '' : 's'}
                 {r.hasTrack && ' · roadmap open'}
               </span>
               <span className='w-full pl-8 text-xs text-slate-600'>{r.reasons.join(' · ')}</span>

@@ -36,37 +36,25 @@ const ReimbursementsPage = lazyRoute(
   () => import('@pages/Employee/Reimbursements/Reimbursements.page'),
 );
 const MyPoliciesPage = lazyRoute(() => import('@pages/Employee/Policies/MyPolicies.page'));
-const MyOnboardingPage = lazyRoute(() => import('@pages/Employee/Onboarding/MyOnboarding.page'));
 const RecognitionPage = lazyRoute(() => import('@pages/Employee/Recognition/Recognition.page'));
 const MyGrowthPage = lazyRoute(() => import('@pages/Employee/Growth/MyGrowth.page'));
 const MyPerformancePage = lazyRoute(() => import('@pages/Employee/Performance/MyPerformance.page'));
 const DailyKpiPage = lazyRoute(() => import('@pages/Employee/DailyKpi/DailyKpi.page'));
 const ResignationPage = lazyRoute(() => import('@pages/Employee/Exit/Resignation.page'));
 const GrievancesPage = lazyRoute(() => import('@pages/Employee/Grievances/Grievances.page'));
-const HiringPlanPage = lazyRoute(() => import('@pages/Employee/Hiring/HiringPlan.page'));
-const HiringApprovalsPage = lazyRoute(() => import('@pages/Common/Hiring/HiringApprovals.page'));
-const MyInterviewsPage = lazyRoute(() => import('@pages/Employee/Hiring/MyInterviews.page'));
-const JoinersPage = lazyRoute(() => import('@pages/Employee/Hiring/Joiners.page'));
-const CandidatesPage = lazyRoute(() => import('@pages/Ta/Candidates/Candidates.page'));
-const ConcernFollowUpPage = lazyRoute(
-  () => import('@pages/Employee/Concerns/ConcernFollowUp.page'),
-);
 
 const PeoplePage = lazyRoute(() => import('@pages/Hrbp/People/People.page'));
 const OrgStructurePage = lazyRoute(() => import('@pages/Hrbp/OrgStructure/OrgStructure.page'));
 const DepartmentsPage = lazyRoute(() => import('@pages/Hrbp/Departments/Departments.page'));
 const DesignationsPage = lazyRoute(() => import('@pages/Hrbp/Designations/Designations.page'));
 const LocationsPage = lazyRoute(() => import('@pages/Hrbp/Locations/Locations.page'));
-const TrainingsPage = lazyRoute(() => import('@pages/Hrbp/Trainings/Trainings.page'));
 const ExitsPage = lazyRoute(() => import('@pages/Hrbp/Exits/Exits.page'));
 const HrLeavesPage = lazyRoute(() => import('@pages/Hrbp/Leaves/Leaves.page'));
 const HrAttendancePage = lazyRoute(() => import('@pages/Hrbp/Attendance/Attendance.page'));
 const HrPoliciesPage = lazyRoute(() => import('@pages/Hrbp/Policies/Policies.page'));
-const HrOnboardingPage = lazyRoute(() => import('@pages/Hrbp/Onboarding/Onboarding.page'));
 const QuarterReportsPage = lazyRoute(
   () => import('@pages/Hrbp/QuarterReports/QuarterReports.page'),
 );
-const HiringPage = lazyRoute(() => import('@pages/Ta/Hiring/Hiring.page'));
 const PayrollPage = lazyRoute(() => import('@pages/Pr/Payroll/Payroll.page'));
 
 const AssetsPage = lazyRoute(() => import('@pages/Ops/Assets/Assets.page'));
@@ -164,14 +152,6 @@ const hrRoutes = (
       }
     />
     <Route
-      path='trainings'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hrTrainings} page='hr-trainings'>
-          <TrainingsPage />
-        </RouteScreen>
-      }
-    />
-    <Route
       path='exits'
       element={
         <RouteScreen title={ROUTE_TITLES.hrExits} page='hr-exits'>
@@ -208,30 +188,6 @@ const hrRoutes = (
       element={
         <RouteScreen title={ROUTE_TITLES.hrPolicies} page='hr-policies'>
           <HrPoliciesPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='onboarding'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hrOnboarding} page='hr-onboarding'>
-          <HrOnboardingPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='hiring'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hrHiring} page='hr-hiring'>
-          <HiringPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='candidates'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hrCandidates} page='hr-candidates'>
-          <CandidatesPage />
         </RouteScreen>
       }
     />
@@ -365,65 +321,16 @@ const employeeRoutes = (
         </RouteScreen>
       }
     />
-    {/* Concerns and open door now live on Grievances; old links still work. */}
-    <Route path='concerns' element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=concerns`} replace />} />
-    <Route
-      path='concerns/follow-up'
-      element={
-        <RouteScreen title={ROUTE_TITLES.concernFollowUp}>
-          <ConcernFollowUpPage />
-        </RouteScreen>
-      }
-    />
+    {/* Open door lives on Grievances; old links still work. */}
     <Route
       path='open-door'
       element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=open-door`} replace />}
-    />
-    <Route
-      path='hiring/plan'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hiringPlan} page='hiring-plan'>
-          <HiringPlanPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='hiring/approvals'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='hiring-approvals'>
-          <HiringApprovalsPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='hiring/interviews'
-      element={
-        <RouteScreen title={ROUTE_TITLES.myInterviews} page='hiring-interviews'>
-          <MyInterviewsPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='hiring/joiners'
-      element={
-        <RouteScreen title={ROUTE_TITLES.joiners} page='hiring-joiners'>
-          <JoinersPage />
-        </RouteScreen>
-      }
     />
     <Route
       path='policies'
       element={
         <RouteScreen title={ROUTE_TITLES.policies} page='policies'>
           <MyPoliciesPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='onboarding'
-      element={
-        <RouteScreen title={ROUTE_TITLES.onboarding} page='onboarding'>
-          <MyOnboardingPage />
         </RouteScreen>
       }
     />
@@ -504,14 +411,6 @@ const adminRoutes = (
       element={
         <RouteScreen title={ROUTE_TITLES.adminSettings} page='admin-settings'>
           <OrgSettingsPage />
-        </RouteScreen>
-      }
-    />
-    <Route
-      path='hiring-approvals'
-      element={
-        <RouteScreen title={ROUTE_TITLES.hiringApprovals} page='admin-hiring-approvals'>
-          <HiringApprovalsPage />
         </RouteScreen>
       }
     />

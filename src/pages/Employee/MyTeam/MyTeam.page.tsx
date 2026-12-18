@@ -25,7 +25,6 @@ import { careerApi } from '@services/api/career.api';
 import { dailyKpiApi } from '@services/api/dailyKpi.api';
 import { leavesApi } from '@services/api/leaves.api';
 import { meApi } from '@services/api/me.api';
-import { trainingsApi } from '@services/api/trainings.api';
 import { attendancePct } from '@utils/attendance';
 import { tenureOf } from '@utils/tenure';
 import QueryError from '@components/Common/Utilities/QueryError.component';
@@ -156,7 +155,6 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
     queryFn: () => dailyKpiApi.team(today),
   });
   const career = useQuery({ queryKey: ['career-team'], queryFn: careerApi.team });
-  const trainings = useQuery({ queryKey: ['trainings-team'], queryFn: trainingsApi.team });
 
   if (team.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
   if (team.error) return <QueryError error={team.error} />;
@@ -183,7 +181,6 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
     members,
     kpi.data?.rows ?? [],
     career.data ?? [],
-    trainings.data ?? [],
   );
 
   // Out today: on leave (full or half) or absent, from today's classified day.
