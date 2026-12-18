@@ -31,8 +31,6 @@ const formOf = (e: Employee) => ({
   offerDate: e.offerDate ?? '',
   confirmationDate: e.confirmationDate ?? '',
   noticeDays: e.noticeDays === null ? '' : String(e.noticeDays),
-  workStart: e.workStart ?? '',
-  workEnd: e.workEnd ?? '',
 });
 type Form = ReturnType<typeof formOf>;
 
@@ -85,14 +83,7 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
 
   const changes = (): Partial<CreateEmployeeInput> => {
     const out: Record<string, unknown> = {};
-    // Personal hours travel as a pair; clearing both returns them to the location's.
-    const hoursChanged = form.workStart !== initial.workStart || form.workEnd !== initial.workEnd;
-    if (hoursChanged) {
-      out.workStart = form.workStart || null;
-      out.workEnd = form.workEnd || null;
-    }
     for (const k of Object.keys(form) as (keyof Form)[]) {
-      if (k === 'workStart' || k === 'workEnd') continue;
       const now = form[k].trim();
       if (now === initial[k].trim() || now === '') continue;
       out[k] = k === 'noticeDays' ? Number(now) : now;
@@ -241,30 +232,6 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
             </select>
           </div>
           {text('noticeDays', 'Notice period (days)', { type: 'number', min: 0 })}
-        </div>
-
-        <div className='space-y-1'>
-          <span className={labelClass}>
-            Personal work hours (optional, overrides their location&rsquo;s hours)
-          </span>
-          <div className='grid grid-cols-2 gap-3'>
-            <input
-              id='edit-workStart'
-              aria-label='Personal work start'
-              type='time'
-              value={form.workStart}
-              onChange={(e) => set('workStart', e.target.value)}
-              className={inputClass}
-            />
-            <input
-              id='edit-workEnd'
-              aria-label='Personal work end'
-              type='time'
-              value={form.workEnd}
-              onChange={(e) => set('workEnd', e.target.value)}
-              className={inputClass}
-            />
-          </div>
         </div>
 
         <div className='grid grid-cols-3 gap-3'>

@@ -27,7 +27,6 @@ export interface Me {
   departmentId: string | null;
   reportsTo: string | null;
   // Overview (self-serve identity).
-  salutation: string | null;
   firstName: string | null;
   middleName: string | null;
   lastName: string | null;
@@ -44,7 +43,6 @@ export interface Me {
   // Contacts & address (self-serve).
   personalEmail: string | null;
   preferredContactEmail: 'company' | 'personal' | null;
-  unsubscribed: boolean;
   currentAddress: string | null;
   permanentAddress: string | null;
   // Resolved org links.
@@ -58,9 +56,6 @@ export interface Me {
     country: string | null;
   } | null;
   manager: PersonRef;
-  expenseApprover: PersonRef;
-  shiftRequestApprover: PersonRef;
-  leaveApprover: PersonRef;
   /** Names of the roles held (e.g. ["Employee", "HRBP"]), labels only. */
   roles: string[];
   /**
@@ -109,7 +104,6 @@ export interface Navigation {
 
 /** PATCH /me body, self-serve identity fields only (decision D3). */
 export interface UpdateMeInput {
-  salutation?: string | null;
   firstName?: string;
   middleName?: string | null;
   lastName?: string | null;
@@ -118,7 +112,6 @@ export interface UpdateMeInput {
   phone?: string | null;
   personalEmail?: string | null;
   preferredContactEmail?: 'company' | 'personal' | null;
-  unsubscribed?: boolean;
   currentAddress?: string | null;
   permanentAddress?: string | null;
 }
@@ -412,17 +405,11 @@ export interface Employee {
   offerDate: string | null;
   confirmationDate: string | null;
   noticeDays: number | null;
-  /** Personal workday (HH:mm) overriding the location's; null = location/org hours. */
-  workStart: string | null;
-  workEnd: string | null;
   createdAt: string;
 }
 
 /** POST /employees body, mirrors the backend's strict createEmployeeSchema. */
 export interface CreateEmployeeInput {
-  /** Personal workday pair (HH:mm); null clears it. */
-  workStart?: string | null;
-  workEnd?: string | null;
   firstName: string;
   middleName?: string;
   lastName?: string;

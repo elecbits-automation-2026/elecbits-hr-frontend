@@ -25,7 +25,6 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
-const SALUTATIONS = ['Mr', 'Mrs', 'Ms', 'Mx', 'Dr', 'Prof'];
 const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 
 /** A read-only fact HR owns (code, level, department, manager). */
@@ -98,7 +97,6 @@ const SelectField = ({
 
 /** The editable fields, as the form holds them ('' = unset). */
 interface FormState {
-  salutation: string;
   firstName: string;
   middleName: string;
   lastName: string;
@@ -126,7 +124,6 @@ const splitName = (full: string): { first: string; middle: string; last: string 
 const toForm = (me: Me): FormState => {
   const parts = me.firstName === null && me.lastName === null ? splitName(me.name) : undefined;
   return {
-    salutation: me.salutation ?? '',
     firstName: me.firstName ?? parts?.first ?? '',
     middleName: me.middleName ?? parts?.middle ?? '',
     lastName: me.lastName ?? parts?.last ?? '',
@@ -196,7 +193,6 @@ const ProfilePage = () => {
     if (!form) return {};
     if (tab === 'overview') {
       return {
-        salutation: orNull(form.salutation),
         firstName: form.firstName.trim() || undefined,
         middleName: orNull(form.middleName),
         lastName: orNull(form.lastName),
@@ -237,12 +233,6 @@ const ProfilePage = () => {
   const tabContent: Record<TabKey, ReactNode> = {
     overview: grid(
       <>
-        <SelectField
-          label='Salutation'
-          value={form.salutation}
-          onChange={set('salutation')}
-          options={SALUTATIONS}
-        />
         <Field label='First name' value={form.firstName} onChange={set('firstName')} />
         <Field label='Middle name' value={form.middleName} onChange={set('middleName')} />
         <Field label='Last name' value={form.lastName} onChange={set('lastName')} />
@@ -335,9 +325,6 @@ const ProfilePage = () => {
     ),
     approvers: grid(
       <>
-        <Fact label='Expense approver' value={person(me.expenseApprover)} />
-        <Fact label='Shift request approver' value={person(me.shiftRequestApprover)} />
-        <Fact label='Leave approver' value={person(me.leaveApprover)} />
       </>,
     ),
     salary: (
