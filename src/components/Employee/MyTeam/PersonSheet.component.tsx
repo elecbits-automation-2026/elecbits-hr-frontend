@@ -4,6 +4,7 @@ import type { AttendanceDay } from '@app-types/api.types';
 import { leaveTypeLabel } from '@constants/Common/leaves/leave.constants';
 import RoadmapNotes from '@components/Employee/Growth/RoadmapNotes.component';
 import PersonAssets from '@components/Ops/PersonAssets.component';
+import OnboardingDetailsEditor from '@components/Common/Onboarding/OnboardingDetailsEditor.component';
 import { PersonPips } from '@components/Common/Pip/PipLists.component';
 import { BAND_LOOK } from '@constants/Common/quarter.constants';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
@@ -524,7 +525,6 @@ const PersonSheet = ({
             </Card>
           </div>
 
-
           <Card title='Notes history'>
             {notes.error ? (
               <p className='text-sm text-slate-500'>{apiErrorMessage(notes.error)}</p>
@@ -586,8 +586,8 @@ const PersonSheet = ({
             </div>
             {dueConversation && (
               <p className='mt-2 text-xs text-slate-500'>
-                Nothing recognized and no roadmap open, that combination is how somebody good
-                starts looking elsewhere without saying anything first.
+                Nothing recognized and no roadmap open, that combination is how somebody good starts
+                looking elsewhere without saying anything first.
               </p>
             )}
             {personCareer.data?.track && (
@@ -610,11 +610,21 @@ const PersonSheet = ({
 
           <PersonAssets employeeId={member.id} />
 
+          {/* HR with the onboarding keys: buddy, kit, documents, onboarded. */}
+          {me.data && holds(me.data, PERMISSIONS.ONBOARDING_DETAILS.VIEW) && (
+            <Card title='Onboarding'>
+              <OnboardingDetailsEditor
+                target={member.id}
+                canEdit={holds(me.data, PERMISSIONS.ONBOARDING_DETAILS.UPDATE)}
+              />
+            </Card>
+          )}
+
           {/* ── footer ── */}
           <div className='flex flex-wrap items-center justify-between gap-3 pb-1'>
             <p className='max-w-md text-xs text-slate-500'>
-              No pay on this sheet, and nothing here changes their record, roadmap notes are the
-              one thing you can add. None of it replaces asking them.
+              No pay on this sheet, and nothing here changes their record, roadmap notes are the one
+              thing you can add. None of it replaces asking them.
             </p>
             {onNote && (
               <button

@@ -217,6 +217,10 @@ export const PERMISSIONS = {
     START: 'onboarding:start',
     VIEW: 'onboarding:view',
   },
+  ONBOARDING_DETAILS: {
+    UPDATE: 'onboarding-details:update',
+    VIEW: 'onboarding-details:view',
+  },
   ONBOARDING_HR_TASK: {
     COMPLETE: 'onboarding-hr-task:complete',
   },

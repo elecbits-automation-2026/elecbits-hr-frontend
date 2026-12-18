@@ -4,7 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { Me, PersonRef, UpdateMeInput } from '@app-types/api.types';
 import { RESIGNATION_ROUTE } from '@constants/Common/navigation/routes.constants';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 import { meApi } from '@services/api/me.api';
+import { holds } from '@utils/sections';
+import OnboardingDetailsEditor from '@components/Common/Onboarding/OnboardingDetailsEditor.component';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import MyDataCard from '@components/Common/Privacy/MyDataCard.component';
@@ -18,6 +21,7 @@ const TABS = [
   { key: 'joining', label: 'Joining' },
   { key: 'contacts', label: 'Contacts' },
   { key: 'address', label: 'Address' },
+  { key: 'onboarding', label: 'Onboarding' },
   { key: 'salary', label: 'Salary & Bank' },
   { key: 'assets', label: 'Assets' },
   { key: 'exit', label: 'Exit' },
@@ -331,6 +335,9 @@ const ProfilePage = () => {
         </div>
       </div>
     ),
+    onboarding: (
+      <OnboardingDetailsEditor target='me' canEdit={holds(me, PERMISSIONS.PROFILE.UPDATE)} />
+    ),
     salary: (
       <div className='space-y-4'>
         <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>
@@ -369,6 +376,7 @@ const ProfilePage = () => {
                 <Fact label='Monthly TDS' value={dash(salary.data.tdsAmount)} />
                 <Fact label='Professional tax' value={dash(salary.data.professionalTaxAmount)} />
                 <Fact label='Other deduction' value={dash(salary.data.otherDeductionAmount)} />
+                <Fact label='CNPS (% of basic)' value={dash(salary.data.cnpsPercent)} />
               </>,
             )}
             <div>

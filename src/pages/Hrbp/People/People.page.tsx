@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
@@ -13,6 +13,7 @@ import ImportEmployeesModal from '@components/Hrbp/People/ImportEmployeesModal.c
 import IncompleteRecords from '@components/Hrbp/People/IncompleteRecords.component';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import EmploymentTable from '@components/Hrbp/People/EmploymentTable.component';
+import OnboardingDashboard from '@components/Hrbp/People/OnboardingDashboard.component';
 import PeopleAnalytics from '@components/Hrbp/People/PeopleAnalytics.component';
 import PeopleFilters from '@components/Hrbp/People/PeopleFilters.component';
 import {
@@ -26,7 +27,10 @@ import { attendanceApi } from '@services/api/attendance.api';
 import { employeesApi } from '@services/api/employees.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { tabsFor } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+
+type PeopleTab = 'roster' | 'employment' | 'analytics' | 'onboarding';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
@@ -55,7 +59,7 @@ const PeoplePage = () => {
   const [person, setPerson] = useState<SheetPerson | null>(null);
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
   const [editing, setEditing] = useState<Employee | null>(null);
-  const [tab, setTab] = useState<'roster' | 'employment' | 'analytics'>('roster');
+  const [tab, setTab] = useState<PeopleTab>('roster');
   const [filter, setFilter] = useState<PeopleFilter>(EMPTY_FILTER);
   const {
     data: employees,
@@ -66,6 +70,11 @@ const PeoplePage = () => {
   // they give the person access directly (Roles & access).
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isAdmin = me.data?.portalType === 'admin';
+  // Which tabs show comes from the server (me.navigation, 'hr-people').
+  const tabs = useMemo(
+    () => tabsFor(me.data, 'hr-people').map((t) => ({ key: t.key as PeopleTab, label: t.label })),
+    [me.data],
+  );
   // Same key as the HR Attendance page (zone filter ''), the cache is shared.
   const orgAttendance = useQuery({
     queryKey: ['org-attendance', month, ''],
@@ -115,17 +124,10 @@ const PeoplePage = () => {
       </div>
       {adding && <AddEmployeeModal onClose={() => setAdding(false)} />}
       {importing && <ImportEmployeesModal onClose={() => setImporting(false)} />}
-      <PageTabs<'roster' | 'employment' | 'analytics'>
-        tabs={[
-          { key: 'roster', label: 'Roster' },
-          { key: 'employment', label: 'Employment' },
-          { key: 'analytics', label: 'Analytics' },
-        ]}
-        active={tab}
-        onChange={setTab}
-      />
+      {tabs.length > 1 && <PageTabs<PeopleTab> tabs={tabs} active={tab} onChange={setTab} />}
       {tab === 'analytics' && <PeopleAnalytics employees={employees ?? []} />}
-      {tab !== 'analytics' && (
+      {tab === 'onboarding' && <OnboardingDashboard />}
+      {(tab === 'roster' || tab === 'employment') && (
         <PeopleFilters
           employees={employees ?? []}
           value={filter}
