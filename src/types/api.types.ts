@@ -1326,39 +1326,6 @@ export interface TeamUpdatesRow {
   overAllowance: boolean;
 }
 
-/** Settings area, its owning module (or access.settings) governs the key. */
-export type SettingArea = 'payroll' | 'attendance' | 'leaves' | 'people' | 'ops' | 'access';
-
-/**
- * One org-tunable setting. `value`'s shape depends on the key, the backend
- * registry validates it; the settings components have an editor per shape.
- */
-export interface OrgSetting {
-  key: string;
-  area: SettingArea;
-  label: string;
-  description: string;
-  /** False until a feature reads the key, editing it changes nothing yet. */
-  live: boolean;
-  /** The caller may change it (area module or access.settings update). */
-  canEdit: boolean;
-  value: unknown;
-  /** True when no override exists, the code default is in effect. */
-  isDefault: boolean;
-  updatedByName: string | null;
-  updatedAt: string | null;
-}
-
-/** GET /settings/public, values employee-side hints read; any may be absent. */
-export interface PublicSettings {
-  'attendance.workHours'?: { workStart: string; workEnd: string; graceMinutes: number };
-  'leaves.applicationWindowDays'?: { earned: number; vacation_family: number };
-  'attendance.workWeek'?: {
-    saturdays: 'all_working' | 'all_off' | 'first_third_off';
-    effectiveFrom?: string;
-  };
-}
-
 export interface AwardCatalogEntry {
   name: string;
   cadence: 'any' | 'monthly' | 'quarterly';

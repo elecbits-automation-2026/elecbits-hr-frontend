@@ -50,7 +50,6 @@ export const HR_LEAVES_ROUTE = '/hr/leaves';
 export const HR_ATTENDANCE_ROUTE = '/hr/attendance';
 export const HR_POLICIES_ROUTE = '/hr/policies';
 export const HR_ONBOARDING_ROUTE = '/hr/onboarding';
-export const HR_SETTINGS_ROUTE = '/hr/settings';
 export const HR_QUARTER_REPORTS_ROUTE = '/hr/quarter-reports';
 export const HR_HIRING_ROUTE = '/hr/hiring';
 export const HR_CANDIDATES_ROUTE = '/hr/candidates';

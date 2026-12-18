@@ -11,7 +11,6 @@ import {
 import { departmentsApi, homeUnits, KIND_LABEL } from '@services/api/departments.api';
 import { employeesApi } from '@services/api/employees.api';
 import { meApi } from '@services/api/me.api';
-import { settingsApi } from '@services/api/settings.api';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
@@ -218,18 +217,8 @@ const DepartmentsPage = () => {
   const departments = useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list });
   const employees = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  // Which unit is the HR department (its head stays Admin-only). Read softly:
-  // the backend enforces the rule either way.
-  const peopleSettings = useQuery({
-    queryKey: ['org-settings', 'people'],
-    queryFn: () => settingsApi.list('people'),
-    retry: false,
-  });
-  const hrDepartmentId =
-    (
-      peopleSettings.data?.find((s) => s.key === 'hiring.hrDepartment')?.value as
-        { departmentId: string | null } | undefined
-    )?.departmentId ?? null;
+  // No HR department is configured (org settings were removed).
+  const hrDepartmentId: string | null = null;
 
   const all = useMemo(() => departments.data ?? [], [departments.data]);
   const tree = useMemo(() => buildTree(all), [all]);

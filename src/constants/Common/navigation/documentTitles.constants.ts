@@ -36,7 +36,6 @@ export const ROUTE_TITLES = {
   hrAttendance: 'Attendance · Elecbits HR',
   hrPolicies: 'Policies · Elecbits HR',
   hrOnboarding: 'Onboarding · Elecbits HR',
-  hrSettings: 'HR settings · Elecbits HR',
   hrQuarterReports: 'Quarter reports · Elecbits HR',
   hrHiring: 'Hiring · Elecbits HR',
   hrPayroll: 'Payroll · Elecbits HR',

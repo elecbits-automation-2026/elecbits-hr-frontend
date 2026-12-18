@@ -8,7 +8,6 @@ import type {
   Payslip,
   UpdatePayslipInput,
 } from '@app-types/api.types';
-import { SettingsList } from '@components/Common/Settings/SettingsList.component';
 import CompensationPanel from '@components/Pr/CompensationPanel.component';
 import CorrectionModal from '@components/Pr/CorrectionModal.component';
 import CorrectionsPanel from '@components/Pr/CorrectionsPanel.component';
@@ -16,7 +15,6 @@ import TdsCalculator from '@components/Pr/TdsCalculator.component';
 import LoansPanel from '@components/Pr/LoansPanel.component';
 import PayrollTrend from '@components/Pr/PayrollTrend.component';
 import StatutoryPanel from '@components/Pr/StatutoryPanel.component';
-import FilingFolders from '@components/Pr/FilingFolders.component';
 import JoinerTasks from '@components/Common/Onboarding/JoinerTasks.component';
 import ReimbursementDesk from '@components/Common/Reimbursements/ReimbursementDesk.component';
 import { meApi } from '@services/api/me.api';
@@ -168,7 +166,7 @@ const EditableCell = ({
  * Finalized numbers are immutable snapshots.
  */
 type PayrollTab =
-  'runs' | 'compensation' | 'tds' | 'reimbursements' | 'loans' | 'statutory' | 'settings';
+  'runs' | 'compensation' | 'tds' | 'reimbursements' | 'loans' | 'statutory';
 
 /*
  * Which tabs show comes from the server (`me.navigation`, backend `me.navigation.ts`): each
@@ -363,17 +361,11 @@ const PayrollPage = () => {
       {view === 'statutory' && (
         <>
           <StatutoryPanel />
-          <FilingFolders />
         </>
       )}
       {view === 'runs' && runs.data && <PayrollTrend runs={runs.data} />}
       {/* The joiner list is the payroll team's (pr.payroll), hidden otherwise. */}
       {canRuns && (view === 'runs' || view === 'compensation') && <JoinerTasks owner='payroll' />}
-      {view === 'settings' && (
-        <div className='max-w-4xl'>
-          <SettingsList area='payroll' />
-        </div>
-      )}
 
       <div className={view === 'runs' ? 'space-y-4' : 'hidden'}>
         {mutationError && <p className='text-sm text-red-600'>{apiErrorMessage(mutationError)}</p>}
@@ -576,7 +568,7 @@ const PayrollPage = () => {
                     </th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='Computed: 0.75% of ESIC wages, for people covered this contribution period (Settings → ESIC)'
+                      title='Computed: 0.75% of ESIC wages, for people covered this contribution period'
                     >
                       ESIC (EE)
                     </th>
@@ -588,7 +580,7 @@ const PayrollPage = () => {
                     </th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='Computed from the state slabs in Settings → Professional tax by state (February can differ)'
+                      title='Computed from the professional-tax state slabs (February can differ)'
                     >
                       PT
                     </th>

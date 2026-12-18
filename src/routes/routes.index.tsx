@@ -58,7 +58,6 @@ const HrLeavesPage = lazyRoute(() => import('@pages/Hrbp/Leaves/Leaves.page'));
 const HrAttendancePage = lazyRoute(() => import('@pages/Hrbp/Attendance/Attendance.page'));
 const HrPoliciesPage = lazyRoute(() => import('@pages/Hrbp/Policies/Policies.page'));
 const HrOnboardingPage = lazyRoute(() => import('@pages/Hrbp/Onboarding/Onboarding.page'));
-const HrSettingsPage = lazyRoute(() => import('@pages/Hrbp/Settings/HrSettings.page'));
 const QuarterReportsPage = lazyRoute(
   () => import('@pages/Hrbp/QuarterReports/QuarterReports.page'),
 );
@@ -391,14 +390,6 @@ const AppRoutes = () => (
         element={
           <RouteScreen title={ROUTE_TITLES.hrQuarterReports} page='hr-quarter-reports'>
             <QuarterReportsPage />
-          </RouteScreen>
-        }
-      />
-      <Route
-        path='settings'
-        element={
-          <RouteScreen title={ROUTE_TITLES.hrSettings} page='hr-settings'>
-            <HrSettingsPage />
           </RouteScreen>
         }
       />
