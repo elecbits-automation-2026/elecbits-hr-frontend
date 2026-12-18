@@ -1,0 +1,51 @@
+/*
+ * Global slim scrollbars — kept out of index.css so Tailwind v4 does not
+ * rewrite `*::-webkit-scrollbar` to bare `::-webkit-scrollbar` (viewport only).
+ *
+ * Don't set scrollbar-width / scrollbar-color in WebKit browsers: Chrome 121+
+ * ignores ::-webkit-scrollbar when those are present on the same element.
+ */
+:root {
+  --scrollbar-thumb: #e1e6ec;
+  --scrollbar-thumb-hover: #cfd6de;
+}
+:root[data-theme='dark'] {
+  --scrollbar-thumb: #3a4250;
+  --scrollbar-thumb-hover: #4b5563;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox (no ::-webkit-scrollbar support). */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}

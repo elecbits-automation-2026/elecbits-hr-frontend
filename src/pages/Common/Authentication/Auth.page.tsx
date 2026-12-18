@@ -37,7 +37,7 @@ const AuthPage = () => {
   const [params] = useSearchParams();
   const linkToken = params.get('claim') ?? '';
   // Arriving via an invite link lands straight in claim mode, token prefilled.
-  const [mode, setMode] = useState<'login' | 'claim'>(linkToken ? 'claim' : 'login');
+  const mode: 'login' | 'claim' = linkToken ? 'claim' : 'login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -132,14 +132,6 @@ const AuthPage = () => {
           className='w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
         >
           {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Claim record'}
-        </button>
-
-        <button
-          type='button'
-          onClick={() => setMode(mode === 'login' ? 'claim' : 'login')}
-          className='w-full text-center text-xs text-slate-500 hover:text-brand-600'
-        >
-          {mode === 'login' ? 'First time here? Claim your record' : 'Already claimed? Sign in'}
         </button>
 
         <div className='border-t border-slate-200 pt-4 [&>div]:mx-0'>

@@ -6,6 +6,7 @@ import App from './App';
 import { watchSystemTheme } from '@utils/theme';
 
 import './index.css';
+import './scrollbars.css';
 
 /*
  * The client entry — mount only. Everything that composes the app (router,
