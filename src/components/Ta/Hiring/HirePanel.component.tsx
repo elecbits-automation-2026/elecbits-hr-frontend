@@ -117,7 +117,7 @@ const Documents = ({ app, canWork }: { app: Application; canWork: boolean }) => 
       )}
       <div className='space-y-1'>
         <p className={label}>
-          Candidate folder — name it “{app.candidateCode ?? 'C-…'} {app.candidateName}”
+          Candidate folder, name it “{app.candidateCode ?? 'C-…'} {app.candidateName}”
         </p>
         {canWork ? (
           <div className='flex gap-2'>
@@ -259,7 +259,7 @@ const Offer = ({ app, canWork }: { app: Application; canWork: boolean }) => {
           <label className='space-y-1 sm:col-span-2'>
             <span className={label}>
               Draft offer letter (PDF / Word)
-              {app.hasOfferLetter && ' — uploaded; choose a file to replace it'}
+              {app.hasOfferLetter && ', uploaded; choose a file to replace it'}
             </span>
             <input
               type='file'
@@ -459,7 +459,7 @@ const MarkHired = ({ app, onClose }: { app: Application; onClose: () => void }) 
 /**
  * From "all rounds passed" to joining, for one application: documents, the
  * offer (TA drafts → HR Head approves + signs → TA shares), then accepted
- * (Mark hired), declined or withdrawn; once hired — did not join, or HRBP
+ * (Mark hired), declined or withdrawn; once hired, did not join, or HRBP
  * confirms the joining. Each ending asks for a reason.
  */
 const HirePanel = ({ app, canWork }: { app: Application; canWork: boolean }) => {
@@ -517,7 +517,7 @@ const HirePanel = ({ app, canWork }: { app: Application; canWork: boolean }) => 
       )}
       {app.stage === 'joined' && app.joinedAt && (
         <p className='text-xs text-emerald-700'>
-          ✓ Joined — confirmed by HRBP on {new Date(app.joinedAt).toLocaleDateString('en-IN')}
+          ✓ Joined, confirmed by HRBP on {new Date(app.joinedAt).toLocaleDateString('en-IN')}
         </p>
       )}
       {ending && (
@@ -559,7 +559,7 @@ const HirePanel = ({ app, canWork }: { app: Application; canWork: boolean }) => 
                   Declined
                 </button>
                 <button type='button' onClick={() => setHiring(true)} className={primary}>
-                  Accepted — mark hired
+                  Accepted, mark hired
                 </button>
               </>
             )

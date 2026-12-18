@@ -27,7 +27,7 @@ const INVALIDATE = [['reimbursement-desk']];
 /**
  * PR's and the Admin account's reimbursement desk (learner, 2026-11-05).
  * "To decide": PR approves claims for Admin; Admin decides at either step and
- * an Admin approval is final. "Sheet": approved claims to pay — download the
+ * an Admin approval is final. "Sheet": approved claims to pay, download the
  * bank file, pay by transfer, then tick them and mark paid with the date and
  * the bank reference. Claims are not on the payslip.
  */
@@ -141,7 +141,7 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
         <>
           <p className='text-xs text-slate-500'>
             {role === 'admin'
-              ? 'PR approves first, then you. You can also decide a claim PR hasn’t seen yet — your approval is final. A decline is final too.'
+              ? 'PR approves first, then you. You can also decide a claim PR hasn’t seen yet, your approval is final. A decline is final too.'
               : 'Approve claims for Admin, or decline them (final, with a reason). Your own claims go to Admin only. Claims are usually approved once a month.'}
           </p>
           {waiting.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
@@ -156,7 +156,7 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
               {forAdmin.length > 0 && (
                 <section className='space-y-2'>
                   <h3 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-                    Approved by PR — waiting for you ({forAdmin.length} · {inr(sum(forAdmin))})
+                    Approved by PR, waiting for you ({forAdmin.length} · {inr(sum(forAdmin))})
                   </h3>
                   {list(forAdmin, 'approver')}
                 </section>

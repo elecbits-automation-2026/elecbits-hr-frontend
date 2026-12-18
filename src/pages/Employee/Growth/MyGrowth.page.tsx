@@ -18,13 +18,13 @@ import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
 const DAY_MS = 86_400_000;
 
-/** One line naming the weakest area — derived, in a fixed order. */
+/** One line naming the weakest area, derived, in a fixed order. */
 const readingOf = (c: MyCareer): string => {
   const att = c.evidence.quarter.attainment;
   if (att !== null && att < 60)
     return `This quarter's goals are at ${att}%. Closing the gap there is the clearest signal you can send.`;
   if (c.evidence.recognitions === 0)
-    return 'No recognition on record yet. When something lands well, make sure it gets written up — the board is where this card looks.';
+    return 'No recognition on record yet. When something lands well, make sure it gets written up, the board is where this card looks.';
   return 'Nothing on this card is holding you back. Ask for the conversation.';
 };
 
@@ -156,7 +156,7 @@ const MyGrowthPage = () => {
           {/* Evidence + conversation */}
           <div className='rounded-xl border border-slate-200 bg-white p-5'>
             <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-              The evidence — read from the record, not typed in
+              The evidence, read from the record, not typed in
             </h2>
             <div className='mt-3 flex flex-wrap gap-6 text-sm'>
               <div>
@@ -185,7 +185,7 @@ const MyGrowthPage = () => {
               <div>
                 <p className='text-2xl font-semibold text-slate-800'>
                   {c.evidence.quarter.attainment === null
-                    ? '—'
+                    ? '-'
                     : `${c.evidence.quarter.attainment}%`}
                 </p>
                 <p className='text-xs text-slate-500'>
@@ -234,7 +234,7 @@ const MyGrowthPage = () => {
                     </p>
                   ) : (
                     <div className='mt-2 text-xs text-slate-500'>
-                      <p>Not yet — you can ask once:</p>
+                      <p>Not yet, you can ask once:</p>
                       <ul className='mt-1 list-disc space-y-0.5 pl-5'>
                         {c.selfRequest.blockers.map((b) => (
                           <li key={b}>{b}</li>

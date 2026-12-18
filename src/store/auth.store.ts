@@ -5,7 +5,7 @@ import type { Session } from '@app-types/api.types';
 
 /**
  * Session state (zustand, persisted to localStorage so a refresh keeps the
- * user signed in). Holds IDENTITY only — what the user may do comes from
+ * user signed in). Holds IDENTITY only, what the user may do comes from
  * GET /me on every load, never from anything cached here, so a revoked grant
  * takes effect on the next request (design doc §10).
  */

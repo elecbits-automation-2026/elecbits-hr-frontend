@@ -11,7 +11,7 @@ import { apiErrorMessage } from '@utils/apiError';
  * The privacy notice gate (DPDP Act 2023): until the signed-in person has
  * accepted the CURRENT version of the notice, the app shows only the notice.
  * HR changes the version in Settings → Privacy notice to ask everyone again.
- * If the status can't be loaded the app stays usable — the gate must never
+ * If the status can't be loaded the app stays usable, the gate must never
  * lock people out of their payslips because of a network blip.
  */
 const PrivacyGate = ({ children }: { children: ReactNode }) => {
@@ -21,7 +21,7 @@ const PrivacyGate = ({ children }: { children: ReactNode }) => {
     queryKey: ['privacy-status'],
     queryFn: privacyApi.status,
     staleTime: 5 * 60_000,
-    // One quick retry, then fail open — don't hold a blank screen through backoff.
+    // One quick retry, then fail open, don't hold a blank screen through backoff.
     retry: 1,
     retryDelay: 500,
   });

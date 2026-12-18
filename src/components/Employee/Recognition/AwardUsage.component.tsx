@@ -20,7 +20,7 @@ const Tile = ({ label, value, note }: { label: string; value: string; note?: str
 /**
  * "Is it being used?" (HR): approved awards over the last six months by
  * approval month, and the mix by award type. A quiet month is a month
- * nobody wrote anyone up — the point is to see that early.
+ * nobody wrote anyone up, the point is to see that early.
  */
 const AwardUsage = ({ board }: { board: RecognitionBoard }) => {
   const usage = board.usage;

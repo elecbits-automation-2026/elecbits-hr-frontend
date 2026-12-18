@@ -3,7 +3,7 @@ import type { ClearanceKind, ExitStatus } from '@app-types/api.types';
 export const EXIT_STATUS_LABELS: Record<ExitStatus, string> = {
   submitted: 'Waiting for HR',
   accepted: 'Serving notice',
-  relieved: 'Left — F&F pending',
+  relieved: 'Left, F&F pending',
   settled: 'Settled',
   withdrawn: 'Withdrawn',
   cancelled: 'Cancelled',
@@ -19,10 +19,10 @@ export const EXIT_STATUS_CLASS: Record<ExitStatus, string> = {
 };
 
 export const CLEARANCE_LABELS: Record<ClearanceKind, { title: string; when: string }> = {
-  hr: { title: 'HR', when: 'Exit interview, documents — from the resignation date' },
-  manager: { title: 'Manager', when: 'Handover done — during notice' },
-  ops: { title: 'OPS', when: 'Every asset returned — on the last working day' },
-  payroll: { title: 'Payroll', when: 'Full & final — with the next monthly payroll run' },
+  hr: { title: 'HR', when: 'Exit interview, documents, from the resignation date' },
+  manager: { title: 'Manager', when: 'Handover done, during notice' },
+  ops: { title: 'OPS', when: 'Every asset returned, on the last working day' },
+  payroll: { title: 'Payroll', when: 'Full & final, with the next monthly payroll run' },
 };
 
 /** Exit interview questions (the leaver answers on their last day). */
@@ -49,7 +49,7 @@ export const longDay = (iso: string | null) =>
         month: 'short',
         year: 'numeric',
       })
-    : '—';
+    : '-';
 
 export const isoToday = () => new Date().toLocaleDateString('en-CA');
 export const addDays = (iso: string, n: number) => {

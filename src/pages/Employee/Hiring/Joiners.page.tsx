@@ -68,7 +68,7 @@ const JoinerCard = ({ j }: { j: Joiner }) => {
       <dl className='grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2'>
         <div className='flex gap-2'>
           <dt className='text-slate-500'>Recruiter</dt>
-          <dd className='text-slate-800'>{j.recruiterName ?? '—'}</dd>
+          <dd className='text-slate-800'>{j.recruiterName ?? '-'}</dd>
         </div>
         <div className='flex gap-2'>
           <dt className='text-slate-500'>Documents</dt>

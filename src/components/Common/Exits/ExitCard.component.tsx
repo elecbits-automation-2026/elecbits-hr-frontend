@@ -81,7 +81,7 @@ const ClearanceRow = ({
       {c.clearedAt && (
         <p className='text-xs text-slate-500'>
           {c.clearedBy?.name} · {new Date(c.clearedAt).toLocaleString('en-IN')}
-          {c.note ? ` — ${c.note}` : ''}
+          {c.note ? `, ${c.note}` : ''}
         </p>
       )}
       {!c.clearedAt && c.opensOn && c.opensOn > isoToday() && (
@@ -202,7 +202,7 @@ const AcceptForm = ({ exit, onChanged }: { exit: Exit; onChanged: (e: Exit) => v
           }
           className={primary}
         >
-          Accept — last day {longDay(lastDay)}
+          Accept, last day {longDay(lastDay)}
         </button>
       </div>
     </div>
@@ -235,15 +235,15 @@ const FnfBlock = ({ exit, onChanged }: { exit: Exit; onChanged: () => void }) =>
   });
   if (!f.hasSalary) {
     return (
-      <p className='text-sm text-amber-700'>No CTC on record — the F&F can't be worked out.</p>
+      <p className='text-sm text-amber-700'>No CTC on record, the F&F can't be worked out.</p>
     );
   }
   const rows: Array<[string, number]> = [
-    [`Leave encashment — ${f.encashedElDays} EL days on Basic`, f.leaveEncashment],
-    [`Gratuity — ${f.gratuityYears} year(s)`, f.gratuity],
+    [`Leave encashment, ${f.encashedElDays} EL days on Basic`, f.leaveEncashment],
+    [`Gratuity, ${f.gratuityYears} year(s)`, f.gratuity],
     ['Notice pay in lieu', f.noticePay],
     ['Notice shortfall recovered (Basic)', -f.noticeRecovery],
-    [`Sick days without a certificate — ${f.sickLopDays}`, -f.sickLopDeduction],
+    [`Sick days without a certificate, ${f.sickLopDays}`, -f.sickLopDeduction],
     ['Recoveries', -f.fnfRecovery],
     ['Loan / advance balance', -f.loanBalance],
   ];
@@ -258,7 +258,7 @@ const FnfBlock = ({ exit, onChanged }: { exit: Exit; onChanged: () => void }) =>
                 <td
                   className={`py-1.5 text-right tabular-nums ${v < 0 ? 'text-red-700' : 'text-slate-800'}`}
                 >
-                  {v === 0 ? '—' : v < 0 ? `−${rupees(-v)}` : rupees(v)}
+                  {v === 0 ? '-' : v < 0 ? `−${rupees(-v)}` : rupees(v)}
                 </td>
               </tr>
             ))}
@@ -266,14 +266,14 @@ const FnfBlock = ({ exit, onChanged }: { exit: Exit; onChanged: () => void }) =>
         </table>
       </div>
       <p className='text-xs text-slate-500'>
-        Plus salary up to the last day and awards — paid in the next monthly payroll run once HR,
+        Plus salary up to the last day and awards, paid in the next monthly payroll run once HR,
         the manager and OPS have cleared. Reimbursements are paid separately, from the reimbursement
         sheet.
       </p>
       {exit.unpaidClaims && exit.unpaidClaims.count > 0 && (
         <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>
           {exit.unpaidClaims.count} reimbursement claim{exit.unpaidClaims.count === 1 ? '' : 's'} (
-          {rupees(exit.unpaidClaims.total)}) not paid yet — PR pays them from Payroll →
+          {rupees(exit.unpaidClaims.total)}) not paid yet, PR pays them from Payroll →
           Reimbursements.
         </p>
       )}
@@ -408,7 +408,7 @@ const ExitCard = ({
           label='Short by'
           value={
             exit.shortfallDays === 0
-              ? '—'
+              ? '-'
               : `${exit.shortfallDays} days${
                   exit.terminationMode === 'pay_in_lieu'
                     ? ' · paid in lieu'
@@ -440,7 +440,7 @@ const ExitCard = ({
       {closed && (
         <p className='rounded-lg bg-slate-50 p-3 text-sm text-slate-600'>
           {exit.status === 'withdrawn' ? 'Withdrawn' : 'Cancelled'} by {exit.closedBy?.name}
-          {exit.closeReason ? ` — ${exit.closeReason}` : ''}
+          {exit.closeReason ? `, ${exit.closeReason}` : ''}
         </p>
       )}
 

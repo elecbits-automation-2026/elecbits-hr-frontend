@@ -8,7 +8,7 @@ const FOLDERS: Array<{ field: 'pfEsic' | 'pt'; label: string }> = [
   { field: 'pt', label: 'PT' },
 ];
 
-/** Only https links are opened — the server refuses anything else, this is the second check. */
+/** Only https links are opened, the server refuses anything else, this is the second check. */
 const safeLink = (v: unknown): string | null =>
   typeof v === 'string' && /^https:\/\//i.test(v.trim()) ? v.trim() : null;
 

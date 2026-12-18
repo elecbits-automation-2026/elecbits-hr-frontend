@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { settingsApi } from '@services/api/settings.api';
 
-/** The state names in payroll.ptStates — for "where is this person based" pickers. */
+/** The state names in payroll.ptStates, for "where is this person based" pickers. */
 export const usePtStates = (): string[] => {
   const settings = useQuery({
     queryKey: ['settings', 'payroll'],

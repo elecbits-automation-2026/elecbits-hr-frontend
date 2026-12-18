@@ -33,17 +33,17 @@ const DAY_MS = 86_400_000;
 const localDate = (d: Date) => d.toLocaleDateString('en-CA');
 const todayStr = () => localDate(new Date());
 
-/** The update strip's colours and words — the server classifies each day. */
+/** The update strip's colours and words, the server classifies each day. */
 const STRIP_LOOK: Record<StripStatus, { cls: string; label: string }> = {
   done: { cls: 'bg-green-500', label: 'submitted' },
-  late_approved: { cls: 'bg-green-300', label: 'filled in late — approved' },
+  late_approved: { cls: 'bg-green-300', label: 'filled in late, approved' },
   late_pending: {
     cls: 'bg-amber-200 ring-1 ring-amber-400',
-    label: 'filled in late — waiting for your manager',
+    label: 'filled in late, waiting for your manager',
   },
   missed: {
     cls: 'bg-red-300 hover:bg-red-400 cursor-pointer',
-    label: 'missed — click to fill it in',
+    label: 'missed, click to fill it in',
   },
   leave: { cls: 'bg-sky-200', label: 'on leave' },
   holiday: { cls: 'bg-slate-200', label: 'holiday' },
@@ -55,8 +55,8 @@ const STRIP_LOOK: Record<StripStatus, { cls: string; label: string }> = {
 /** What a grid day reads as, from the manager's side (the strip is the server's). */
 const GRID_LABEL: Record<StripStatus, string> = {
   done: 'update written',
-  late_approved: 'filled in late — approved',
-  late_pending: 'filled in late — waiting for you',
+  late_approved: 'filled in late, approved',
+  late_pending: 'filled in late, waiting for you',
   missed: 'missed',
   leave: 'on leave',
   holiday: 'holiday',
@@ -125,7 +125,7 @@ const TeamUpdatesGrid = ({
                       type='button'
                       disabled={!u}
                       onClick={() => u && onDay(r.employee, u)}
-                      title={`${d.date} — ${GRID_LABEL[d.status]}${u && u.score !== null ? ` · score ${u.score}` : ''}${u ? ' — click to read' : ''}`}
+                      title={`${d.date}, ${GRID_LABEL[d.status]}${u && u.score !== null ? ` · score ${u.score}` : ''}${u ? ', click to read' : ''}`}
                       className={`h-6 w-6 rounded ${gridColour(d.status)} ${u ? 'cursor-pointer ring-brand-400 hover:ring-2' : 'cursor-default'}`}
                     >
                       <span className='sr-only'>{GRID_LABEL[d.status]}</span>
@@ -140,7 +140,7 @@ const TeamUpdatesGrid = ({
                   }`}
                 >
                   {r.missesThisMonth}
-                  {r.overAllowance ? ' — over allowance' : ''}
+                  {r.overAllowance ? ', over allowance' : ''}
                 </span>
               </td>
             </tr>
@@ -163,7 +163,7 @@ const wordCount = (text: string): number => {
 const daysLeft = (dueOn: string, today: string): number =>
   Math.round((Date.parse(dueOn) - Date.parse(today)) / DAY_MS);
 
-/** "12 days left" / "due today" / "3 days overdue" — amber in the last 14 days, red once past. */
+/** "12 days left" / "due today" / "3 days overdue", amber in the last 14 days, red once past. */
 const DaysLeftTag = ({ dueOn, today }: { dueOn: string; today: string }) => {
   const n = daysLeft(dueOn, today);
   const cls = n < 0 ? 'text-red-700' : n <= 14 ? 'text-amber-700' : 'text-slate-500';
@@ -268,7 +268,7 @@ const GoalRow = memo(function GoalRow({
           {goal.positionId && (
             <Link
               to={`${HR_HIRING_ROUTE}?position=${goal.positionId}`}
-              title='Progress follows the position — work it (JD, scorecard, candidates) in HR → Hiring'
+              title='Progress follows the position, work it (JD, scorecard, candidates) in HR → Hiring'
               className='ml-2 rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 hover:bg-sky-100'
             >
               hiring · open →
@@ -328,9 +328,9 @@ const EMPTY_GOAL: Omit<CreateGoalInput, 'employeeId'> = {
 };
 
 /**
- * The performance page: own quarterly goals (progress is YOURS to move — the
- * goals themselves come from your manager), the daily work update, and — for
- * an RM — the team's goal sheet and update sheet. One attainment formula
+ * The performance page: own quarterly goals (progress is YOURS to move, the
+ * goals themselves come from your manager), the daily work update, and, for
+ * an RM, the team's goal sheet and update sheet. One attainment formula
  * everywhere: Σ(progress×weight)/Σweight.
  */
 const MyPerformancePage = () => {
@@ -386,7 +386,7 @@ const MyPerformancePage = () => {
     });
 
   // ── Clicking a name in the team sections peeks at that person's LAST
-  // FIVE work updates (30-day window) — a quick read, not the full sheet.
+  // FIVE work updates (30-day window), a quick read, not the full sheet.
   const [peek, setPeek] = useState<{ id: string; name: string } | null>(null);
   // One day from the team grid: whose, and their entry.
   const [dayOpen, setDayOpen] = useState<{
@@ -413,7 +413,7 @@ const MyPerformancePage = () => {
     [saveProgressAsync],
   );
 
-  // Today's update editor — prefilled with today's note when one exists.
+  // Today's update editor, prefilled with today's note when one exists.
   const todays = myUpdates.data?.updates.find((u) => u.date === today) ?? null;
   const [note, setNote] = useState<string | null>(null);
   const draft = note ?? todays?.note ?? '';
@@ -550,7 +550,7 @@ const MyPerformancePage = () => {
               {(Object.keys(GOAL_CATEGORY_LABELS) as GoalCategory[])
                 .map(
                   (c) =>
-                    `${GOAL_CATEGORY_LABELS[c].label} ${g.byCategory[c] === null ? '—' : `${g.byCategory[c]}%`} (${GOAL_CATEGORY_LABELS[c].share}%)`,
+                    `${GOAL_CATEGORY_LABELS[c].label} ${g.byCategory[c] === null ? '-' : `${g.byCategory[c]}%`} (${GOAL_CATEGORY_LABELS[c].share}%)`,
                 )
                 .join(' · ')}
             </p>
@@ -558,14 +558,14 @@ const MyPerformancePage = () => {
 
           {g.goals.length > 0 && g.weightTotal !== 100 && (
             <p className='mt-2 rounded-md bg-amber-50 px-3 py-1.5 text-xs text-amber-700'>
-              Weights sum to {g.weightTotal}, not 100 — attainment still computes, but ask your
+              Weights sum to {g.weightTotal}, not 100, attainment still computes, but ask your
               manager to rebalance.
             </p>
           )}
 
           {g.goals.length === 0 ? (
             <p className='mt-3 text-sm text-slate-500'>
-              No goals yet — they are set by your manager (or HR), not by you. Once set, only YOU
+              No goals yet, they are set by your manager (or HR), not by you. Once set, only YOU
               move the progress.
             </p>
           ) : (
@@ -591,11 +591,11 @@ const MyPerformancePage = () => {
             <span className='text-xs text-slate-500'>
               {myUpdates.data?.scoringEnabled
                 ? 'Scored against your goals after you submit'
-                : 'AI scoring is off — updates store unscored'}
+                : 'AI scoring is off, updates store unscored'}
             </span>
           </div>
 
-          {/* Last 14 days — leave, holidays and off days never count as a miss. */}
+          {/* Last 14 days, leave, holidays and off days never count as a miss. */}
           <div className='mt-3 flex gap-1'>
             {strip.map((d) => {
               const fillable = d.status === 'missed' && d.date >= lateWindowFloor;
@@ -605,7 +605,7 @@ const MyPerformancePage = () => {
                   type='button'
                   disabled={!fillable}
                   onClick={() => setLateFor(d.date)}
-                  title={`${d.date} — ${STRIP_LOOK[d.status].label}${
+                  title={`${d.date}, ${STRIP_LOOK[d.status].label}${
                     d.status === 'missed' && !fillable ? ' (too old to fill in)' : ''
                   }`}
                   className={`h-4 flex-1 rounded-sm ${STRIP_LOOK[d.status].cls}`}
@@ -638,7 +638,7 @@ const MyPerformancePage = () => {
             rows={4}
             placeholder={
               'What did you ship or move today, and for which goal?\n' +
-              'What went wrong, and what did you learn? Mistakes are welcome here — this is the learning vault, and an honest hard day scores well.'
+              'What went wrong, and what did you learn? Mistakes are welcome here, this is the learning vault, and an honest hard day scores well.'
             }
             className='mt-3 w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
           />
@@ -673,7 +673,7 @@ const MyPerformancePage = () => {
           <div className='mt-2 flex items-center justify-between gap-3'>
             <p className='text-xs text-slate-500'>
               {todays
-                ? 'You already sent today’s update — saving again overwrites it (and rescores it).'
+                ? 'You already sent today’s update, saving again overwrites it (and rescores it).'
                 : 'One entry per day.'}
             </p>
             <button
@@ -742,7 +742,7 @@ const MyPerformancePage = () => {
       {view === 'team' && lateCount > 0 && (
         <div className='rounded-xl border border-amber-200 bg-amber-50/50 p-5'>
           <h2 className='text-xs font-semibold uppercase tracking-wide text-amber-700'>
-            Missed updates filled in late — your call
+            Missed updates filled in late, your call
           </h2>
           <p className='mt-1 text-xs text-slate-500'>
             Approve to clear the miss; decline and the day stays missed.
@@ -800,7 +800,7 @@ const MyPerformancePage = () => {
       {view === 'team' && isRm && (
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500'>
-            Your people — quarter reports
+            Your people, quarter reports
           </h2>
           <QuarterBoard scope='rm' />
         </div>
@@ -810,7 +810,7 @@ const MyPerformancePage = () => {
       {view === 'team' && isRm && (
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-            Your people — goals
+            Your people, goals
           </h2>
           <div className='overflow-x-auto'>
             <table className='mt-3 min-w-full text-sm'>
@@ -846,7 +846,7 @@ const MyPerformancePage = () => {
                       )}
                     </td>
                     <td className='py-2.5 pr-4 tabular-nums text-slate-600'>
-                      {r.attainment === null ? '—' : `${r.attainment}%`}
+                      {r.attainment === null ? '-' : `${r.attainment}%`}
                     </td>
                     <td className='py-2.5 pr-4'>
                       {r.atRisk > 0 ? (
@@ -887,7 +887,7 @@ const MyPerformancePage = () => {
       {view === 'team' && isRm && (teamUpdates.data?.length ?? 0) > 0 && (
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-            Your people — updates this week
+            Your people, updates this week
           </h2>
           <TeamUpdatesGrid
             rows={teamUpdates.data ?? []}
@@ -917,7 +917,7 @@ const MyPerformancePage = () => {
                       }`}
                     >
                       {r.missesThisMonth} missed this month
-                      {r.overAllowance ? ' — over allowance' : ''}
+                      {r.overAllowance ? ', over allowance' : ''}
                     </span>
                     <div className='mt-1 space-y-1.5'>
                       {r.updates.map((u) => (
@@ -1045,7 +1045,7 @@ const MyPerformancePage = () => {
               )}
               {peekUpdates.data && peekUpdates.data.length === 0 && (
                 <p className='text-sm text-slate-500'>
-                  Nothing on the sheet in 30 days — either they haven&apos;t started writing, or
+                  Nothing on the sheet in 30 days, either they haven&apos;t started writing, or
                   nobody told them the sheet exists. Both are worth five minutes.
                 </p>
               )}
@@ -1147,7 +1147,7 @@ const MyPerformancePage = () => {
                 >
                   {(Object.keys(GOAL_CATEGORY_LABELS) as GoalCategory[]).map((c) => (
                     <option key={c} value={c}>
-                      {GOAL_CATEGORY_LABELS[c].label} — {GOAL_CATEGORY_LABELS[c].share}%
+                      {GOAL_CATEGORY_LABELS[c].label}, {GOAL_CATEGORY_LABELS[c].share}%
                     </option>
                   ))}
                 </select>

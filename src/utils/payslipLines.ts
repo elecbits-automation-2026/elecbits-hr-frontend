@@ -3,7 +3,7 @@ import type { Payslip } from '@app-types/api.types';
 export type PayslipLine = { label: string; value: number; note?: string };
 
 /**
- * The standard Indian payslip split — the SAME lines, in the same order, as
+ * The standard Indian payslip split, the SAME lines, in the same order, as
  * the backend PDF (payroll/payslip.pdf.ts `payslipLines`): every amount sits
  * under Earnings or Deductions, so Total earnings − Total deductions = Net pay.
  * The CTC components always show; the rest only when non-zero.

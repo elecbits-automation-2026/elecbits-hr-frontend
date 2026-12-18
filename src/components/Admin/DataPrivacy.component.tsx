@@ -15,7 +15,7 @@ const Row = ({ label, count, cutoff }: { label: string; count: number; cutoff: s
 
 /**
  * Data privacy (Admin, DPDP Act 2023): the retention periods in force, whether
- * the automatic purge is on, and what it would remove today — so the Admin
+ * the automatic purge is on, and what it would remove today, so the Admin
  * can check the numbers before switching the purge on. The periods and the
  * switch are the `privacy.retention` / `privacy.purge` settings; the notice
  * text is `privacy.notice`; sensitive reads show in the audit log as

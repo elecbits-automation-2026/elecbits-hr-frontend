@@ -43,7 +43,7 @@ export const employeesApi = {
   /** Reissue the single-use claim link for a not-yet-claimed record. */
   issueClaimLink: async (id: string): Promise<ClaimInfo> =>
     (await api.post<ClaimInfo>(`/employees/${id}/claim-link`)).data,
-  /** Compensation door — pr.payroll.compensation, never hrbp.people. */
+  /** Compensation door, pr.payroll.compensation, never hrbp.people. */
   getSalary: async (id: string): Promise<EmployeeSalary> =>
     (await api.get<EmployeeSalary>(`/employees/${id}/salary`)).data,
   updateSalary: async (id: string, input: UpdateEmployeeSalaryInput): Promise<EmployeeSalary> =>

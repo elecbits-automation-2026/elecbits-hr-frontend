@@ -2,7 +2,7 @@ import type { NotificationList } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
 
 /**
- * The bell — `me` scope only. Every mark-read call answers with the new unread
+ * The bell, `me` scope only. Every mark-read call answers with the new unread
  * total so the badge updates without a second request.
  */
 export const notificationsApi = {

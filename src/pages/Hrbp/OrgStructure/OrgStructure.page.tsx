@@ -16,7 +16,7 @@ const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 interface TreeNode {
   person: Employee;
   children: TreeNode[];
-  /** Everyone under this person, at every depth — not just direct reports. */
+  /** Everyone under this person, at every depth, not just direct reports. */
   below: number;
 }
 
@@ -35,7 +35,7 @@ interface OrgModel {
   avgSpan: number;
   noManager: Employee[];
   dangling: Employee[]; // reports_to points at nobody on the roster
-  looped: Employee[]; // unreachable from any root — reporting cycle members
+  looped: Employee[]; // unreachable from any root, reporting cycle members
 }
 
 /**
@@ -146,7 +146,7 @@ const Node = ({
 }: {
   node: TreeNode;
   loopOf: Map<string, string[]>;
-  /** True for the people directly under the administration account — the self-governing top. */
+  /** True for the people directly under the administration account, the self-governing top. */
   parentIsApex?: boolean;
   deptName: (id: string | null) => string | null;
   expanded: Set<string>;
@@ -226,7 +226,7 @@ const Node = ({
   );
 };
 
-/** The reporting line, drawn live from reports_to — data gaps shown, not hidden. */
+/** The reporting line, drawn live from reports_to, data gaps shown, not hidden. */
 const OrgStructurePage = () => {
   const month = currentMonth();
   const employees = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
@@ -235,7 +235,7 @@ const OrgStructurePage = () => {
   const [initialized, setInitialized] = useState(false);
   const [person, setPerson] = useState<SheetPerson | null>(null);
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
-  // Same key as the HR Attendance page (zone filter '') — the cache is shared.
+  // Same key as the HR Attendance page (zone filter ''), the cache is shared.
   const orgAttendance = useQuery({
     queryKey: ['org-attendance', month, ''],
     queryFn: () => attendanceApi.org(month),
@@ -250,7 +250,7 @@ const OrgStructurePage = () => {
       top.add(r.person.id);
       for (const c of r.children) top.add(c.person.id);
     }
-    // Loops open fully — they're short and the point is to see who is in them.
+    // Loops open fully, they're short and the point is to see who is in them.
     const openAll = (nodes: TreeNode[]) =>
       nodes.forEach((n) => {
         top.add(n.person.id);
@@ -333,7 +333,7 @@ const OrgStructurePage = () => {
             <p>
               {model.noManager.length} records have no manager:{' '}
               {model.noManager.map((p) => p.name).join(', ')}. Only the Admin account should be at
-              the top — everyone else needs a manager (the top people report to Admin). Set it under
+              the top, everyone else needs a manager (the top people report to Admin). Set it under
               People → Edit.
             </p>
           )}
@@ -345,7 +345,7 @@ const OrgStructurePage = () => {
           )}
           {model.looped.length > 0 && (
             <p>
-              Reporting loop — these people's chains circle back on themselves and never reach a
+              Reporting loop, these people's chains circle back on themselves and never reach a
               top: {model.looped.map((p) => p.name).join(', ')}. They&rsquo;re drawn below the
               chart, marked &ldquo;loops back here&rdquo;. Fix their “reports to” in People.
             </p>

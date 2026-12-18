@@ -8,7 +8,7 @@ import { api } from '@utils/axiosInstance';
 /**
  * Reimbursement claims: the employee claims, PR then the Admin account
  * approve (a PR person's own claim: Admin only), and approved claims are paid
- * by bank transfer from the reimbursement sheet — not on the payslip.
+ * by bank transfer from the reimbursement sheet, not on the payslip.
  */
 export const reimbursementsApi = {
   mine: async (): Promise<ReimbursementClaim[]> =>
@@ -54,7 +54,7 @@ export const reimbursementsApi = {
     (await api.post<ReimbursementClaim>(`/reimbursements/${id}/decision`, input)).data,
   cancel: async (id: string): Promise<ReimbursementClaim> =>
     (await api.post<ReimbursementClaim>(`/reimbursements/${id}/cancel`)).data,
-  /** The claimant attaches (or replaces) the receipt — PDF, JPG or PNG. */
+  /** The claimant attaches (or replaces) the receipt, PDF, JPG or PNG. */
   uploadReceipt: async (id: string, file: File): Promise<ReimbursementClaim> =>
     (
       await api.put<ReimbursementClaim>(`/reimbursements/${id}/receipt`, file, {

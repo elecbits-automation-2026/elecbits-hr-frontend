@@ -20,7 +20,7 @@ const MANAGER_ISSUE: Record<NonNullable<IncompleteRecord['managerIssue']>, strin
   left: 'Their manager has left',
 };
 
-/** One record's inline completion form — only the missing fields are asked. */
+/** One record's inline completion form, only the missing fields are asked. */
 const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
   const queryClient = useQueryClient();
   const { employee, missing, managerIssue } = record;
@@ -72,7 +72,7 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
         )}
         {managerIssue && (
           <span className='block text-xs text-amber-700'>
-            {MANAGER_ISSUE[managerIssue]} — set a new one on their record
+            {MANAGER_ISSUE[managerIssue]}, set a new one on their record
           </span>
         )}
       </span>
@@ -158,7 +158,7 @@ const IncompleteRecords = () => {
             {n} {n === 1 ? 'record is' : 'records are'} incomplete
           </span>
           <span className='ml-2 text-amber-700'>
-            — missing a joining date, department, designation or a working manager
+           , missing a joining date, department, designation or a working manager
           </span>
         </span>
         <span className='text-xs text-amber-700'>{open ? 'Hide' : 'Complete them'}</span>

@@ -46,7 +46,7 @@ const toRows = (text: string): { rows: ImportEmployeeRow[] } | { error: string }
     };
   }
   if (body.length === 0) return { error: 'The file has a header but no people.' };
-  if (body.length > 500) return { error: 'At most 500 people per file — split it up.' };
+  if (body.length > 500) return { error: 'At most 500 people per file, split it up.' };
   return {
     rows: body.map((cells) => {
       const row: ImportEmployeeRow = { email: '', name: '', managerEmail: '' };
@@ -137,7 +137,7 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
           <div className='space-y-3'>
             <p className='text-sm text-slate-700'>
               Imported {created.length} {created.length === 1 ? 'person' : 'people'}. Each is
-              invited with only the Everyone (basic) role. Their claim links are shown once —
+              invited with only the Everyone (basic) role. Their claim links are shown once,
               download them now and send each person their own.
             </p>
             <ul className='max-h-56 overflow-y-auto rounded-md border border-slate-200 text-sm'>
@@ -207,7 +207,7 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
             {rows.length > 0 && !report && (
               <p className='text-sm text-slate-500'>
                 {fileName}: {rows.length} {rows.length === 1 ? 'person' : 'people'} found. Check the
-                file first — nothing is written until you import.
+                file first, nothing is written until you import.
               </p>
             )}
 
@@ -219,7 +219,7 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
             {failing.length > 0 && (
               <div className='space-y-1'>
                 <p className='text-sm font-medium text-red-700'>
-                  {failing.length} {failing.length === 1 ? 'row needs' : 'rows need'} fixing —
+                  {failing.length} {failing.length === 1 ? 'row needs' : 'rows need'} fixing,
                   nothing was imported. Fix the file and check it again.
                 </p>
                 <div className='max-h-64 overflow-auto rounded-md border border-red-100'>
@@ -231,7 +231,7 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
                           className='border-t border-red-50 align-top first:border-t-0'
                         >
                           <td className='px-2 py-1.5 font-mono text-slate-500'>row {r.line}</td>
-                          <td className='px-2 py-1.5 text-slate-700'>{r.email || r.name || '—'}</td>
+                          <td className='px-2 py-1.5 text-slate-700'>{r.email || r.name || '-'}</td>
                           <td className='px-2 py-1.5 text-red-700'>{r.errors.join(' · ')}</td>
                         </tr>
                       ))}

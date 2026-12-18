@@ -57,7 +57,7 @@ const PassCard = ({ p, onDone }: { p: GatePass; onDone: () => void }) => {
       {p.declineReason && <p className='text-xs text-slate-500'>Declined: {p.declineReason}</p>}
       {p.returnedAt && (
         <p className='text-xs text-green-700'>
-          Back {fmtWhen(p.returnedAt)} — confirmed by {p.returnedConfirmedBy?.name}
+          Back {fmtWhen(p.returnedAt)}, confirmed by {p.returnedConfirmedBy?.name}
         </p>
       )}
 
@@ -69,7 +69,7 @@ const PassCard = ({ p, onDone }: { p: GatePass; onDone: () => void }) => {
             onClick={() => act.mutate('approve')}
             className={primaryBtn}
           >
-            Approve — it may leave
+            Approve, it may leave
           </button>
           <button type='button' onClick={() => setDeclining(true)} className={secondaryBtn}>
             Decline

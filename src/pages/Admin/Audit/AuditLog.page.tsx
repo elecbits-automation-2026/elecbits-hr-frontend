@@ -27,8 +27,8 @@ const detailText = (detail: string | null): string => {
 };
 
 /**
- * Audit log (Admin): every recorded change — access, settings, seats, people,
- * payroll, leaves… — newest first, with who did it. Entries are immutable
+ * Audit log (Admin): every recorded change, access, settings, seats, people,
+ * payroll, leaves…, newest first, with who did it. Entries are immutable
  * (design doc §10); this page only reads them.
  */
 const PAGE_SIZES = [25, 50, 100, 200];
@@ -63,7 +63,7 @@ const AuditLogPage = () => {
       <div>
         <h1 className='text-2xl font-semibold text-slate-800'>Audit log</h1>
         <p className='text-sm text-slate-500'>
-          Every recorded change — who did what, to what, and when. Entries can't be edited or
+          Every recorded change, who did what, to what, and when. Entries can't be edited or
           removed.
         </p>
       </div>

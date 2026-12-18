@@ -79,7 +79,7 @@ const ReviewRow = ({ r }: { r: ProbationReview }) => {
       {r.decidedAt && (
         <p className='text-xs text-slate-600'>
           {r.autoConfirmed
-            ? 'Confirmed automatically — nobody decided within 7 days of the date.'
+            ? 'Confirmed automatically, nobody decided within 7 days of the date.'
             : `HR${r.decidedBy ? ` (${r.decidedBy.name})` : ''}: ${r.decisionNote ?? ''}`}
           {r.exitId ? ' · a termination exit was started' : ''}
         </p>
@@ -238,9 +238,9 @@ export const MyProbation = () => {
         {r.status === 'confirmed'
           ? `Confirmed${r.decidedAt ? ` on ${day(r.decidedAt)}` : ''}.`
           : r.status === 'ended'
-            ? 'Your probation was ended — see Exit for the next steps.'
+            ? 'Your probation was ended, see Exit for the next steps.'
             : r.dueOn < new Date().toLocaleDateString('en-CA')
-              ? `Your probation ended on ${day(r.dueOn)} and is waiting for review — it confirms by itself on ${day(r.autoConfirmOn)} if nobody decides first.`
+              ? `Your probation ended on ${day(r.dueOn)} and is waiting for review, it confirms by itself on ${day(r.autoConfirmOn)} if nobody decides first.`
               : `Your probation ends on ${day(r.dueOn)}. Your manager and HR review it then.`}
       </p>
       {r.can.letter && (

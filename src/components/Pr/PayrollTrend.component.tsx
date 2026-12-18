@@ -14,7 +14,7 @@ const monthLabel = (ym: string, style: 'short' | 'long') =>
 
 /**
  * Month on month (PR): gross earnings and net pay of the last 12 finalised or
- * paid runs — drafts can still change, so they stay out. Both are ₹ on one
+ * paid runs, drafts can still change, so they stay out. Both are ₹ on one
  * axis, summed with the SAME lines as each payslip (Total earnings, and
  * earnings − deductions = Net pay). Run details share the run-detail cache.
  */
@@ -65,7 +65,7 @@ const PayrollTrend = ({ runs }: { runs: PayrollRun[] }) => {
 
   return (
     <ColumnChart
-      title='Month on month — gross and net'
+      title='Month on month, gross and net'
       series={[
         { key: 'gross', label: 'Gross earnings' },
         { key: 'net', label: 'Net pay' },

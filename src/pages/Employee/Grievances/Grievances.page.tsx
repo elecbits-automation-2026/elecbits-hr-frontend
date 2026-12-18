@@ -13,7 +13,7 @@ type Tab = 'concerns' | 'open-door' | 'requests';
 
 /**
  * Grievances (test-pass fix 2026-10-22): one home for everything that the
- * hrbp.grievances grant powers — formal concerns, open-door sessions, and
+ * hrbp.grievances grant powers, formal concerns, open-door sessions, and
  * session requests. The tab lives in `?tab=` so notification links land on
  * the right one; /concerns and /open-door redirect here. The tabs shown are
  * the ones the server lists for this person (`me.navigation`).
@@ -45,7 +45,7 @@ const GrievancesPage = () => {
       <div>
         <h1 className='text-2xl font-semibold text-slate-800'>Concerns &amp; open door</h1>
         <p className='text-sm text-slate-500'>
-          Raise a concern formally, or talk to someone — book an open-door slot or ask for a time.
+          Raise a concern formally, or talk to someone, book an open-door slot or ask for a time.
         </p>
       </div>
       <PageTabs

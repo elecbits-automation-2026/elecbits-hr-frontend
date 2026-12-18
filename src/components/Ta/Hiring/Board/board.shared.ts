@@ -7,7 +7,7 @@ import type {
   TaDocument,
 } from '@app-types/api.types';
 
-/** One position with its line — the unit of the Hiring board. */
+/** One position with its line, the unit of the Hiring board. */
 export interface BoardPosition {
   line: Requisition;
   position: Position;

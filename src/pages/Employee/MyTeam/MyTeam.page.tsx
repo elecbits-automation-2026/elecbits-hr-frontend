@@ -49,7 +49,7 @@ const plusDays = (date: string, days: number) => {
 };
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
 const shortDate = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString([], {
     weekday: 'short',
@@ -96,7 +96,7 @@ const pctClass = (pct: number) =>
 
 const AttendanceCell = ({ days, today }: { days: AttendanceDay[]; today: string }) => {
   const a = attendancePct(days, today);
-  if (!a) return <span className='text-slate-500'>—</span>;
+  if (!a) return <span className='text-slate-500'>-</span>;
   return (
     <span className={pctClass(a.pct)} title={`${a.got} of ${a.of} working days this month`}>
       {a.pct}%
@@ -106,7 +106,7 @@ const AttendanceCell = ({ days, today }: { days: AttendanceDay[]; today: string 
 
 /** Updates on the last 7 working days, red when under the department target. */
 const UpdatesCell = ({ row }: { row: DailyKpiRow | undefined }) => {
-  if (!row) return <span className='text-slate-500'>—</span>;
+  if (!row) return <span className='text-slate-500'>-</span>;
   const u = row.recentUpdates;
   if (u.workingDays === 0) return <span className='text-slate-500'>new</span>;
   const below = (u.done / u.workingDays) * 100 < row.targets.updatesOnTimePct;
@@ -121,8 +121,8 @@ const UpdatesCell = ({ row }: { row: DailyKpiRow | undefined }) => {
 };
 
 /**
- * The manager's roster (design doc §2.2): everyone in the caller's chain —
- * reports and approver-only assignees — with their live state today, who's
+ * The manager's roster (design doc §2.2): everyone in the caller's chain,
+ * reports and approver-only assignees, with their live state today, who's
  * away this week, and jump-offs to the queues. Approvals stay on the Team
  * pages; exceptions stay on Home; this page is about the PEOPLE.
  */
@@ -131,7 +131,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
   const today = todayStr();
   const weekEnd = plusDays(today, 7);
   const weekAgo = plusDays(today, -7);
-  // The past-7-days window can start in last month — load that month too.
+  // The past-7-days window can start in last month, load that month too.
   const lastMonth = weekAgo.slice(0, 7) !== month ? weekAgo.slice(0, 7) : null;
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
   const [person, setPerson] = useState<TeamMember | null>(null);
@@ -240,7 +240,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
       <div>
         {!embedded && <h1 className='text-2xl font-semibold text-slate-800'>My team</h1>}
         <p className='text-sm text-slate-500'>
-          {members.length} {members.length === 1 ? 'person' : 'people'} route to you — direct
+          {members.length} {members.length === 1 ? 'person' : 'people'} route to you, direct
           reports and leave-approver assignees.
           {attendance.data && members.length > 0 && (
             <span className='ml-1'>
@@ -261,7 +261,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
           <div className='mt-1 flex flex-wrap gap-x-5 gap-y-1 text-sm text-blue-800'>
             {awayThisWeek.map((a) => (
               <span key={a.key}>
-                <b>{a.name}</b> — {a.what} ·{' '}
+                <b>{a.name}</b>, {a.what} ·{' '}
                 {a.from === a.to ? shortDate(a.from) : `${shortDate(a.from)} → ${shortDate(a.to)}`}
               </span>
             ))}
@@ -282,7 +282,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
                   .map(shortDate)
                   .join(', ')}
               >
-                <b>{o.member.name}</b> —{' '}
+                <b>{o.member.name}</b>,{' '}
                 {[
                   o.leave.length > 0 && `${days(o.leave.length)} on leave`,
                   o.absent.length > 0 && `${days(o.absent.length)} absent`,
@@ -393,7 +393,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
                     </div>
                   </td>
                   <td className='px-4 py-3 text-slate-600'>
-                    {m.designation ?? '—'}
+                    {m.designation ?? '-'}
                     {m.department && <div className='text-xs text-slate-500'>{m.department}</div>}
                   </td>
                   <td className='px-4 py-3 whitespace-nowrap text-slate-600'>
@@ -404,7 +404,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
                       {status.label}
                     </span>
                   </td>
-                  <td className='px-4 py-3 text-slate-600'>{m.location ?? '—'}</td>
+                  <td className='px-4 py-3 text-slate-600'>{m.location ?? '-'}</td>
                   <td className='px-4 py-3 text-xs text-slate-500'>
                     <div className='select-all'>{m.email}</div>
                     {m.phone && <div className='select-all'>{m.phone}</div>}

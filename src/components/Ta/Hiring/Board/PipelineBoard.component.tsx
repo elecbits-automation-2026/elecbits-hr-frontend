@@ -233,7 +233,7 @@ const CandidateCard = ({
               <button
                 type='button'
                 onClick={() => setActing('back')}
-                title='One stage back — a correction'
+                title='One stage back, a correction'
                 className='text-xs text-slate-500 hover:text-slate-700'
               >
                 ↩ back

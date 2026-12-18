@@ -21,7 +21,7 @@ const Line = ({ label, value, strong }: { label: string; value: string; strong?:
 );
 
 /**
- * One payslip, expandable to the standard layout — the same Earnings |
+ * One payslip, expandable to the standard layout, the same Earnings |
  * Deductions split, totals and net pay as the PDF (utils/payslipLines).
  */
 const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
@@ -142,7 +142,7 @@ const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
                 .filter((c) => c.status !== 'cancelled')
                 .map((c) => (
                   <p key={c.id} className='mt-1'>
-                    {c.amount < 0 ? '−' : '+'} {money(Math.abs(c.amount), slip.currency)} —{' '}
+                    {c.amount < 0 ? '−' : '+'} {money(Math.abs(c.amount), slip.currency)},{' '}
                     {c.reason}{' '}
                     <span className='text-amber-600'>
                       (
@@ -161,7 +161,7 @@ const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
   );
 };
 
-/** Own published payslips — nothing shows until PR finalizes a run. */
+/** Own published payslips, nothing shows until PR finalizes a run. */
 const MyPayslipsPage = () => {
   const { data, isLoading, error } = useQuery({
     queryKey: ['my-payslips'],
@@ -177,7 +177,7 @@ const MyPayslipsPage = () => {
       {data &&
         (data.length === 0 ? (
           <p className='text-sm text-slate-500'>
-            No payslips yet — they appear here once Payroll publishes a month.
+            No payslips yet, they appear here once Payroll publishes a month.
           </p>
         ) : (
           data.map((slip) => <PayslipCard key={slip.id} slip={slip} />)

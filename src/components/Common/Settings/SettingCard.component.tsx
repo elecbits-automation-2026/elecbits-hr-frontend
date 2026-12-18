@@ -155,8 +155,8 @@ const EDITOR_BY_KEY: Record<string, EditorFor> = {
 
 /**
  * One setting: label, description, badges and its editor. Without edit rights
- * the editor renders inside a disabled fieldset and the Save button is gone —
- * the value stays readable. `bare` drops the frame and heading — the settings
+ * the editor renders inside a disabled fieldset and the Save button is gone,
+ * the value stays readable. `bare` drops the frame and heading, the settings
  * browser's row already shows them.
  */
 export const SettingCard = ({ setting, bare = false }: { setting: OrgSetting; bare?: boolean }) => {
@@ -222,7 +222,7 @@ export const SettingCard = ({ setting, bare = false }: { setting: OrgSetting; ba
         <div className='flex gap-1.5'>
           {!setting.live && (
             <span
-              title='No feature reads this setting yet — saving stores the value, which takes effect once the feature is wired.'
+              title='No feature reads this setting yet, saving stores the value, which takes effect once the feature is wired.'
               className='rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700'
             >
               Not wired yet

@@ -69,7 +69,7 @@ How a new URL gets into this React Router SPA, end to end, in one change.
 - In `yarn dev`: the tab title, the sidebar highlight and a reload on the URL all land right;
   someone whose `me.navigation` lacks the page doesn't see the item, and opening the URL directly redirects them
   with a toast saying why.
-- No em dash in any new label or title (`grep -n "—"` the files you touched; comments are fine).
+- No em dash in any new label or title (`grep -n "-"` the files you touched; comments are fine).
 
 ## Don't
 

@@ -55,7 +55,7 @@ const pct = (n: number, total: number) =>
 
 /**
  * People analytics (HRBP): headline numbers and headcount by department,
- * band, employment type and tenure — all drawn from the roster already on
+ * band, employment type and tenure, all drawn from the roster already on
  * the page. The roster = active + on notice; invited people (not joined yet)
  * and the Admin account (the company itself) are left out. Never shows pay.
  */
@@ -144,7 +144,7 @@ const PeopleAnalytics = ({ employees }: { employees: Employee[] }) => {
         />
         <Tile
           label='Average tenure'
-          value={avgMonths === null ? '—' : tenureText(Math.round(avgMonths))}
+          value={avgMonths === null ? '-' : tenureText(Math.round(avgMonths))}
           note={
             withDoj.length < total
               ? `${total - withDoj.length} without a joining date left out`

@@ -56,7 +56,7 @@ const ScoreForm = ({ item }: { item: MyInterview }) => {
   if (item.attributes.length === 0) {
     return (
       <p className='text-sm text-amber-700'>
-        This round has no sheet on the scorecard yet — ask the recruiter to add it.
+        This round has no sheet on the scorecard yet, ask the recruiter to add it.
       </p>
     );
   }
@@ -80,7 +80,7 @@ const ScoreForm = ({ item }: { item: MyInterview }) => {
                 value={evidence[a.name] ?? ''}
                 onChange={(e) => setEvidence({ ...evidence, [a.name]: e.target.value })}
                 rows={2}
-                placeholder={`Evidence — what they said or did (required, ${EVIDENCE_MIN}+ characters)`}
+                placeholder={`Evidence, what they said or did (required, ${EVIDENCE_MIN}+ characters)`}
                 className='mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs focus:border-brand-500 focus:outline-none'
               />
               {scores[a.name] !== undefined &&
@@ -129,7 +129,7 @@ const ScoreForm = ({ item }: { item: MyInterview }) => {
               checked={recommendation === r}
               onChange={() => setRecommendation(r)}
             />
-            {r === 'hire' ? 'Pass — move to the next round' : 'Do not hire — ends the candidacy'}
+            {r === 'hire' ? 'Pass, move to the next round' : 'Do not hire, ends the candidacy'}
           </label>
         ))}
       </div>
@@ -140,7 +140,7 @@ const ScoreForm = ({ item }: { item: MyInterview }) => {
         rows={2}
         placeholder={
           recommendation === 'no_hire'
-            ? 'Why not? Required — the candidate is rejected and this is kept on the record'
+            ? 'Why not? Required, the candidate is rejected and this is kept on the record'
             : 'Overall notes for the panel (optional)'
         }
         className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
@@ -190,13 +190,13 @@ const TABS: Array<{ key: Tab; label: string; empty: string }> = [
   { key: 'scored', label: 'Scored', empty: 'Nothing scored yet.' },
 ];
 
-/** When, how and where — the head of each interview card. */
+/** When, how and where, the head of each interview card. */
 const SlotLine = ({ item, now }: { item: MyInterview; now: Date }) => {
   const s = item.slot;
   if (!s || s.status !== 'scheduled') {
     return (
       <p className='text-xs text-slate-500'>
-        {s ? `${SLOT_STATUS_LABEL[s.status]}${s.endReason ? ` — ${s.endReason}` : ''}. ` : ''}
+        {s ? `${SLOT_STATUS_LABEL[s.status]}${s.endReason ? `, ${s.endReason}` : ''}. ` : ''}
         The recruiter hasn&apos;t set a time yet.
       </p>
     );
@@ -233,7 +233,7 @@ const SlotLine = ({ item, now }: { item: MyInterview; now: Date }) => {
 
 /**
  * Rounds I conduct: when each is (Today / Upcoming), the ones without a time
- * yet, and the ones I scored. Only my candidates and only my round's sheet —
+ * yet, and the ones I scored. Only my candidates and only my round's sheet,
  * never anyone else's scores.
  */
 const MyInterviewsPage = () => {

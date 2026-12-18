@@ -58,7 +58,7 @@ const dateRange = (l: LeaveRequest) =>
 
 /**
  * The employee's own leave surface: balances for the year, a raise door, and
- * every request they have made. Approval is dual (RM + HRBP in any order) —
+ * every request they have made. Approval is dual (RM + HRBP in any order),
  * the Approvals column shows which half is in.
  */
 const MyLeavesPage = () => {
@@ -239,7 +239,7 @@ const MyLeavesPage = () => {
 
       {showModal && (
         <RaiseLeaveModal
-          // What the balances say this person may raise — menstrual appears
+          // What the balances say this person may raise, menstrual appears
           // only when the backend offered it.
           types={(balances.data ?? []).map((b) => b.type)}
           onClose={() => setShowModal(false)}

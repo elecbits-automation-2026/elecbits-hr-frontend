@@ -23,7 +23,7 @@ const Mine = ({ data, onChanged }: { data: OnboardingJourney | null; onChanged: 
   if (!data) {
     return (
       <p className='text-sm text-slate-500'>
-        Onboarding does not apply to your record — you joined before this checklist existed. If that
+        Onboarding does not apply to your record, you joined before this checklist existed. If that
         looks wrong, ask HR to start a journey for you.
       </p>
     );
@@ -87,14 +87,14 @@ const Mine = ({ data, onChanged }: { data: OnboardingJourney | null; onChanged: 
       </div>
       {data.status === 'done' ? (
         <p className='rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800'>
-          All done — welcome aboard.
+          All done, welcome aboard.
         </p>
       ) : (
         (waitingOn || nextMine) && (
           <div className='rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600'>
             {waitingOn && (
               <>
-                Waiting on <span className='font-medium'>{who(waitingOn.owner)}</span> — “
+                Waiting on <span className='font-medium'>{who(waitingOn.owner)}</span>, “
                 {waitingOn.title}”.{' '}
               </>
             )}
@@ -112,7 +112,7 @@ const Mine = ({ data, onChanged }: { data: OnboardingJourney | null; onChanged: 
   );
 };
 
-/** "My team": the RM's joiners — their checklists, with the manager steps to tick. */
+/** "My team": the RM's joiners, their checklists, with the manager steps to tick. */
 const MyTeam = ({ team, onChanged }: { team: OnboardingJourney[]; onChanged: () => void }) => {
   const [openId, setOpenId] = useState<string | null>(
     team.find((j) => j.status === 'open')?.id ?? null,
@@ -161,7 +161,7 @@ const MyTeam = ({ team, onChanged }: { team: OnboardingJourney[]; onChanged: () 
   );
 };
 
-/** Onboarding: my own checklist, and — for RMs — a "My team" tab for their joiners. */
+/** Onboarding: my own checklist, and, for RMs, a "My team" tab for their joiners. */
 const MyOnboardingPage = () => {
   const queryClient = useQueryClient();
   const mine = useQuery({ queryKey: ['my-onboarding'], queryFn: onboardingApi.mine });

@@ -33,14 +33,14 @@ const total = (m: Omit<MonthTotals, 'run' | 'people'>) =>
   pfTotal(m) + m.esicEmployee + m.esicEmployer + m.pt + m.tds;
 
 const STATUS: Record<PayrollRun['status'], string> = {
-  draft: 'Draft — may change',
+  draft: 'Draft, may change',
   finalized: 'Finalised',
   paid: 'Paid',
 };
 
 /**
  * Payroll → Statutory (learner, 2026-11-16): what each month's payslips hold
- * back for PF and ESIC (both sides), professional tax and TDS — the numbers the
+ * back for PF and ESIC (both sides), professional tax and TDS, the numbers the
  * challans are filed for. Sums of the payslips themselves; a draft month is
  * shown but kept out of the totals. Filing status is not tracked here.
  */
@@ -127,7 +127,7 @@ const StatutoryPanel = () => {
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <p className='text-sm text-slate-500'>
-          What each month&rsquo;s payslips hold back — the amounts the PF, ESIC, PT and TDS challans
+          What each month&rsquo;s payslips hold back, the amounts the PF, ESIC, PT and TDS challans
           are filed for. Draft months are shown but left out of the totals.
         </p>
         <button

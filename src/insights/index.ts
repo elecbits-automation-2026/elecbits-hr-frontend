@@ -6,7 +6,7 @@ import { SEVERITY_ORDER, type Insight, type InsightSource, type TeamInputs } fro
 
 /**
  * The registry. Adding a future domain is ONE new file in sources/ exporting
- * `(inputs) => Insight[]` plus a line here — the Home panel and the Insight
+ * `(inputs) => Insight[]` plus a line here, the Home panel and the Insight
  * contract never change. (Batch 3 did exactly that: performanceSource.)
  */
 const SOURCES: InsightSource[] = [

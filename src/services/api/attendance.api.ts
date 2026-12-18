@@ -43,11 +43,11 @@ export const attendanceApi = {
     date: string;
     checkInAt: string;
     checkOutAt: string;
-    /** Required — shown to the employee and their manager on the day. */
+    /** Required, shown to the employee and their manager on the day. */
     reason: string;
   }) => (await api.post('/attendance/hr-mark', input)).data,
 
-  // CSV export (HRBP or PR) — returns the raw CSV text.
+  // CSV export (HRBP or PR), returns the raw CSV text.
   exportCsv: async (month: string, departmentId?: string, locationId?: string): Promise<string> =>
     (
       await api.get<string>('/attendance/export', {

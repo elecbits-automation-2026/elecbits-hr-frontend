@@ -104,7 +104,7 @@ const AssetsPage = () => {
         <div>
           <h1 className='text-2xl font-semibold text-slate-800'>Assets</h1>
           <p className='text-sm text-slate-500'>
-            Every asset sits in a zone; a person may also hold it. Nothing is deleted — scrapped,
+            Every asset sits in a zone; a person may also hold it. Nothing is deleted, scrapped,
             gifted and lost items keep their history.
           </p>
         </div>
@@ -215,7 +215,7 @@ const AssetsPage = () => {
           {assets.data && rows.length === 0 && (
             <p className='text-sm text-slate-500'>
               {assets.data.length === 0
-                ? 'No assets yet — add one or import your list.'
+                ? 'No assets yet, add one or import your list.'
                 : 'Nothing matches these filters.'}
             </p>
           )}
@@ -253,7 +253,7 @@ const AssetsPage = () => {
                           )}
                         </span>
                       </td>
-                      <td className='py-2 pr-3 text-slate-600'>{a.holder?.name ?? '—'}</td>
+                      <td className='py-2 pr-3 text-slate-600'>{a.holder?.name ?? '-'}</td>
                       <td className='py-2 text-slate-600'>{a.zone.name}</td>
                     </tr>
                   ))}
@@ -279,7 +279,7 @@ const AssetsPage = () => {
                   >
                     <span className='font-mono text-xs text-slate-500'>{a.assetCode}</span>
                     <span className='flex-1 text-sm text-slate-800'>
-                      {a.name} — {a.holder?.name}
+                      {a.name}, {a.holder?.name}
                     </span>
                     <span
                       className={`${chipClass} ${a.loanOverdue ? 'bg-red-50 text-red-700' : 'bg-slate-100 text-slate-600'}`}

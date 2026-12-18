@@ -1,5 +1,5 @@
 /*
- * Global slim scrollbars — kept out of index.css so Tailwind v4 does not
+ * Global slim scrollbars, kept out of index.css so Tailwind v4 does not
  * rewrite `*::-webkit-scrollbar` to bare `::-webkit-scrollbar` (viewport only).
  *
  * Don't set scrollbar-width / scrollbar-color in WebKit browsers: Chrome 121+

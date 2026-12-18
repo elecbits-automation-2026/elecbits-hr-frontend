@@ -201,7 +201,7 @@ const Positions = ({
                         className={input}
                       >
                         <option value=''>Recruiter (your TA team)…</option>
-                        {meId && <option value={meId}>Me — I&apos;ll recruit it myself</option>}
+                        {meId && <option value={meId}>Me, I&apos;ll recruit it myself</option>}
                         {reports.map((m) => (
                           <option key={m.id} value={m.id}>
                             {m.name}
@@ -230,7 +230,7 @@ const Positions = ({
                     </label>
                     {team.isSuccess && reports.length === 0 && recruiterId !== meId && (
                       <p className='text-xs text-amber-700'>
-                        None of your reports has the Hiring team role — keep it yourself, or Admin
+                        None of your reports has the Hiring team role, keep it yourself, or Admin
                         gives them the role in Roles &amp; access.
                       </p>
                     )}
@@ -373,7 +373,7 @@ const JdEditor = ({ req, position, onDone }: EditorProps) => {
   const label = (text: string, hint?: string) => (
     <span className='text-xs text-slate-500'>
       {text}
-      {hint && <span className='text-slate-500'> — {hint}</span>}
+      {hint && <span className='text-slate-500'>, {hint}</span>}
     </span>
   );
 
@@ -631,11 +631,11 @@ const ScorecardEditor = ({ req, position, onDone }: EditorProps) => {
                 className={input}
               />
               <textarea
-                aria-label='Questions to ask — one per line'
+                aria-label='Questions to ask, one per line'
                 rows={2}
                 value={a.questions}
                 onChange={(e) => setAttr(i, k, { questions: e.target.value })}
-                placeholder='Questions to ask — one per line'
+                placeholder='Questions to ask, one per line'
                 className={input}
               />
               <button
@@ -715,7 +715,7 @@ export const PositionDocuments = ({
         ) : (
           <p className='rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-500'>
             No {label} yet
-            {isRecruiter ? '' : ` — ${position.recruiterName ?? 'the recruiter'} writes it`}.
+            {isRecruiter ? '' : `, ${position.recruiterName ?? 'the recruiter'} writes it`}.
           </p>
         )}
         {isRecruiter && editable(doc) && (
@@ -773,7 +773,7 @@ const LineWorkspace = ({ req }: { req: Requisition }) => {
           <>
             TA RM: <span className='font-medium text-slate-800'>{req.taRm.name}</span>
             {isTaRm &&
-              ' (you) — give each position to someone in your TA team, or keep it yourself.'}
+              ' (you), give each position to someone in your TA team, or keep it yourself.'}
           </>
         ) : (
           'Waiting for Admin to give this line to a TA RM.'

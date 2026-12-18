@@ -203,7 +203,7 @@ const RoundSchedule = ({ app, canSchedule }: { app: Application; canSchedule: bo
                     onClick={() => save.mutate(r.round)}
                     className={primary}
                   >
-                    {live ? 'Move it' : 'Schedule'} — {r.interviewerName} is told
+                    {live ? 'Move it' : 'Schedule'}, {r.interviewerName} is told
                   </button>
                 </div>
               </div>

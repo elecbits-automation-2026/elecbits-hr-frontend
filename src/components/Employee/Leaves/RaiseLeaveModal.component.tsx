@@ -17,7 +17,7 @@ const CERT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 const CERT_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
- * Mon–Fri days in the range — only a floor while the server's count loads
+ * Mon–Fri days in the range, only a floor while the server's count loads
  * (it never counts a working Saturday or a holiday, so it can't wrongly say
  * "required"). The server's /leaves/day-count is the real number.
  */
@@ -33,7 +33,7 @@ const weekdaysBetween = (from: string, to: string): number => {
 
 /**
  * Raise a leave: full days are a range; a half day collapses to one date plus
- * which half. The backend recomputes days and enforces overlap/balance rules —
+ * which half. The backend recomputes days and enforces overlap/balance rules,
  * this form only collects the request. `types` comes from the balances
  * response, so a type the caller isn't entitled to (menstrual) never shows.
  * `initialStart` / `initialEnd` prefill the dates (e.g. "Apply leave for this
@@ -60,7 +60,7 @@ const RaiseLeaveModal = ({
   const [reason, setReason] = useState('');
   const [certificate, setCertificate] = useState<File | null>(null);
   const { leaveWindowDays } = usePublicSettings();
-  // Who this type of request will go to — the backend's own routing rule.
+  // Who this type of request will go to, the backend's own routing rule.
   const route = useQuery({
     queryKey: ['leave-approval-route', type],
     queryFn: () => leavesApi.approvalRoute(type),
@@ -70,13 +70,13 @@ const RaiseLeaveModal = ({
   const goesTo = !r
     ? null
     : r.selfApproved
-      ? 'Approved automatically — you are at the top of the org chart.'
+      ? 'Approved automatically, you are at the top of the org chart.'
       : r.rm && r.hr
         ? `Goes to ${r.rm.name} (your manager), then HR.`
         : r.rm
           ? `Goes to ${r.rm.name} (your manager).`
           : 'Goes to HR.';
-  // The server's working-day count for the range — the same rule raising
+  // The server's working-day count for the range, the same rule raising
   // uses, so a working Saturday counts here too (it used to be skipped).
   const rangeOk =
     !half &&
@@ -119,12 +119,12 @@ const RaiseLeaveModal = ({
           await leavesApi.uploadCertificate(leave.id, certificate);
         } catch (err) {
           throw new Error(
-            `The leave was sent but the certificate didn't upload (${apiErrorMessage(err)}). Attach it from Leave — it can't be approved without one.`,
+            `The leave was sent but the certificate didn't upload (${apiErrorMessage(err)}). Attach it from Leave, it can't be approved without one.`,
           );
         }
       } else if (leave.certificateNeeded) {
         throw new Error(
-          'The leave was sent, but it needs a medical certificate before it can be approved — attach it from Leave.',
+          'The leave was sent, but it needs a medical certificate before it can be approved, attach it from Leave.',
         );
       }
       return leave;
@@ -261,7 +261,7 @@ const RaiseLeaveModal = ({
             <label className={labelClass}>
               Medical certificate{' '}
               {sickLong
-                ? `(required — sick leave of more than ${certAfter} working days)`
+                ? `(required, sick leave of more than ${certAfter} working days)`
                 : '(optional)'}
             </label>
             <input

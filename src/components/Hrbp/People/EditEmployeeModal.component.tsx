@@ -181,7 +181,7 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
               {!form.reportsTo && <option value=''>Not set</option>}
               {managers.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} — {m.employeeCode}
+                  {m.name}, {m.employeeCode}
                 </option>
               ))}
             </select>
@@ -245,7 +245,7 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
 
         <div className='space-y-1'>
           <span className={labelClass}>
-            Personal work hours (optional — overrides their location&rsquo;s hours)
+            Personal work hours (optional, overrides their location&rsquo;s hours)
           </span>
           <div className='grid grid-cols-2 gap-3'>
             <input

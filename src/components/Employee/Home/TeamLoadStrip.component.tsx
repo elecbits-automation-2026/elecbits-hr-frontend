@@ -7,10 +7,10 @@ const DOT: Record<Insight['severity'], string> = {
   info: 'bg-slate-300',
 };
 
-// Registry order is by SOURCE, not severity — rank explicitly for "worst".
+// Registry order is by SOURCE, not severity, rank explicitly for "worst".
 const SEVERITY_RANK: Record<Insight['severity'], number> = { alert: 0, warn: 1, info: 2 };
 
-// Half-day is ORANGE and late is YELLOW across the whole panel — each state
+// Half-day is ORANGE and late is YELLOW across the whole panel, each state
 // owns one hue so nothing reads ambiguously (user decision).
 const SEG = {
   present: 'bg-green-500',
@@ -84,7 +84,7 @@ const TeamLoadStrip = ({
           <button
             type='button'
             onClick={() => onAppreciate({ id: m.employee.id, name: m.employee.name }, present)}
-            title='Draft an appreciation note — you review and send'
+            title='Draft an appreciation note, you review and send'
             className='shrink-0 text-xs text-green-700 hover:underline'
           >
             + appreciate

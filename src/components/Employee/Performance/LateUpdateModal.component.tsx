@@ -8,7 +8,7 @@ import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
 /**
  * Fill in a MISSED day's update after the fact. It goes to your manager for
- * approval — approved, it clears the miss; declined, the miss stands.
+ * approval, approved, it clears the miss; declined, the miss stands.
  */
 const LateUpdateModal = ({
   date,
@@ -44,7 +44,7 @@ const LateUpdateModal = ({
         <h2 className='text-lg font-semibold text-slate-800'>Missed update · {date}</h2>
         <p className='mt-1 text-xs text-slate-500'>
           {selfGoverned
-            ? 'Saved as written — it clears the miss.'
+            ? 'Saved as written, it clears the miss.'
             : 'Goes to your manager. Approved, it clears the miss; declined, the day stays missed.'}
         </p>
         <textarea

@@ -106,7 +106,7 @@ const YesNo = ({ value, onChange }: { value: boolean | null; onChange: (v: boole
   </div>
 );
 
-/** The exit interview — only on the last working day. HR sees it, your manager doesn't. */
+/** The exit interview, only on the last working day. HR sees it, your manager doesn't. */
 const InterviewForm = ({
   exitId,
   reasons,
@@ -171,7 +171,7 @@ const InterviewForm = ({
       <div>
         <h2 className='text-sm font-semibold text-slate-700'>Exit interview</h2>
         <p className='text-xs text-slate-500'>
-          Today is your last working day. Your answers go to HR only — not to your manager.
+          Today is your last working day. Your answers go to HR only, not to your manager.
         </p>
       </div>
       {q(
@@ -259,7 +259,7 @@ const InterviewForm = ({
 
 /**
  * Resignation: resign (with a reason and a proposed last day), follow the
- * exit — HR's acceptance, the four clearances — fill the exit interview on
+ * exit, HR's acceptance, the four clearances, fill the exit interview on
  * the last day, and get the letters once the full & final is settled.
  */
 const ResignationPage = () => {

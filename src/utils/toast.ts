@@ -1,6 +1,6 @@
 /**
- * The app's toasts: a tiny module-level store, so anything can raise one —
- * a component, a hook, or the React Query MutationCache — without a context.
+ * The app's toasts: a tiny module-level store, so anything can raise one,
+ * a component, a hook, or the React Query MutationCache, without a context.
  * <Toaster /> (mounted once in AppProviders) renders the stack.
  *
  *   toast.success('Saved');  toast.error(apiErrorMessage(err));  toast.info('…');

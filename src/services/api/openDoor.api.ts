@@ -11,7 +11,7 @@ import { api } from '@utils/axiosInstance';
 /**
  * Open door: HR and department heads publish times they are free to talk;
  * anyone books a seat. The topic is seen by the slot's owner only. When no
- * slot suits, a session can be REQUESTED — of a host, or of whoever handles
+ * slot suits, a session can be REQUESTED, of a host, or of whoever handles
  * your named concern; they offer a time or decline.
  */
 export const openDoorApi = {

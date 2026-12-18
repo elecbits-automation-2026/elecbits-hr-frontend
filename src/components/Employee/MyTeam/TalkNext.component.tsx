@@ -10,21 +10,21 @@ import type { Ranked } from './talkNext';
 const KpiCaveat = () => (
   <p className='mt-2 text-xs text-slate-500'>
     The flags here come from the Daily KPI page. It is worked out from attendance, work updates and
-    goals, so an empty list means nothing was flagged — not that nobody was checked.{' '}
+    goals, so an empty list means nothing was flagged, not that nobody was checked.{' '}
     <Link to={DAILY_KPI_ROUTE} className='font-medium text-brand-600 hover:underline'>
       Open Daily KPI →
     </Link>
   </p>
 );
 
-/** The ranked card on My team — the top five, with "show all". */
+/** The ranked card on My team, the top five, with "show all". */
 const TalkNext = ({ ranked, onOpen }: { ranked: Ranked[]; onOpen: (m: TeamMember) => void }) => {
   const [all, setAll] = useState(false);
   if (ranked.length === 0) {
     return (
       <div className='rounded-xl border border-emerald-200 bg-emerald-50 p-4'>
         <p className='text-sm text-emerald-800'>
-          ✓ Nobody stands out — no quiet growth, no flags, no overdue trainings.
+          ✓ Nobody stands out, no quiet growth, no flags, no overdue trainings.
         </p>
         <KpiCaveat />
       </div>
@@ -50,7 +50,7 @@ const TalkNext = ({ ranked, onOpen }: { ranked: Ranked[]; onOpen: (m: TeamMember
               <span className='w-5 text-sm font-semibold tabular-nums text-slate-500'>{i + 1}</span>
               <span className='font-medium text-slate-800'>{r.member.name}</span>
               <span className='text-xs text-slate-500'>
-                goals {r.attainment === null ? '—' : `${r.attainment}%`} · {r.recognitions} award
+                goals {r.attainment === null ? '-' : `${r.attainment}%`} · {r.recognitions} award
                 {r.recognitions === 1 ? '' : 's'} · {r.openTrainings} open training
                 {r.openTrainings === 1 ? '' : 's'}
                 {r.hasTrack && ' · roadmap open'}

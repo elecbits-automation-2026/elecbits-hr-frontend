@@ -83,7 +83,7 @@ export const CloseIncident = ({
       {incident.kind !== 'damage' && (
         <label className='flex items-center gap-2 text-sm text-slate-600'>
           <input type='checkbox' checked={lost} onChange={(e) => setLost(e.target.checked)} />
-          The asset is gone — mark it lost (final)
+          The asset is gone, mark it lost (final)
         </label>
       )}
       {close.error && <p className='text-sm text-red-600'>{apiErrorMessage(close.error)}</p>}
@@ -322,14 +322,14 @@ const AssetDrawer = ({
                 value={`${a.category.name}${a.category.kind === 'lab' ? ' (lent)' : ''}`}
               />
               <Row label='Zone' value={a.zone.name} />
-              <Row label='Held by' value={a.holder?.name ?? 'Nobody — belongs to the zone'} />
+              <Row label='Held by' value={a.holder?.name ?? 'Nobody, belongs to the zone'} />
               {a.loanDueOn && <Row label='Due back' value={fmtDay(a.loanDueOn)} />}
               <Row label='Condition' value={CONDITION_LABELS[a.condition]} />
               <Row
                 label='Make / model'
-                value={[a.make, a.model].filter(Boolean).join(' ') || '—'}
+                value={[a.make, a.model].filter(Boolean).join(' ') || '-'}
               />
-              <Row label='Serial' value={a.serialNo ?? '—'} />
+              <Row label='Serial' value={a.serialNo ?? '-'} />
               <Row
                 label='Purchased'
                 value={`${fmtDay(a.purchasedOn)}${a.purchaseCost !== null ? ` · ₹${a.purchaseCost.toLocaleString('en-IN')}` : ''}${a.vendor ? ` · ${a.vendor}` : ''}`}
@@ -339,7 +339,7 @@ const AssetDrawer = ({
               {disposed && (
                 <Row
                   label='Left the register'
-                  value={`${fmtDay(a.disposedOn)}${a.giftedTo ? ` · to ${a.giftedTo.name}` : ''} — ${a.disposeReason ?? ''}`}
+                  value={`${fmtDay(a.disposedOn)}${a.giftedTo ? ` · to ${a.giftedTo.name}` : ''}, ${a.disposeReason ?? ''}`}
                 />
               )}
             </div>
@@ -375,7 +375,7 @@ const AssetDrawer = ({
               </div>
               {onPass && (
                 <p className='text-xs text-slate-500'>
-                  Custody can't change while a gate pass is live — decide or close it on the Gate
+                  Custody can't change while a gate pass is live, decide or close it on the Gate
                   passes page first.
                 </p>
               )}
@@ -461,7 +461,7 @@ const AssetDrawer = ({
                       </select>
                       {a.status === 'assigned' && (
                         <p className='text-xs text-slate-500'>
-                          Held by {a.holder?.name} — take it back first to change anything but a
+                          Held by {a.holder?.name}, take it back first to change anything but a
                           gift (which goes to them).
                         </p>
                       )}
@@ -482,7 +482,7 @@ const AssetDrawer = ({
                       )}
                       {(v.status === 'scrapped' || v.status === 'gifted') && (
                         <p className='text-xs text-amber-700'>
-                          Final — it leaves the register (the record is kept). Say why below.
+                          Final, it leaves the register (the record is kept). Say why below.
                         </p>
                       )}
                     </>
@@ -580,7 +580,7 @@ const AssetDrawer = ({
                   <li key={e.id} className='text-sm'>
                     <p className='text-slate-700'>
                       {EVENT_LABELS[e.kind] ?? e.kind}
-                      {e.employee ? ` — ${e.employee.name}` : ''}
+                      {e.employee ? `, ${e.employee.name}` : ''}
                       {e.status && e.kind === 'status_changed'
                         ? ` → ${ASSET_STATUS_LABELS[e.status]}`
                         : ''}

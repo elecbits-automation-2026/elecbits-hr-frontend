@@ -1,8 +1,8 @@
 const DAY_MS = 86_400_000;
 
-/** "2y 3m" / "5m" / "under a month" from a joining date; "—" when unknown. */
+/** "2y 3m" / "5m" / "under a month" from a joining date; "-" when unknown. */
 export const tenureOf = (doj: string | null): string => {
-  if (!doj) return '—';
+  if (!doj) return '-';
   const months = tenureMonths(doj);
   if (months < 1) return 'under a month';
   const y = Math.floor(months / 12);

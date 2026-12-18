@@ -88,7 +88,7 @@ const PolicyModal = ({ existing, onClose }: { existing: Policy | null; onClose: 
           effectiveFrom: draft.effectiveFrom || null,
         };
         const updated = await policiesApi.update(existing.id, input);
-        // Storing a PDF clears any external link server-side — our DB is
+        // Storing a PDF clears any external link server-side, our DB is
         // where the document lives from then on.
         return file ? policiesApi.uploadDocument(existing.id, file) : updated;
       }
@@ -125,7 +125,7 @@ const PolicyModal = ({ existing, onClose }: { existing: Policy | null; onClose: 
         <div className='mt-4 space-y-3'>
           {!existing && (
             <label className='block text-sm'>
-              <span className='text-slate-600'>Code (short handle, e.g. “coc” — fixed later)</span>
+              <span className='text-slate-600'>Code (short handle, e.g. “coc”, fixed later)</span>
               <input
                 value={draft.code}
                 onChange={(e) => set('code', e.target.value.toLowerCase())}
@@ -200,14 +200,14 @@ const PolicyModal = ({ existing, onClose }: { existing: Policy | null; onClose: 
             />
             {existing?.hasDocument && !file && (
               <span className='text-xs text-green-700'>
-                A PDF is stored — choosing a file replaces it.
+                A PDF is stored, choosing a file replaces it.
               </span>
             )}
             {file && <span className='text-xs text-slate-500'>Will store “{file.name}”.</span>}
           </label>
           <label className='block text-sm'>
             <span className='text-slate-600'>
-              External link (fallback — ignored once a PDF is stored)
+              External link (fallback, ignored once a PDF is stored)
             </span>
             <input
               value={draft.docUrl}
@@ -404,7 +404,7 @@ const HrPoliciesPage = () => {
           )}
           {tracker.data && tracker.data.policies.length === 0 && (
             <p className='text-sm text-slate-500'>
-              No ack-required policies yet — add one under Manage.
+              No ack-required policies yet, add one under Manage.
             </p>
           )}
           {tracker.data && tracker.data.policies.length > 0 && (
@@ -449,7 +449,7 @@ const HrPoliciesPage = () => {
                 </span>
                 {staleCount > 0 && (
                   <span className='text-amber-700'>
-                    {staleCount} signatures on an old version — those people need to sign again
+                    {staleCount} signatures on an old version, those people need to sign again
                   </span>
                 )}
               </div>
@@ -565,7 +565,7 @@ const HrPoliciesPage = () => {
                         <span className='ml-2 text-xs text-slate-500'>{p.code}</span>
                         {p.retiredAt && (
                           <span
-                            title={`Retired ${new Date(p.retiredAt).toLocaleDateString()} — hidden from employees and the tracker; signatures kept`}
+                            title={`Retired ${new Date(p.retiredAt).toLocaleDateString()}, hidden from employees and the tracker; signatures kept`}
                             className='ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500'
                           >
                             retired
@@ -578,7 +578,7 @@ const HrPoliciesPage = () => {
                         {p.effectiveFrom ? (
                           fmtDay(p.effectiveFrom)
                         ) : (
-                          <span className='text-slate-500'>—</span>
+                          <span className='text-slate-500'>-</span>
                         )}
                       </td>
                       <td className='py-2 pr-4 text-slate-600'>

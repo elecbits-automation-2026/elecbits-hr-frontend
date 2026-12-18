@@ -13,7 +13,7 @@ const btn =
 /**
  * An offer waiting for the HR Head (workflow deck step 15): the terms, the
  * draft letter and the candidate's scorecard summary. The HR Head uploads the
- * signed letter and approves — or returns it with what to change.
+ * signed letter and approves, or returns it with what to change.
  */
 const OfferApprovalCard = ({ app }: { app: Application }) => {
   const queryClient = useQueryClient();

@@ -18,7 +18,7 @@ const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
 
 /**
  * Own reimbursement claims: raise one and follow it through PR and Admin to
- * paid (by bank transfer, not on the payslip). No bells — the status is here.
+ * paid (by bank transfer, not on the payslip). No bells, the status is here.
  */
 const ReimbursementsPage = () => {
   const queryClient = useQueryClient();
@@ -47,7 +47,7 @@ const ReimbursementsPage = () => {
         await reimbursementsApi.uploadReceipt(claim.id, receipt!);
       } catch (err) {
         throw new Error(
-          `The claim was saved but the receipt didn't upload (${apiErrorMessage(err)}). Attach it from the claim below — it can't be approved without one.`,
+          `The claim was saved but the receipt didn't upload (${apiErrorMessage(err)}). Attach it from the claim below, it can't be approved without one.`,
         );
       }
       return claim;
@@ -136,7 +136,7 @@ const ReimbursementsPage = () => {
           />
         </label>
         <label className='block text-xs text-slate-500'>
-          Receipt file (required — PDF, JPG or PNG, up to 10 MB)
+          Receipt file (required, PDF, JPG or PNG, up to 10 MB)
           <input
             key={fileKey}
             type='file'
@@ -159,7 +159,7 @@ const ReimbursementsPage = () => {
         {create.error && <p className='text-sm text-red-600'>{apiErrorMessage(create.error)}</p>}
         <div className='flex items-center justify-between gap-3'>
           <p className='text-xs text-slate-500'>
-            PR approves first, then Admin — usually once a month. Approved claims are paid to your
+            PR approves first, then Admin, usually once a month. Approved claims are paid to your
             bank account separately, not with your payslip.
           </p>
           <button

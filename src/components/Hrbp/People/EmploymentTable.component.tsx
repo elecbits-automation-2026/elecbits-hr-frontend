@@ -14,7 +14,7 @@ const STATUS: Record<Employee['status'], [string, string]> = {
 };
 
 const tenure = (doj: string | null): string => {
-  if (!doj) return '—';
+  if (!doj) return '-';
   const [y1, m1, d1] = doj.split('-').map(Number) as [number, number, number];
   const now = new Date();
   let months = (now.getFullYear() - y1) * 12 + (now.getMonth() + 1 - m1);
@@ -31,10 +31,10 @@ const fmt = (iso: string | null) =>
         month: 'short',
         year: 'numeric',
       })
-    : '—';
+    : '-';
 
 /**
- * People → Employment: the terms of each record — employment type, status,
+ * People → Employment: the terms of each record, employment type, status,
  * base location, joining date, tenure and manager. Never pay.
  */
 const EmploymentTable = ({
@@ -50,7 +50,7 @@ const EmploymentTable = ({
   onEdit: (e: Employee) => void;
 }) => {
   const nameOf = (id: string | null) =>
-    id ? (everyone.find((e) => e.id === id)?.name ?? '—') : '—';
+    id ? (everyone.find((e) => e.id === id)?.name ?? '-') : '-';
 
   return (
     <div className='overflow-x-auto rounded-xl border border-slate-200 bg-white'>
@@ -82,18 +82,18 @@ const EmploymentTable = ({
                 <td className='px-4 py-3'>
                   <p className='font-medium text-slate-800'>{e.name}</p>
                   <p className='text-xs text-slate-500'>
-                    {[e.designationName, e.departmentName].filter(Boolean).join(' · ') || '—'}
+                    {[e.designationName, e.departmentName].filter(Boolean).join(' · ') || '-'}
                   </p>
                 </td>
                 <td className='px-4 py-3 text-slate-600'>
-                  {e.employmentType ? (TYPE_LABEL[e.employmentType] ?? e.employmentType) : '—'}
+                  {e.employmentType ? (TYPE_LABEL[e.employmentType] ?? e.employmentType) : '-'}
                 </td>
                 <td className='px-4 py-3'>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${statusClass}`}>
                     {statusText}
                   </span>
                 </td>
-                <td className='px-4 py-3 text-slate-600'>{e.locationName ?? '—'}</td>
+                <td className='px-4 py-3 text-slate-600'>{e.locationName ?? '-'}</td>
                 <td className='px-4 py-3 text-slate-600'>{fmt(e.dateOfJoining)}</td>
                 <td className='px-4 py-3 text-slate-600'>{tenure(e.dateOfJoining)}</td>
                 <td className='px-4 py-3 text-slate-600'>

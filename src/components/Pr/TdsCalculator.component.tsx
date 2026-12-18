@@ -10,7 +10,7 @@ const money = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 
 /**
  * The ERP sheet's TDS tab from live data: FY-prorated new-regime tax per
  * employee, what's already been deducted in published slips, and the revised
- * monthly TDS to apply forward. "Apply" writes employee_salary.tds_amount —
+ * monthly TDS to apply forward. "Apply" writes employee_salary.tds_amount,
  * the number every new draft run picks up.
  */
 const TdsCalculator = () => {
@@ -49,8 +49,8 @@ const TdsCalculator = () => {
       <p className='mb-3 text-xs text-slate-500'>
         New-regime slabs with 4% cess on FY-prorated CTC, less the ₹75,000 standard deduction,
         employer PF (₹1,800/month) and CNPS (CNPS% of the 50% basic share). Marginal relief applies
-        just above the ₹12L rebate line — tax never exceeds the income above it. “Apply” writes the
-        revised monthly TDS onto the salary record — every new draft run picks it up.
+        just above the ₹12L rebate line, tax never exceeds the income above it. “Apply” writes the
+        revised monthly TDS onto the salary record, every new draft run picks it up.
       </p>
       {isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
       {error && <p className='text-sm text-red-600'>{apiErrorMessage(error)}</p>}
@@ -71,7 +71,7 @@ const TdsCalculator = () => {
                 <th className='py-2 pr-3 text-right font-medium'>CNPS %</th>
                 <th
                   className='py-2 pr-3 text-right font-medium'
-                  title='FY share of the annual variable-pay target — taxable'
+                  title='FY share of the annual variable-pay target, taxable'
                 >
                   Variable
                 </th>
@@ -128,7 +128,7 @@ const TdsCalculator = () => {
                       />
                     </td>
                     <td className='py-2 pr-3 text-right text-slate-500'>
-                      {r.fyVariablePay > 0 ? money(r.fyVariablePay) : '—'}
+                      {r.fyVariablePay > 0 ? money(r.fyVariablePay) : '-'}
                     </td>
                     <td className='py-2 pr-3 text-right'>{money(r.taxableIncome)}</td>
                     <td className='py-2 pr-3 text-right'>

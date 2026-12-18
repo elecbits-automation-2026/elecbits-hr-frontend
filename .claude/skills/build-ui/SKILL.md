@@ -48,14 +48,14 @@ state, and write copy that reads like a person.
 9. **Accessibility.** Real `<button>`s and `<label>`s, `aria-label` on icon-only buttons,
    `role='dialog'` with focus handling via `ModalShell`.
 10. **Copy.** Labels, hints, toasts, errors, dialogs and empty states are short, plain and
-    friendly, for HR and employees, not engineers. No em dash (`—`) in anything a user can read;
+    friendly, for HR and employees, not engineers. No em dash (`-`) in anything a user can read;
     use a comma, a period or `-`. No "delve", "leverage", "robust", "seamless", "please note
     that". Never show permission keys or error codes to users.
 
 ## Check before done
 
 - `yarn verify` and `yarn build` pass.
-- `grep -n "—"` the files you touched: every hit is inside a comment.
+- `grep -n "-"` the files you touched: every hit is inside a comment.
 - In `yarn dev`: the screen loading, empty, with data, with a failed request, and in dark mode.
 
 ## Don't

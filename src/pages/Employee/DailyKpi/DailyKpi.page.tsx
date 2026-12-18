@@ -24,9 +24,9 @@ const longDate = (iso: string) =>
     month: 'long',
   });
 const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '-';
 
-/** Each strip day: a word and a style — never colour alone. */
+/** Each strip day: a word and a style, never colour alone. */
 const STRIP: Record<StripStatus, { label: string; mark: string; className: string }> = {
   done: {
     label: 'Written',
@@ -81,7 +81,7 @@ const ATTENDANCE_LABEL: Record<string, string> = {
 
 const attendanceText = (r: DailyKpiRow) =>
   r.attendance.status === 'holiday' && r.attendance.holidayName
-    ? `Holiday — ${r.attendance.holidayName}`
+    ? `Holiday, ${r.attendance.holidayName}`
     : (ATTENDANCE_LABEL[r.attendance.status] ?? r.attendance.status);
 
 const updateText = (r: DailyKpiRow) =>
@@ -161,7 +161,7 @@ const MyDay = ({
         <span>
           Last 7 days:{' '}
           <span className='font-semibold text-slate-800'>
-            {r.recentHours.avg === null ? '—' : `${r.recentHours.avg}h a day`}
+            {r.recentHours.avg === null ? '-' : `${r.recentHours.avg}h a day`}
           </span>
           {r.recentHours.days > 0 && (
             <span className='text-xs text-slate-500'> (over {r.recentHours.days} days)</span>
@@ -170,7 +170,7 @@ const MyDay = ({
       </p>
       {!r.employed ? (
         <p className='rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-500'>
-          This day is before your joining date — nothing to judge.
+          This day is before your joining date, nothing to judge.
         </p>
       ) : r.alerts.length > 0 ? (
         <div className='rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800'>
@@ -185,7 +185,7 @@ const MyDay = ({
         </div>
       ) : (
         <p className='rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800'>
-          ✓ Nothing flagged — the record is clean
+          ✓ Nothing flagged, the record is clean
           {isToday ? ' so far (the day isn’t over yet).' : '.'}
         </p>
       )}
@@ -227,7 +227,7 @@ const MyDay = ({
         />
         <Tile
           label='Hours'
-          value={r.attendance.workedHours !== null ? `${r.attendance.workedHours}h` : '—'}
+          value={r.attendance.workedHours !== null ? `${r.attendance.workedHours}h` : '-'}
           note={`Short day under ${data.shortDayBelowHours}h`}
           bad={has(r, 'short_day')}
         />
@@ -239,7 +239,7 @@ const MyDay = ({
         />
         <Tile
           label='Goal attainment'
-          value={r.goals.attainment === null ? '—' : `${r.goals.attainment}%`}
+          value={r.goals.attainment === null ? '-' : `${r.goals.attainment}%`}
           note={`Target ${r.targets.attainmentPct}% from mid-quarter · ${data.cycle.name}`}
           bad={has(r, 'attainment_below_target')}
         />
@@ -318,7 +318,7 @@ const PeopleTable = ({ data }: { data: DailyKpi }) => {
           {yesterday.length > 0 && <> of {yesterday.length}</>} wrote one the day before
         </span>
         <span title='Average of each person’s average hours over the last 7 days'>
-          avg <span className='font-semibold text-slate-800'>{teamAvg ?? '—'}</span>
+          avg <span className='font-semibold text-slate-800'>{teamAvg ?? '-'}</span>
           {teamAvg !== null && 'h'} over 7 days
         </span>
         <span title='People who moved the progress of at least one goal on this day'>
@@ -388,10 +388,10 @@ const PeopleTable = ({ data }: { data: DailyKpi }) => {
                 <td
                   className={`px-4 py-3 tabular-nums ${has(r, 'short_day') ? 'text-red-700' : 'text-slate-600'}`}
                 >
-                  {r.attendance.workedHours !== null ? `${r.attendance.workedHours}h` : '—'}
+                  {r.attendance.workedHours !== null ? `${r.attendance.workedHours}h` : '-'}
                 </td>
                 <td className='px-4 py-3 tabular-nums text-slate-600'>
-                  {r.recentHours.avg !== null ? `${r.recentHours.avg}h` : '—'}
+                  {r.recentHours.avg !== null ? `${r.recentHours.avg}h` : '-'}
                 </td>
                 <td
                   className={`px-4 py-3 tabular-nums ${has(r, 'updates_below_target') ? 'text-red-700' : 'text-slate-600'}`}
@@ -404,7 +404,7 @@ const PeopleTable = ({ data }: { data: DailyKpi }) => {
                 </td>
                 <td className='px-4 py-3'>
                   {r.goals.attainment === null ? (
-                    <span className='text-slate-500'>{r.goals.count === 0 ? 'No goals' : '—'}</span>
+                    <span className='text-slate-500'>{r.goals.count === 0 ? 'No goals' : '-'}</span>
                   ) : (
                     <div className='w-28'>
                       <div className='flex justify-between text-xs tabular-nums'>
@@ -460,7 +460,7 @@ const PeopleTable = ({ data }: { data: DailyKpi }) => {
 
 /**
  * Daily KPI (learner, 2026-11-16): a day against the record. Nothing here is
- * typed in — attendance, work updates and goals are held against the
+ * typed in, attendance, work updates and goals are held against the
  * department's targets (Settings → People → Department KPI targets).
  * Everyone sees their own day; managers their team; HR everyone.
  */
@@ -490,7 +490,7 @@ const DailyKpiPage = () => {
       <div>
         <h1 className='text-2xl font-semibold text-slate-800'>Daily KPI</h1>
         <p className='text-sm text-slate-500'>
-          A day against the record — read from attendance, work updates and goals. Nothing here is
+          A day against the record, read from attendance, work updates and goals. Nothing here is
           typed in.
         </p>
       </div>

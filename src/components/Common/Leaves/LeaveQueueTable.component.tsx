@@ -10,7 +10,7 @@ const dateRange = (l: LeaveRequest) =>
     ? `${l.startDate}${l.dayPart !== 'full' ? ` (${l.dayPart === 'first_half' ? '1st half' : '2nd half'})` : ''}`
     : `${l.startDate} → ${l.endDate}`;
 
-/** When the request was raised — approvers weigh how long it has waited. */
+/** When the request was raised, approvers weigh how long it has waited. */
 const appliedOn = (iso: string) =>
   new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -22,22 +22,22 @@ const LIVE = ['pending', 'partially_approved'];
  * What the viewer's own approval slot allows on a live request: 'act' shows
  * the buttons; a string explains why there is nothing left to do here. A
  * partially-approved request must not offer Approve/Decline to the approver
- * whose slot is already filled — the backend would reject it anyway.
+ * whose slot is already filled, the backend would reject it anyway.
  */
 const slotState = (l: LeaveRequest, slot: 'rm' | 'hr'): 'act' | string | null => {
   if (!LIVE.includes(l.status)) return null;
   if (slot === 'rm') {
     if (!l.rmRequired) return 'HR slot only';
-    return l.rmApprovedBy ? 'you approved — awaiting HR' : 'act';
+    return l.rmApprovedBy ? 'you approved, awaiting HR' : 'act';
   }
-  if (!l.hrRequired) return 'RM only — HR slot waived';
-  return l.hrApprovedBy ? 'HR approved — awaiting RM' : 'act';
+  if (!l.hrRequired) return 'RM only, HR slot waived';
+  return l.hrApprovedBy ? 'HR approved, awaiting RM' : 'act';
 };
 
 /**
  * One queue table for both approver surfaces (RM "Team leaves" and HR
  * "Leaves"); `slot` says which approval slot the viewer fills. Declining asks
- * for an optional reason inline — never through a browser prompt.
+ * for an optional reason inline, never through a browser prompt.
  */
 const LeaveQueueTable = ({
   leaves,
@@ -104,7 +104,7 @@ const LeaveQueueTable = ({
                 </span>
               </td>
               <td className='py-2 pr-3'>{l.days}</td>
-              <td className='max-w-48 py-2 pr-3 text-slate-500'>{l.reason ?? '—'}</td>
+              <td className='max-w-48 py-2 pr-3 text-slate-500'>{l.reason ?? '-'}</td>
               <td className='py-2 pr-3 whitespace-nowrap text-xs text-slate-500'>
                 {leaveSlots(l)}
               </td>

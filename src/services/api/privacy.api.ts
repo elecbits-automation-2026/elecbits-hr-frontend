@@ -1,6 +1,6 @@
 import { api } from '@utils/axiosInstance';
 
-/** GET /me/privacy — the current notice and whether the caller still has to accept it. */
+/** GET /me/privacy, the current notice and whether the caller still has to accept it. */
 export interface PrivacyStatus {
   version: string;
   text: string;
@@ -9,7 +9,7 @@ export interface PrivacyStatus {
   required: boolean;
 }
 
-/** GET /admin/privacy/retention — what the purge job would remove today. */
+/** GET /admin/privacy/retention, what the purge job would remove today. */
 export interface RetentionPreview {
   purgeEnabled: boolean;
   periods: { gpsMonths: number; medicalCertificateMonths: number; exEmployeeYears: number };

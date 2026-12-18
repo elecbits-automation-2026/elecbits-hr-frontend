@@ -63,10 +63,10 @@ const QuarterReportCard = ({
               {band.label}
             </span>
           ) : (
-            <span className='text-xs text-slate-500'>no goals — unscored</span>
+            <span className='text-xs text-slate-500'>no goals, unscored</span>
           )}
           <span className='text-lg font-semibold tabular-nums text-slate-800'>
-            {report.finalScore ?? '—'}
+            {report.finalScore ?? '-'}
           </span>
           <span className='text-xs text-slate-500'>{open ? '▴' : '▾'}</span>
         </span>
@@ -77,19 +77,19 @@ const QuarterReportCard = ({
             {(Object.keys(GOAL_CATEGORY_LABELS) as GoalCategory[]).map((c) => (
               <Stat
                 key={c}
-                n={report.byCategory[c] === null ? '—' : `${report.byCategory[c]}%`}
+                n={report.byCategory[c] === null ? '-' : `${report.byCategory[c]}%`}
                 label={`${GOAL_CATEGORY_LABELS[c].label} (${GOAL_CATEGORY_LABELS[c].share}%)`}
               />
             ))}
             <Stat
-              n={report.computedScore === null ? '—' : String(report.computedScore)}
+              n={report.computedScore === null ? '-' : String(report.computedScore)}
               label='computed score'
             />
           </div>
           {adjusted && (
             <p className='rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600'>
               Final score set to <b>{report.finalScore}</b> by {report.adjustedByName} on{' '}
-              {report.adjustedAt!.slice(0, 10)} (computed {report.computedScore ?? '—'}):{' '}
+              {report.adjustedAt!.slice(0, 10)} (computed {report.computedScore ?? '-'}):{' '}
               {report.adjustReason}
             </p>
           )}
@@ -136,7 +136,7 @@ const QuarterReportCard = ({
             <Stat
               n={
                 report.attendance.attendancePct === null
-                  ? '—'
+                  ? '-'
                   : `${report.attendance.attendancePct}%`
               }
               label={`attendance (${report.attendance.absent} absent, ${report.attendance.leave} leave)`}
@@ -157,7 +157,7 @@ const QuarterReportCard = ({
             {report.rm ? `Manager at close: ${report.rm.name}. ` : ''}
             {report.appraisalEligible
               ? 'Eligible for appraisal consideration (six months of service).'
-              : 'Not yet eligible for appraisal — under six months of service by the quarter end.'}
+              : 'Not yet eligible for appraisal, under six months of service by the quarter end.'}
           </p>
 
           {canAdjust && !adjusting && (

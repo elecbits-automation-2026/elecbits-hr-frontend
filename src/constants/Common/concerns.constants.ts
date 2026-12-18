@@ -1,6 +1,6 @@
 import type { Concern, ConcernOutcome, ConcernStatus, ConcernTrack } from '@app-types/api.types';
 
-/** The ways in — plain words first, the policy behind them second. */
+/** The ways in, plain words first, the policy behind them second. */
 export const TRACK_CHOICES: {
   key: ConcernTrack;
   title: string;
@@ -16,7 +16,7 @@ export const TRACK_CHOICES: {
     key: 'complaint',
     title: "Report someone's conduct",
     blurb:
-      'Discrimination, harassment (not sexual), bullying, retaliation, or a refused accommodation — about you or something you witnessed. Handled by HR.',
+      'Discrimination, harassment (not sexual), bullying, retaliation, or a refused accommodation, about you or something you witnessed. Handled by HR.',
   },
 ];
 

@@ -67,7 +67,7 @@ const RequestCard = ({
           {REQUEST_STATUS_LABELS[r.status]}
         </span>
         <span className='font-medium text-slate-800'>{REQUEST_TYPE_LABELS[r.type]}</span>
-        <span className='text-sm text-slate-600'>— {r.requestedBy.name}</span>
+        <span className='text-sm text-slate-600'>, {r.requestedBy.name}</span>
         <span className='ml-auto text-xs text-slate-500'>{fmtWhen(r.createdAt)}</span>
       </div>
       <p className='text-sm text-slate-600'>
@@ -104,7 +104,7 @@ const RequestCard = ({
             </button>
           )}
           <button type='button' onClick={() => setMode('fulfil')} className={primaryBtn}>
-            {needsIssue ? 'Fulfil — hand over' : r.type === 'return' ? 'Take it back' : 'Mark done'}
+            {needsIssue ? 'Fulfil, hand over' : r.type === 'return' ? 'Take it back' : 'Mark done'}
           </button>
           <button type='button' onClick={() => setMode('decline')} className={secondaryBtn}>
             Decline

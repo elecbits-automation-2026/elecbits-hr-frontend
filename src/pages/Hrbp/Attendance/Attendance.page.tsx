@@ -35,7 +35,7 @@ const AttendancePage = () => {
   const [markOut, setMarkOut] = useState('18:30');
   const [markReason, setMarkReason] = useState('');
 
-  // HR marks a missed day directly — recorded as `regularized`; a single-day
+  // HR marks a missed day directly, recorded as `regularized`; a single-day
   // approved leave on that date is revoked and refunded by the backend.
   const hrMark = useMutation({
     mutationFn: () =>
@@ -186,7 +186,7 @@ const AttendancePage = () => {
                     </td>
                     <td
                       className='py-2 pr-3'
-                      title='Days HR marked by hand — hover the day in the calendar for the reason'
+                      title='Days HR marked by hand, hover the day in the calendar for the reason'
                     >
                       {t.summary.regularized}
                     </td>
@@ -210,7 +210,7 @@ const AttendancePage = () => {
         {expandedId && org.data && (
           <div className='mt-4 border-t border-slate-100 pt-4'>
             <h3 className='mb-3 text-sm font-semibold text-slate-700'>
-              {org.data.find((t) => t.employee.id === expandedId)?.employee.name} — {month}
+              {org.data.find((t) => t.employee.id === expandedId)?.employee.name}, {month}
             </h3>
             <MonthCalendar days={org.data.find((t) => t.employee.id === expandedId)?.days ?? []} />
           </div>
@@ -220,7 +220,7 @@ const AttendancePage = () => {
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
         <h2 className='mb-3 text-sm font-semibold text-slate-700'>Mark attendance</h2>
         <p className='mb-3 text-xs text-slate-500'>
-          For days someone worked but didn’t punch — recorded as regularized and marked on their
+          For days someone worked but didn’t punch, recorded as regularized and marked on their
           calendar with your name and the reason. The employee and their manager get a notification.
           A single-day approved leave on that date is revoked and its balance refunded.
         </p>
@@ -241,7 +241,7 @@ const AttendancePage = () => {
             <option value=''>Select employee…</option>
             {(org.data ?? []).map((t) => (
               <option key={t.employee.id} value={t.employee.id}>
-                {t.employee.name} — {t.employee.employeeCode}
+                {t.employee.name}, {t.employee.employeeCode}
               </option>
             ))}
           </select>
@@ -297,7 +297,7 @@ const AttendancePage = () => {
           Pending remote-work requests ({(remoteQueue.data ?? []).length})
         </h2>
         <p className='mb-3 text-xs text-slate-500'>
-          For your information — each person&rsquo;s RM approves remote work. They can clock in from
+          For your information, each person&rsquo;s RM approves remote work. They can clock in from
           anywhere while it waits; if the RM declines, those days count as absent.
         </p>
         {remoteQueue.data && remoteQueue.data.length === 0 && (
@@ -358,7 +358,7 @@ const AttendancePage = () => {
             className='flex items-center justify-between border-b border-slate-100 py-2 text-sm'
           >
             <span>
-              {h.date} — {h.name}
+              {h.date}, {h.name}
             </span>
             {confirmingHolidayId === h.id ? (
               <span className='flex items-center gap-2 text-xs whitespace-nowrap'>

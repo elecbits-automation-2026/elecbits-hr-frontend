@@ -9,7 +9,7 @@ import './index.css';
 import './scrollbars.css';
 
 /*
- * The client entry — mount only. Everything that composes the app (router,
+ * The client entry, mount only. Everything that composes the app (router,
  * providers, route table) lives in App.tsx; the global stylesheet is pulled in
  * here because this is the one module guaranteed to be evaluated first.
  */

@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 /**
- * Vite config. The aliases mirror tsconfig `paths` — both must list the same
+ * Vite config. The aliases mirror tsconfig `paths`, both must list the same
  * entries or imports resolve in the editor but fail in the build (or vice
  * versa). Tailwind v4 runs as a Vite plugin; there is no tailwind.config.js.
  */

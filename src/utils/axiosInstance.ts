@@ -8,14 +8,14 @@ const baseURL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:4000'}/api/
 
 /**
  * The single Axios instance every service uses. Base URL comes from the env
- * (local backend now; the deployed API later — only .env changes).
+ * (local backend now; the deployed API later, only .env changes).
  *
  * `withCredentials` lets the browser send the httpOnly refresh cookie to the
  * auth routes (it is path-scoped there; page scripts can never read it). The
  * request interceptor attaches the short-lived access token; on a 401 the
  * response interceptor renews it ONCE through /auth/refresh and replays the
  * request. Only when renewal fails (expired, logged out elsewhere,
- * deactivated, replayed token) does the user land on the login screen —
+ * deactivated, replayed token) does the user land on the login screen,
  * grants are checked server-side per request (design doc §10), so a
  * revocation shows up here as exactly that failure.
  */
@@ -63,7 +63,7 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const config = error?.config as
       (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
-    // A 401 from login/claim is "wrong credentials", not an expired session —
+    // A 401 from login/claim is "wrong credentials", not an expired session,
     // never bounce the auth screen while someone is typing their password.
     const isAuthCall = (config?.url ?? '').includes('/auth/');
     if (status !== 401 || isAuthCall || !config) return Promise.reject(error);

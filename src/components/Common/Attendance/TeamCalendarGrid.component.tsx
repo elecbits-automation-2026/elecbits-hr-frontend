@@ -3,7 +3,7 @@ import { REGULARIZED_OUTLINE, regularizedNote } from '@utils/attendance';
 
 /**
  * The month wall: one row per person, one coloured cell per day (adopted from
- * the reference calendar the user supplied, in OUR colour allocation — each
+ * the reference calendar the user supplied, in OUR colour allocation, each
  * state owns one hue across the whole app). Header dots flag days where
  * someone is away: blue for one person, red for more.
  */

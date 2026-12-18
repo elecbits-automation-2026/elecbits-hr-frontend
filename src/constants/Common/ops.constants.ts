@@ -8,7 +8,7 @@ import type {
   StockMovementKind,
 } from '@app-types/api.types';
 
-/** OPS asset manager labels — mirror the backend enums. */
+/** OPS asset manager labels, mirror the backend enums. */
 
 export const ASSET_STATUS_LABELS: Record<AssetStatus, string> = {
   assigned: 'Assigned',
@@ -100,12 +100,12 @@ export const EVENT_LABELS: Record<string, string> = {
   zone_changed: 'Moved zone',
   status_changed: 'Status changed',
   loan_back: 'Loan returned',
-  loan_extended: 'Loan still out — new date',
+  loan_extended: 'Loan still out, new date',
   pass_requested: 'Gate pass requested',
-  pass_approved: 'Gate pass approved — went out',
+  pass_approved: 'Gate pass approved, went out',
   pass_declined: 'Gate pass declined',
   pass_back: 'Back from gate pass',
-  pass_extended: 'Gate pass still out — new date',
+  pass_extended: 'Gate pass still out, new date',
   incident_opened: 'Incident reported',
   incident_closed: 'Incident closed',
 };
@@ -119,7 +119,7 @@ export const fmtDay = (iso: string | null) =>
         month: 'short',
         year: 'numeric',
       })
-    : '—';
+    : '-';
 
 export const fmtWhen = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', {

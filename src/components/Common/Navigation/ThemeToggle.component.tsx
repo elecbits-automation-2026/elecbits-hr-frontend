@@ -8,7 +8,7 @@ const OPTIONS: Array<{ key: ThemeChoice; label: string; icon: string }> = [
   { key: 'dark', label: 'Dark', icon: '☾' },
 ];
 
-/** System / Light / Dark — remembered in this browser. */
+/** System / Light / Dark, remembered in this browser. */
 const ThemeToggle = () => {
   const [choice, setChoice] = useState<ThemeChoice>(readTheme);
   return (

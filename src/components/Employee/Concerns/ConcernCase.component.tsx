@@ -218,7 +218,7 @@ const ConcernCase = ({
                 type='button'
                 disabled={act.isPending}
                 onClick={() =>
-                  run(() => concernsApi.accept(c.id), 'Decision accepted — case closed')
+                  run(() => concernsApi.accept(c.id), 'Decision accepted, case closed')
                 }
                 className={primary}
               >
@@ -329,13 +329,13 @@ const ConcernCase = ({
                 )}
               </div>
               <p className='text-xs text-slate-500'>
-                Read from the concern text only, never who raised it. A suggestion — check it before
+                Read from the concern text only, never who raised it. A suggestion, check it before
                 you apply it.
               </p>
             </div>
           )}
           <span className='basis-full text-xs text-slate-500'>
-            Internal to HR — the person who raised this never sees the owner, severity or AI
+            Internal to HR, the person who raised this never sees the owner, severity or AI
             suggestion.
           </span>
         </div>
@@ -379,7 +379,7 @@ const ConcernCase = ({
 
       {panel === 'decide' &&
         panelForm(
-          'The decision and its reasons — the raiser sees this.',
+          'The decision and its reasons, the raiser sees this.',
           10,
           () => concernsApi.decide(c.id, text.trim()),
           undefined,
@@ -395,7 +395,7 @@ const ConcernCase = ({
         )}
       {panel === 'resolve' &&
         panelForm(
-          'What was found and what is being done — the raiser sees this.',
+          'What was found and what is being done, the raiser sees this.',
           10,
           () => concernsApi.resolve(c.id, { outcome, resolution: text.trim() }),
           <label className='block text-xs text-slate-500'>
@@ -412,11 +412,11 @@ const ConcernCase = ({
               ))}
             </select>
           </label>,
-          'Resolved — the raiser has the outcome',
+          'Resolved, the raiser has the outcome',
         )}
       {panel === 'extend' &&
         panelForm(
-          'Why more time is needed — sent to the raiser as written notice.',
+          'Why more time is needed, sent to the raiser as written notice.',
           10,
           () => concernsApi.extend(c.id, { to: date, reason: text.trim() }),
           <label className='block text-xs text-slate-500'>
@@ -433,7 +433,7 @@ const ConcernCase = ({
         )}
       {panel === 'decline' &&
         panelForm(
-          'Why this repeats a matter already decided — the raiser sees this.',
+          'Why this repeats a matter already decided, the raiser sees this.',
           10,
           () =>
             concernsApi.decline(c.id, {
@@ -463,8 +463,8 @@ const ConcernCase = ({
             placeholder={
               mode === 'handler'
                 ? reply
-                  ? 'Reply — the raiser sees this.'
-                  : 'Internal note — handlers only.'
+                  ? 'Reply, the raiser sees this.'
+                  : 'Internal note, handlers only.'
                 : 'Add information for the people handling this.'
             }
             className={inputClass}

@@ -55,7 +55,7 @@ const PrivacyNoticeEditor = ({
       </label>
       {textChanged && versionSame && (
         <p className='text-xs text-amber-700'>
-          The text changed but the version did not — people who already accepted won&rsquo;t be
+          The text changed but the version did not, people who already accepted won&rsquo;t be
           asked to read it again.
         </p>
       )}

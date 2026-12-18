@@ -62,7 +62,7 @@ const Stat = ({
   </div>
 );
 
-/** Every hiring line, by status — the oversight list (what departments asked for). */
+/** Every hiring line, by status, the oversight list (what departments asked for). */
 const LinesList = () => {
   const [status, setStatus] = useState<RequisitionStatus | ''>('');
   const list = useQuery({
@@ -83,7 +83,7 @@ const LinesList = () => {
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            {f === 'queued' ? 'Queued' : f ? REQ_STATUS_LABEL[f].split(' —')[0] : 'All'}
+            {f === 'queued' ? 'Queued' : f ? REQ_STATUS_LABEL[f].split(',')[0] : 'All'}
           </button>
         ))}
       </div>
@@ -285,7 +285,7 @@ const HiringPage = () => {
                     className='rounded-md border border-slate-300 px-2 py-1.5 text-sm'
                   >
                     <option value=''>
-                      Every position — {apps.length} candidate{apps.length === 1 ? '' : 's'}
+                      Every position, {apps.length} candidate{apps.length === 1 ? '' : 's'}
                     </option>
                     {roles.map((i) => (
                       <option key={i.position.id} value={i.position.id}>

@@ -101,13 +101,13 @@ const LocationForm = ({
     const fix = await bestPosition(8000);
     setLocating(false);
     if (!fix) {
-      setFixNote('Location unavailable — allow it in the browser, or type the coordinates.');
+      setFixNote('Location unavailable, allow it in the browser, or type the coordinates.');
       return;
     }
     setD({ ...d, lat: fix.lat.toFixed(6), lng: fix.lng.toFixed(6) });
     setFixNote(
       fix.accuracyM > 100
-        ? `Accurate to about ${Math.round(fix.accuracyM)} m only — a phone gives a much better fix; or set a larger radius.`
+        ? `Accurate to about ${Math.round(fix.accuracyM)} m only, a phone gives a much better fix; or set a larger radius.`
         : `Accurate to about ${Math.round(fix.accuracyM)} m.`,
     );
   };
@@ -299,7 +299,7 @@ const LocationsPage = () => {
 
       {locations.data && locations.data.length === 0 && (
         <p className='rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500'>
-          No locations yet — punches fall back to the office configured in the backend .env.
+          No locations yet, punches fall back to the office configured in the backend .env.
         </p>
       )}
 

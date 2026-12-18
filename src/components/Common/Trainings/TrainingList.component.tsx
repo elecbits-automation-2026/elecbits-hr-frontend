@@ -31,7 +31,7 @@ const StatusChip = ({ t }: { t: Training }) => {
 
 /**
  * A list of trainings. `mine` = the person's own (mark done, attach a
- * certificate); `manage` = someone else's (reopen / withdraw — the backend
+ * certificate); `manage` = someone else's (reopen / withdraw, the backend
  * decides who may). Open first; a filter switches to done or everything.
  */
 const TrainingList = ({

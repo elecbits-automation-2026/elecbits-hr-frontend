@@ -261,7 +261,7 @@ const DepartmentsPage = () => {
         <div>
           <h1 className='text-2xl font-semibold text-slate-800'>Departments</h1>
           <p className='text-sm text-slate-500'>
-            Where people sit — separate from who they report to (Org structure).
+            Where people sit, separate from who they report to (Org structure).
           </p>
         </div>
         <button
@@ -331,7 +331,7 @@ const DepartmentsPage = () => {
               </button>
             </div>
             {tree.roots.length === 0 ? (
-              <p className='text-sm text-slate-500'>No departments yet — add the first one.</p>
+              <p className='text-sm text-slate-500'>No departments yet, add the first one.</p>
             ) : (
               tree.roots.map((n) => (
                 <UnitRow

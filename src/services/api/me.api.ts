@@ -8,7 +8,7 @@ import type {
 } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
 
-/** The signed-in employee's own view — drives which app sections render. */
+/** The signed-in employee's own view, drives which app sections render. */
 export const meApi = {
   get: async (): Promise<Me> => (await api.get<Me>('/me')).data,
   update: async (input: UpdateMeInput): Promise<Me> => (await api.patch<Me>('/me', input)).data,

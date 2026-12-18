@@ -15,7 +15,7 @@ const FILTERS: Array<{ label: string; value: LeaveStatus | '' }> = [
   { label: 'Cancelled', value: 'cancelled' },
 ];
 
-/** The HR half of the dual approval — org-wide queue behind hrbp.leaves. */
+/** The HR half of the dual approval, org-wide queue behind hrbp.leaves. */
 const LeavesPage = () => {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<LeaveStatus | ''>('');

@@ -284,7 +284,7 @@ export const TrackerTable = ({ view, title }: { view: TrackerView; title: string
                 <td className={td}>
                   {r.roleTitle} #{r.positionNumber}
                   <span className='block text-xs text-slate-500'>
-                    {r.departmentName} · {r.spocName ?? '—'}
+                    {r.departmentName} · {r.spocName ?? '-'}
                   </span>
                 </td>
                 <td className={td}>
@@ -296,20 +296,20 @@ export const TrackerTable = ({ view, title }: { view: TrackerView; title: string
                   )}
                 </td>
                 <td className={td}>{SOURCE_LABEL[r.source] ?? r.source}</td>
-                <td className={`${td} text-right font-mono`}>{r.experienceYears ?? '—'}</td>
-                <td className={td}>{r.location ?? '—'}</td>
-                <td className={`${td} text-right font-mono`}>{r.noticeDays ?? '—'}</td>
-                <td className={`${td} text-right font-mono`}>{r.scoreTotal ?? '—'}</td>
-                <td className={td}>{r.joiningDate ? longDate(r.joiningDate) : '—'}</td>
+                <td className={`${td} text-right font-mono`}>{r.experienceYears ?? '-'}</td>
+                <td className={td}>{r.location ?? '-'}</td>
+                <td className={`${td} text-right font-mono`}>{r.noticeDays ?? '-'}</td>
+                <td className={`${td} text-right font-mono`}>{r.scoreTotal ?? '-'}</td>
+                <td className={td}>{r.joiningDate ? longDate(r.joiningDate) : '-'}</td>
                 {internal && (
                   <td className={`${td} text-xs text-slate-600`}>
-                    {[r.phone, r.email].filter(Boolean).join(' · ') || '—'}
+                    {[r.phone, r.email].filter(Boolean).join(' · ') || '-'}
                   </td>
                 )}
                 {internal && (
                   <td className={`${td} text-right text-xs`}>
-                    {r.currentCtc !== null ? rupees(r.currentCtc) : '—'} →{' '}
-                    {r.expectedCtc !== null ? rupees(r.expectedCtc) : '—'}
+                    {r.currentCtc !== null ? rupees(r.currentCtc) : '-'} →{' '}
+                    {r.expectedCtc !== null ? rupees(r.expectedCtc) : '-'}
                   </td>
                 )}
               </tr>

@@ -26,7 +26,7 @@ const card = 'space-y-3 rounded-xl border border-slate-200 bg-white p-5';
 
 /**
  * "Is it back?" for one lent item or gate pass: back (it returns to its zone
- * and OPS is told) or still out (why, and a new date — OPS is told).
+ * and OPS is told) or still out (why, and a new date, OPS is told).
  */
 const ReturnPrompt = ({
   label,
@@ -168,7 +168,7 @@ const ReportProblem = ({ assetId, onDone }: { assetId: string; onDone: () => voi
         className={inputClass}
       />
       {report.error && <p className='text-sm text-red-600'>{apiErrorMessage(report.error)}</p>}
-      {report.isSuccess && <p className='text-sm text-green-700'>Reported — OPS has been told.</p>}
+      {report.isSuccess && <p className='text-sm text-green-700'>Reported, OPS has been told.</p>}
       <div className='flex justify-end gap-2'>
         <button type='button' onClick={() => setOpen(false)} className={secondaryBtn}>
           Cancel
@@ -305,7 +305,7 @@ const PassForm = ({ data, onDone }: { data: MyAssetsOverview; onDone: () => void
     return (
       <p className='text-sm text-slate-500'>
         Nothing you can take out right now. Gate passes are for lab equipment, products and samples
-        — not laptops.
+       , not laptops.
       </p>
     );
   }
@@ -412,7 +412,7 @@ const MyAssetsPage = () => {
             {loans.map((a) => (
               <ReturnPrompt
                 key={a.id}
-                label={`${a.name} (${a.assetCode}) — lent to you`}
+                label={`${a.name} (${a.assetCode}), lent to you`}
                 due={a.loanDueOn!}
                 overdue={a.loanOverdue}
                 zone={a.zone.name}
@@ -424,7 +424,7 @@ const MyAssetsPage = () => {
             {outPasses.map((p) => (
               <ReturnPrompt
                 key={p.id}
-                label={`${p.asset.name} (${p.asset.assetCode}) — out to ${p.destination}`}
+                label={`${p.asset.name} (${p.asset.assetCode}), out to ${p.destination}`}
                 due={p.returnOn}
                 overdue={p.overdue}
                 zone={p.asset.zone.name}

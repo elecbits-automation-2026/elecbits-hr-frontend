@@ -292,7 +292,7 @@ const StockPage = () => {
       {data && (
         <div className='overflow-x-auto rounded-xl border border-slate-200 bg-white p-4'>
           {data.items.length === 0 ? (
-            <p className='text-sm text-slate-500'>No stock items yet — add one.</p>
+            <p className='text-sm text-slate-500'>No stock items yet, add one.</p>
           ) : (
             <table className='w-full text-left text-sm'>
               <thead>
@@ -322,7 +322,7 @@ const StockPage = () => {
                     </td>
                     {data.zones.map((z) => (
                       <td key={z.id} className='py-2 pr-3 text-right tabular-nums'>
-                        {qty(i.id, z.id) || '—'}
+                        {qty(i.id, z.id) || '-'}
                       </td>
                     ))}
                     <td className='py-2 pr-3 text-right font-medium tabular-nums'>

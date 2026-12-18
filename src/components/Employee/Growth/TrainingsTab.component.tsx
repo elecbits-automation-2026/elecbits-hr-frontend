@@ -9,7 +9,7 @@ import { apiErrorMessage } from '@utils/apiError';
 
 /**
  * Career path → Trainings: my own (mark done, attach a certificate) and, for
- * a manager, the team's — with "Assign a training" for their reports.
+ * a manager, the team's, with "Assign a training" for their reports.
  */
 const TrainingsTab = ({ isRm }: { isRm: boolean }) => {
   const [assigning, setAssigning] = useState(false);

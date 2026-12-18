@@ -11,20 +11,20 @@ import { apiErrorMessage } from '@utils/apiError';
 const inputClass =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
 
-/** The code + key of an anonymous report — shown once, never again. */
+/** The code + key of an anonymous report, shown once, never again. */
 const FollowUpKeyCard = ({ created, onDone }: { created: CreatedConcern; onDone: () => void }) => {
   const [copied, setCopied] = useState(false);
   const text = `Case: ${created.concern.code}\nKey: ${created.followUpKey}`;
   return (
     <div className='space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-5'>
-      <h2 className='text-sm font-semibold text-slate-800'>Save these now — they are shown once</h2>
+      <h2 className='text-sm font-semibold text-slate-800'>Save these now, they are shown once</h2>
       <p className='text-sm text-slate-600'>
         Your report was filed anonymously, so it is not linked to you and won&rsquo;t appear under
         My concerns. To read replies or add information, open{' '}
         <Link to={CONCERNS_FOLLOW_UP_ROUTE} className='text-brand-700 underline'>
           Follow up an anonymous report
         </Link>{' '}
-        and enter the case code and this key. Nobody — not even HR — can show you the key again.
+        and enter the case code and this key. Nobody, not even HR, can show you the key again.
       </p>
       <pre className='overflow-x-auto rounded-md bg-white p-3 font-mono text-sm text-slate-800'>
         {text}
@@ -156,7 +156,7 @@ const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => 
         >
           {track === 'dispute' && (
             <p className='rounded-md bg-amber-50 p-3 text-xs text-amber-800'>
-              <strong>No automatic stay.</strong> Raising a dispute does not pause the decision —
+              <strong>No automatic stay.</strong> Raising a dispute does not pause the decision,
               payroll, PIP or other actions go ahead while it is reviewed. Repeating a matter that
               was already decided may be declined.
             </p>
@@ -218,7 +218,7 @@ const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => 
             </span>
           </label>
           <label className='block text-xs text-slate-500'>
-            Related earlier case code (optional — e.g. for retaliation)
+            Related earlier case code (optional, e.g. for retaliation)
             <input
               value={relatedCode}
               onChange={(e) => setRelatedCode(e.target.value)}
@@ -237,7 +237,7 @@ const RaiseConcern = ({ onFiled }: { onFiled: (id: string | null) => void }) => 
                 className='mt-1'
               />
               <span>
-                The decision was my manager&rsquo;s own — start with HR (level 2) instead of my
+                The decision was my manager&rsquo;s own, start with HR (level 2) instead of my
                 manager.
               </span>
             </label>

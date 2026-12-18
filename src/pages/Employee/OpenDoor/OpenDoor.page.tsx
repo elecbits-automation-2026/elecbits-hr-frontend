@@ -58,7 +58,7 @@ const typeChip = (t: OpenDoorSlotType) => (
   </span>
 );
 
-/** "Head of Sales · Sales" — whatever of title and department is known. */
+/** "Head of Sales · Sales", whatever of title and department is known. */
 const ownerLine = (o: OpenDoorSlot['owner']) =>
   [o.designation, o.department].filter(Boolean).join(' · ');
 
@@ -110,7 +110,7 @@ const SlotRow = ({ slot, onDone }: { slot: OpenDoorSlot; onDone: () => void }) =
             onChange={(e) => setTopic(e.target.value)}
             rows={2}
             maxLength={500}
-            placeholder={`What would you like to talk about? Optional — only ${slot.owner.name} sees it.`}
+            placeholder={`What would you like to talk about? Optional, only ${slot.owner.name} sees it.`}
             className={inputClass}
           />
           {book.error && <p className='text-sm text-red-600'>{apiErrorMessage(book.error)}</p>}
@@ -232,7 +232,7 @@ const NewSlotForm = ({
         </label>
       )}
       <label className='block text-xs text-slate-500'>
-        Note (optional — where, how)
+        Note (optional, where, how)
         <input
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -307,7 +307,7 @@ const OpenDoorPage = ({ embedded = false }: { embedded?: boolean }) => {
       <div>
         {!embedded && <h1 className='text-2xl font-semibold text-slate-800'>Open door</h1>}
         <p className='text-sm text-slate-500'>
-          Book time with HR or a department head to talk about anything — no case, no form. What you
+          Book time with HR or a department head to talk about anything, no case, no form. What you
           write as the topic is seen only by the person you book. Nothing that suits? Use the
           Requests tab to ask for a time.
         </p>
@@ -462,7 +462,7 @@ const OpenDoorPage = ({ embedded = false }: { embedded?: boolean }) => {
                           onClick={() =>
                             run(
                               () => openDoorApi.cancelSlot(s.id),
-                              'Slot cancelled — anyone booked has been told',
+                              'Slot cancelled, anyone booked has been told',
                             )
                           }
                           className={`${secondary} ml-auto`}

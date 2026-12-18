@@ -24,7 +24,7 @@ import QueryError from '@components/Common/Utilities/QueryError.component';
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 const todayStr = () => new Date().toLocaleDateString('en-CA');
 const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
 const longDate = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString([], {
     weekday: 'short',
@@ -39,7 +39,7 @@ const greeting = () => {
   return 'Good evening';
 };
 
-/** Pure information — navigation lives in Quick actions, not in these cards. */
+/** Pure information, navigation lives in Quick actions, not in these cards. */
 const StatCard = ({ label, children }: { label: string; children: ReactNode }) => (
   <div className='rounded-xl border border-slate-200 bg-white p-4'>
     <div className='text-xs font-medium uppercase tracking-wide text-slate-500'>{label}</div>
@@ -59,7 +59,7 @@ const QuickAction = ({ to, title, hint }: { to: string; title: string; hint: str
 
 /**
  * The employee dashboard: today's punch, the month at a glance, balances,
- * what's in flight, what's waiting on you (approvers), and the next holidays —
+ * what's in flight, what's waiting on you (approvers), and the next holidays,
  * all read from the same queries the detail pages use, so the cache is shared.
  */
 const HomePage = () => {
@@ -93,7 +93,7 @@ const HomePage = () => {
   const nextLeave = (myLeaves.data ?? [])
     .filter((l) => l.status === 'approved' && l.startDate >= todayStr())
     .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-  const remaining = (type: string) => balances.data?.find((b) => b.type === type)?.remaining ?? '—';
+  const remaining = (type: string) => balances.data?.find((b) => b.type === type)?.remaining ?? '-';
 
   const subtitleParts = [
     me.designation,
@@ -179,7 +179,7 @@ const HomePage = () => {
             <QuickAction
               to={MY_LEAVES_ROUTE}
               title='Request leave'
-              hint='Sick, earned, vacation or unpaid — approvals follow the policy'
+              hint='Sick, earned, vacation or unpaid, approvals follow the policy'
             />
           )}
           {canOpenPage(me, 'my-attendance') && (
@@ -228,7 +228,7 @@ const HomePage = () => {
             <QuickAction
               to={HR_POLICIES_ROUTE}
               title='Policy tracker'
-              hint='Who has signed what — and what needs re-signing'
+              hint='Who has signed what, and what needs re-signing'
             />
           )}
           {hasTab(me, 'hr-payroll', 'runs') && (
@@ -272,7 +272,7 @@ const HomePage = () => {
         </div>
         {/* The "Your access" role-chip card was removed on purpose: listing
             who holds which roles on everyone's home bred peer comparison.
-            Access is visible where it's managed — the Admin console. */}
+            Access is visible where it's managed, the Admin console. */}
       </div>
 
       {(notes.data?.length ?? 0) > 0 && (

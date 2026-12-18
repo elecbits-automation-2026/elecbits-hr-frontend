@@ -11,7 +11,7 @@ export interface BarListRow {
 }
 
 /**
- * A horizontal bar per category — magnitude in one hue (the title names the
+ * A horizontal bar per category, magnitude in one hue (the title names the
  * series, so no legend). Bars start at the same baseline, with a 4px rounded
  * data end; the value is printed beside each bar so the list doubles as the
  * table view. Rows keep the order they are given (ordinal lists like bands

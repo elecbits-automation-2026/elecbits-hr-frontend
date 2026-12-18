@@ -44,7 +44,7 @@ const toSheetPerson = (e: Employee): SheetPerson => ({
  * The HRBP roster (§2). List is scope-filtered by the backend; what renders
  * here is exactly what the caller's grants allow. Creation is top-down
  * (§5.3): the modal requires an existing reporting manager. Unclaimed records
- * get an "Invite link" action — claiming requires the single-use token, so a
+ * get an "Invite link" action, claiming requires the single-use token, so a
  * lost or expired link is reissued here (old link stops working).
  */
 const PeoplePage = () => {
@@ -62,11 +62,11 @@ const PeoplePage = () => {
     isLoading,
     error,
   } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  // Admin (Owner / SuperAdmin) decides access requests, so never raises one —
+  // Admin (Owner / SuperAdmin) decides access requests, so never raises one,
   // they give the person access directly (Roles & access).
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isAdmin = me.data?.portalType === 'admin';
-  // Same key as the HR Attendance page (zone filter '') — the cache is shared.
+  // Same key as the HR Attendance page (zone filter ''), the cache is shared.
   const orgAttendance = useQuery({
     queryKey: ['org-attendance', month, ''],
     queryFn: () => attendanceApi.org(month),
@@ -81,7 +81,7 @@ const PeoplePage = () => {
         setCopiedFor(employeeId);
         setTimeout(() => setCopiedFor(null), 2500);
       } catch {
-        // Clipboard unavailable — show the link so it can be copied by hand.
+        // Clipboard unavailable, show the link so it can be copied by hand.
         window.prompt?.('Copy the invite link:', link);
       }
     },
@@ -164,7 +164,7 @@ const PeoplePage = () => {
                 </thead>
                 <tbody>
                   {filtered.map((employee) => {
-                    // The sheet's per-person reads 404 on inactive records — those
+                    // The sheet's per-person reads 404 on inactive records, those
                     // rows stay plain history, not a clickable sheet.
                     const openable = employee.status !== 'inactive';
                     return (
@@ -178,10 +178,10 @@ const PeoplePage = () => {
                         <td className='px-4 py-3 text-slate-500'>{employee.employeeCode}</td>
                         <td className='px-4 py-3 text-slate-500'>{employee.email}</td>
                         <td className='px-4 py-3 text-slate-500'>
-                          {employee.designationName ?? '—'}
+                          {employee.designationName ?? '-'}
                         </td>
                         <td className='px-4 py-3 text-slate-500'>
-                          {employee.departmentName ?? '—'}
+                          {employee.departmentName ?? '-'}
                         </td>
                         <td className='px-4 py-3 text-slate-500'>{employee.status}</td>
                         <td className='space-x-3 whitespace-nowrap px-4 py-3 text-right'>
@@ -231,7 +231,7 @@ const PeoplePage = () => {
                   {(employees ?? []).length === 0 && (
                     <tr>
                       <td colSpan={7} className='px-4 py-8 text-center text-slate-500'>
-                        No employees yet — HRBP adds people top-down (managers first).
+                        No employees yet, HRBP adds people top-down (managers first).
                       </td>
                     </tr>
                   )}

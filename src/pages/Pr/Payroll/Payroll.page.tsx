@@ -78,7 +78,7 @@ const TOTAL_COLUMNS: Array<keyof Payslip | null> = [
   'finalPay',
 ];
 
-/** Totals row under a run's payslip table — each money column summed. */
+/** Totals row under a run's payslip table, each money column summed. */
 const PayslipTotals = ({ slips }: { slips: Payslip[] }) => (
   <tfoot>
     <tr className='border-t-2 border-slate-300 bg-slate-50 font-semibold text-slate-800 tabular-nums'>
@@ -97,7 +97,7 @@ const PayslipTotals = ({ slips }: { slips: Payslip[] }) => (
 
 /**
  * One editable number cell (draft runs only). Commits on blur/Enter AND after
- * a short pause — the pause covers the number input's spinner arrows, which
+ * a short pause, the pause covers the number input's spinner arrows, which
  * change the value without ever blurring the field.
  */
 const EditableCell = ({
@@ -196,7 +196,7 @@ const PayrollPage = () => {
   const [month, setMonth] = useState(currentMonth());
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [skipped, setSkipped] = useState<Array<{ id: string; name: string }>>([]);
-  // Cells with an uncommitted draft — Finalize/Re-pull/Delete wait for zero so
+  // Cells with an uncommitted draft, Finalize/Re-pull/Delete wait for zero so
   // a blur-commit PATCH can never race those actions (review finding M12).
   const [dirtyCells, setDirtyCells] = useState(0);
   const cellDirty = (dirty: boolean) => setDirtyCells((c) => Math.max(0, c + (dirty ? 1 : -1)));
@@ -244,7 +244,7 @@ const PayrollPage = () => {
       input: UpdatePayslipInput;
     }) => payrollApi.updatePayslip(runId, payslipId, input),
     onSuccess: (fresh, variables) => {
-      // The PATCH response already carries the recomputed amounts — write it
+      // The PATCH response already carries the recomputed amounts, write it
       // into the cache so LOP amount / net update immediately, instead of
       // waiting for a full run refetch. Keyed by the run the PATCH was sent
       // for, not whatever is selected when the response lands (M12).
@@ -255,7 +255,7 @@ const PayrollPage = () => {
             ? { ...old, payslips: old.payslips.map((s) => (s.id === fresh.id ? fresh : s)) }
             : old,
       );
-      // The runs list shows the net total — refresh that in the background.
+      // The runs list shows the net total, refresh that in the background.
       queryClient.invalidateQueries({ queryKey: ['payroll-runs'] });
     },
   });
@@ -367,7 +367,7 @@ const PayrollPage = () => {
         </>
       )}
       {view === 'runs' && runs.data && <PayrollTrend runs={runs.data} />}
-      {/* The joiner list is the payroll team's (pr.payroll) — hidden otherwise. */}
+      {/* The joiner list is the payroll team's (pr.payroll), hidden otherwise. */}
       {canRuns && (view === 'runs' || view === 'compensation') && <JoinerTasks owner='payroll' />}
       {view === 'settings' && (
         <div className='max-w-4xl'>
@@ -379,7 +379,7 @@ const PayrollPage = () => {
         {mutationError && <p className='text-sm text-red-600'>{apiErrorMessage(mutationError)}</p>}
         {skipped.length > 0 && (
           <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>
-            Skipped (no CTC set): {skipped.map((s) => s.name).join(', ')} — set their compensation
+            Skipped (no CTC set): {skipped.map((s) => s.name).join(', ')}, set their compensation
             via People, then Regenerate.
           </p>
         )}
@@ -389,7 +389,7 @@ const PayrollPage = () => {
           {runs.error && <p className='text-sm text-red-600'>{apiErrorMessage(runs.error)}</p>}
           {runs.data &&
             (runs.data.length === 0 ? (
-              <p className='text-sm text-slate-500'>No payroll runs yet — generate one above.</p>
+              <p className='text-sm text-slate-500'>No payroll runs yet, generate one above.</p>
             ) : (
               <div className='overflow-x-auto'>
                 <table className='w-full text-left text-sm'>
@@ -450,7 +450,7 @@ const PayrollPage = () => {
                       onClick={() => regenerate.mutate(run.id)}
                       title={
                         settleTitle ??
-                        'Rebuilds every payslip from salary + attendance — manual LOP/deduction edits are discarded'
+                        'Rebuilds every payslip from salary + attendance, manual LOP/deduction edits are discarded'
                       }
                       className='rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50'
                     >
@@ -488,7 +488,7 @@ const PayrollPage = () => {
                     )}
                     {confirmingEarly ? (
                       <span className='flex flex-wrap items-center gap-2 text-sm text-amber-800'>
-                        {run.month} isn&apos;t over yet — finalize anyway?
+                        {run.month} isn&apos;t over yet, finalize anyway?
                         <button
                           type='button'
                           disabled={finalize.isPending}
@@ -538,7 +538,7 @@ const PayrollPage = () => {
             {isDraft && (
               <p className='mb-3 text-xs text-slate-500'>
                 The engine follows the ERP sheet: PF and ESIC (both sides) and PT compute themselves
-                from the prorated salary — the editable columns are what a human types on the sheet
+                from the prorated salary, the editable columns are what a human types on the sheet
                 (LOP, TDS, loan/other, insurance, CNPS and the earnings-side adjustments). Change a
                 value and press Enter to recompute. “Re-pull from attendance” rebuilds all payslips
                 and <b>discards manual edits</b>. Finalizing locks everything and publishes
@@ -564,7 +564,7 @@ const PayrollPage = () => {
                     <th className='py-2 pr-3 text-right font-medium'>LOP amt</th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='Computed: 12% of basic at the blended wage caps — employee side'
+                      title='Computed: 12% of basic at the blended wage caps, employee side'
                     >
                       PF (EE)
                     </th>
@@ -582,7 +582,7 @@ const PayrollPage = () => {
                     </th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='Computed: 3.25% of ESIC wages — employer side, inside CTC like employer PF'
+                      title='Computed: 3.25% of ESIC wages, employer side, inside CTC like employer PF'
                     >
                       ESIC (ER)
                     </th>
@@ -603,14 +603,14 @@ const PayrollPage = () => {
                     <th className='py-2 pr-3 text-right font-medium'>CNPS</th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='Claims paid on payslips before Nov 2026 — read-only; claims are now paid from the Reimbursements tab'
+                      title='Claims paid on payslips before Nov 2026, read-only; claims are now paid from the Reimbursements tab'
                     >
                       Reimb
                     </th>
                     <th className='py-2 pr-3 text-right font-medium'>Perf bonus</th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='R&R awards approved last month — read-only'
+                      title='R&R awards approved last month, read-only'
                     >
                       R&amp;R
                     </th>
@@ -624,7 +624,7 @@ const PayrollPage = () => {
                     <th className='py-2 pr-3 text-right font-medium'>Advance</th>
                     <th
                       className='py-2 pr-3 text-right font-medium'
-                      title='Corrections to earlier published payslips, carried by this one — read-only'
+                      title='Corrections to earlier published payslips, carried by this one, read-only'
                     >
                       Correction
                     </th>
@@ -743,7 +743,7 @@ const PayrollPage = () => {
                           .map((c) => `${c.spentOn} · ${c.description}: ${money(c.amount)}`)
                           .join('\n')}
                       >
-                        {s.reimbursement > 0 ? money(s.reimbursement) : '—'}
+                        {s.reimbursement > 0 ? money(s.reimbursement) : '-'}
                       </td>
                       <td className='py-2 pr-3 text-right'>
                         <EditableCell
@@ -754,7 +754,7 @@ const PayrollPage = () => {
                         />
                       </td>
                       <td className='py-2 pr-3 text-right text-slate-600'>
-                        {s.recognitionBonus > 0 ? money(s.recognitionBonus) : '—'}
+                        {s.recognitionBonus > 0 ? money(s.recognitionBonus) : '-'}
                       </td>
                       <td className='py-2 pr-3 text-right'>
                         <EditableCell
@@ -785,7 +785,7 @@ const PayrollPage = () => {
                         className={`py-2 pr-3 text-right ${s.correction < 0 ? 'text-red-600' : 'text-slate-600'}`}
                         title={s.corrections.map((c) => `${c.sourceMonth}: ${c.reason}`).join('\n')}
                       >
-                        {s.correction !== 0 ? money(s.correction) : '—'}
+                        {s.correction !== 0 ? money(s.correction) : '-'}
                       </td>
                       <td className='py-2 pr-3 text-right'>{money(s.netPay)}</td>
                       <td className='py-2 text-right font-semibold'>{money(s.finalPay)}</td>

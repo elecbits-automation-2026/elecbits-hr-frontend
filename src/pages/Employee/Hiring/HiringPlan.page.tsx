@@ -130,7 +130,7 @@ const LineForm = ({
             />
             {dateTooEarly && (
               <span className='block text-xs text-red-600'>
-                Pick {longDate(minJoiningOn)} or later — the start of the quarter being planned
+                Pick {longDate(minJoiningOn)} or later, the start of the quarter being planned
               </span>
             )}
           </label>
@@ -182,7 +182,7 @@ const LineForm = ({
         </div>
         <div className='space-y-1.5'>
           <p className='text-xs text-slate-500'>
-            Interview rounds, in order, and who conducts each — a round opens only after the one
+            Interview rounds, in order, and who conducts each, a round opens only after the one
             before it passes
           </p>
           {ROUNDS.map((round) => (
@@ -198,7 +198,7 @@ const LineForm = ({
               </label>
               {round === 'hr' ? (
                 <span className='text-xs text-slate-500'>
-                  Round 1, always — the position&apos;s recruiter (TA SPOC) calls the candidate
+                  Round 1, always, the position&apos;s recruiter (TA SPOC) calls the candidate
                 </span>
               ) : (
                 rounds.has(round) && (
@@ -290,7 +290,7 @@ const HiringPlanPage = () => {
   const quarters = me.data ? planViewQuarters(me.data.planQuarter) : [];
   const quarter = picked ?? me.data?.planQuarter ?? '';
   const [form, setForm] = useState<{ edit: Requisition | null } | null>(null);
-  // Cancelling is final — the button asks once more.
+  // Cancelling is final, the button asks once more.
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const department = deptId || me.data?.headOf[0]?.departmentId || '';
 
@@ -397,7 +397,7 @@ const HiringPlanPage = () => {
           }
         >
           {plan.data.open
-            ? `Plan for ${quarter}: submit lines by ${longDate(plan.data.deadline)}. They wait here until then and go to HRBP the day after. Anything added later goes into the next quarter's plan — for a real emergency, HR hires offline and adds the person directly.`
+            ? `Plan for ${quarter}: submit lines by ${longDate(plan.data.deadline)}. They wait here until then and go to HRBP the day after. Anything added later goes into the next quarter's plan, for a real emergency, HR hires offline and adds the person directly.`
             : `The ${quarter} plan closed on ${longDate(plan.data.deadline)} and went for approval. Returned lines can still be fixed and resubmitted here.`}
         </p>
       )}
@@ -519,7 +519,7 @@ const HiringPlanPage = () => {
         ))}
       </div>
 
-      <TrackerTable view='external' title='Hiring tracker — your department' />
+      <TrackerTable view='external' title='Hiring tracker, your department' />
 
       {form && (
         <LineForm

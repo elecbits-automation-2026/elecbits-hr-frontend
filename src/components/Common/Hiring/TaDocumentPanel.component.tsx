@@ -10,7 +10,7 @@ import { apiErrorMessage } from '@utils/apiError';
 const DOC_STATUS_LABEL: Record<TaDocument['status'], string> = {
   draft: 'Draft',
   in_review: 'In review',
-  returned: 'Returned — edit and resubmit',
+  returned: 'Returned, edit and resubmit',
   approved: 'Approved',
 };
 

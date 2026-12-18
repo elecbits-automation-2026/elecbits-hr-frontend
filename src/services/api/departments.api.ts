@@ -7,7 +7,7 @@ export const KIND_LABEL: Record<UnitKind, string> = {
   chapter: 'Chapter',
 };
 
-/** Units a person can be assigned to — never a chapter. */
+/** Units a person can be assigned to, never a chapter. */
 export const homeUnits = (list: Department[] | undefined): Department[] =>
   (list ?? []).filter((d) => d.kind !== 'chapter');
 

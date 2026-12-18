@@ -22,7 +22,7 @@ type Tab = 'submitted' | 'accepted' | 'relieved' | 'closed';
 const TAB_LABELS: Record<Tab, string> = {
   submitted: 'Waiting for HR',
   accepted: 'Serving notice',
-  relieved: 'Left — F&F pending',
+  relieved: 'Left, F&F pending',
   closed: 'Closed',
 };
 const inTab = (t: Tab, s: ExitStatus) =>
@@ -80,7 +80,7 @@ const TerminateModal = ({
         </select>
         {person && (
           <p className='text-xs text-slate-500'>
-            Notice on record: {notice} days — serving it means a last day on or after{' '}
+            Notice on record: {notice} days, serving it means a last day on or after{' '}
             {longDay(addDays(isoToday(), notice))}.
           </p>
         )}
@@ -95,7 +95,7 @@ const TerminateModal = ({
               checked={mode === 'pay_in_lieu'}
               onChange={() => setMode('pay_in_lieu')}
             />
-            Leave earlier — pay the notice in lieu
+            Leave earlier, pay the notice in lieu
           </label>
         </div>
         <label className='block space-y-1'>
@@ -137,7 +137,7 @@ const TerminateModal = ({
 
 /**
  * HR → Exits: every resignation and termination by stage. HR accepts and
- * clears; OPS clears assets on the last day; payroll adds recovery lines —
+ * clears; OPS clears assets on the last day; payroll adds recovery lines,
  * each sees the actions the server allows them in the drawer.
  */
 const ExitsPage = () => {

@@ -16,7 +16,7 @@ export const phaseTitle = (key: OnboardingPhase) =>
   ONBOARDING_PHASES.find((p) => p.key === key)?.title ?? key;
 
 /**
- * "You are here": the earliest phase that still has an open step — the same
+ * "You are here": the earliest phase that still has an open step, the same
  * rule as the old tool (the phase of the next open step). Null once every
  * step is done. The server sends the same thing on the HR queue rows.
  */

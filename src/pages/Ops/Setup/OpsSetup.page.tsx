@@ -76,7 +76,7 @@ const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup
         <select
           aria-label='Kind'
           value={d.kind}
-          // Gate passes are for lent items only — never laptops or other issued kit.
+          // Gate passes are for lent items only, never laptops or other issued kit.
           onChange={(e) => {
             const kind = e.target.value as Draft['kind'];
             setD({ ...d, kind, requiresGatePass: kind === 'lab' && d.requiresGatePass });
@@ -126,7 +126,7 @@ const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup
 
 /**
  * OPS setup: asset categories (lent or issued, and whether they may leave on
- * a gate pass). There are no joiner kits by designation any more — OPS
+ * a gate pass). There are no joiner kits by designation any more, OPS
  * decides each joiner's assets when the system tells them about the joiner.
  * Locations are the punch zones Admin manages.
  */

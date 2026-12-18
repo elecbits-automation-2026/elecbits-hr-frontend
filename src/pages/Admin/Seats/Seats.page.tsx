@@ -16,7 +16,7 @@ const SEAT_LABEL: Record<SeatKind, string> = {
 const input =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
 
-/** A seat slot, held or empty — what a row of the page is about. */
+/** A seat slot, held or empty, what a row of the page is about. */
 interface Slot {
   seat: SeatKind;
   departmentId: string | null;
@@ -63,7 +63,7 @@ const AssignDialog = ({
         </h2>
         {slot.holder && (
           <p className='text-xs text-slate-500'>
-            Held by {slot.holder.employeeName} — assigning someone else ends their tenure (kept in
+            Held by {slot.holder.employeeName}, assigning someone else ends their tenure (kept in
             history).
           </p>
         )}
@@ -181,7 +181,7 @@ const ENDED_LABEL: Record<string, string> = {
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN');
 
-/** Past holders, most recently ended first — seat rows are ended, never deleted. */
+/** Past holders, most recently ended first, seat rows are ended, never deleted. */
 const SeatHistory = () => {
   const history = useQuery({ queryKey: ['seats', 'history'], queryFn: seatsApi.history });
   if (history.isLoading) return <p className='text-sm text-slate-500'>Loading history…</p>;
@@ -241,7 +241,7 @@ const heldSlot = (s: Seat): Slot => ({
 });
 
 /**
- * Seats the Admin account assigns — department heads and the VP (TA design). Nothing is derived from level or designation; a leaver's
+ * Seats the Admin account assigns, department heads and the VP (TA design). Nothing is derived from level or designation; a leaver's
  * seats end at relieve and show up here as empty.
  */
 const SeatsPage = () => {
@@ -286,7 +286,7 @@ const SeatsPage = () => {
       <div>
         <h1 className='text-2xl font-semibold text-slate-800'>Seats</h1>
         <p className='text-sm text-slate-500'>
-          Who heads each department, and who is VP. Assigned by Admin only, here — never from level
+          Who heads each department, and who is VP. Assigned by Admin only, here, never from level
           or designation. The HR head is simply the head of the HR department.
         </p>
       </div>

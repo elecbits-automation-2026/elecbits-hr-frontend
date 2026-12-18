@@ -12,7 +12,7 @@ again from step 1. Never skip a step silently: a skipped step goes in the report
 
 - `yarn verify` (typecheck and ESLint with react-hooks).
 - `yarn build` (typecheck plus the Vite build; it catches a broken `lazyRoute` import).
-- `grep -n "—"` the changed files: every em dash is inside a comment.
+- `grep -n "-"` the changed files: every em dash is inside a comment.
 
 ## 2. Backend readiness
 

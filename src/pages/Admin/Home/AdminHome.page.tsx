@@ -16,7 +16,7 @@ import {
 /**
  * The Admin landing page is a MANUAL, not a dashboard of numbers: the
  * administration account is a concept that sets the rules (zones, holidays,
- * access), so its home answers "I want to do X — where do I go?" and walks a
+ * access), so its home answers "I want to do X, where do I go?" and walks a
  * first-time setup in order. Admin (Owner) bypasses every gate, so the HR
  * console links below work for it too.
  */
@@ -55,7 +55,7 @@ const SETUP_STEPS = [
   {
     step: 'Add your punch zones',
     detail:
-      'Every office and the warehouse, each with its radius and working hours — attendance reads everything from these.',
+      'Every office and the warehouse, each with its radius and working hours, attendance reads everything from these.',
   },
   {
     step: 'Set the holiday calendar',
@@ -69,7 +69,7 @@ const SETUP_STEPS = [
   {
     step: 'Invite people top-down',
     detail:
-      'Managers before their reports — the org chart can never be born broken. Copy each one-time claim link.',
+      'Managers before their reports, the org chart can never be born broken. Copy each one-time claim link.',
   },
   {
     step: 'Enter salary terms',
@@ -79,10 +79,10 @@ const SETUP_STEPS = [
 ];
 
 const RULES = [
-  'This account is the administration, not a person — it has no attendance, leave or payslips of its own.',
-  'Nobody edits their own access — not even this account. Changing a role changes it for everyone in it, straight away, and is audited.',
+  'This account is the administration, not a person, it has no attendance, leave or payslips of its own.',
+  'Nobody edits their own access, not even this account. Changing a role changes it for everyone in it, straight away, and is audited.',
   'Claim links are single-use and expire after the invite-link validity in Org settings (7 days by default); a lost link is reissued from HR → People, which kills the old one.',
-  'Every grant, approval and payroll action writes an append-only audit row — salary amounts are never recorded there.',
+  'Every grant, approval and payroll action writes an append-only audit row, salary amounts are never recorded there.',
 ];
 
 const AdminHomePage = () => (
@@ -90,7 +90,7 @@ const AdminHomePage = () => (
     <div>
       <h1 className='text-2xl font-semibold text-slate-800'>Admin console</h1>
       <p className='mt-1 max-w-2xl text-sm text-slate-500'>
-        This account sets the rules the whole portal runs on. Find your task below — each card says
+        This account sets the rules the whole portal runs on. Find your task below, each card says
         where to go and what will happen.
       </p>
     </div>
@@ -134,13 +134,13 @@ const AdminHomePage = () => (
     <Group title='Workplace rules'>
       <TaskCard
         task='Add an office or warehouse'
-        how='Each location carries its address, the punch-zone radius and its working hours — punctuality dots and the PT state follow the person&rsquo;s own location.'
+        how='Each location carries its address, the punch-zone radius and its working hours, punctuality dots and the PT state follow the person&rsquo;s own location.'
         to={HR_LOCATIONS_ROUTE}
         cta='Locations'
       />
       <TaskCard
         task='Tune org-wide numbers'
-        how='Award values, at-risk thresholds, work week, leave windows, PT and other knobs — each falls back to its built-in default until changed.'
+        how='Award values, at-risk thresholds, work week, leave windows, PT and other knobs, each falls back to its built-in default until changed.'
         to={ADMIN_SETTINGS_ROUTE}
         cta='Org settings'
       />

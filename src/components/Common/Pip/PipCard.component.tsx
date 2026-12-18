@@ -66,7 +66,7 @@ const PipCard = ({ pip, showPerson = false }: { pip: Pip; showPerson?: boolean }
         <ol className='list-decimal space-y-1 pl-5 text-slate-700'>
           {pip.targets.map((t, i) => (
             <li key={i}>
-              {t.title} <span className='text-slate-500'>— measured by {t.measure}</span>
+              {t.title} <span className='text-slate-500'>, measured by {t.measure}</span>
             </li>
           ))}
         </ol>

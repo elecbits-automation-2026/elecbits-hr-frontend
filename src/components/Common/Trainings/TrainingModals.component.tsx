@@ -172,7 +172,7 @@ export const AssignTrainingModal = ({
           </select>
           {!streamTouched && stream && (
             <span className='text-xs text-slate-500'>
-              Guessed from the title — change it if wrong.
+              Guessed from the title, change it if wrong.
             </span>
           )}
         </label>
@@ -328,7 +328,7 @@ export const CompleteTrainingModal = ({
           />
         </label>
         <label className='block space-y-1'>
-          <span className={labelClass}>Certificate (optional — PDF, JPG or PNG, up to 10 MB)</span>
+          <span className={labelClass}>Certificate (optional, PDF, JPG or PNG, up to 10 MB)</span>
           <input
             type='file'
             accept='.pdf,.jpg,.jpeg,.png'

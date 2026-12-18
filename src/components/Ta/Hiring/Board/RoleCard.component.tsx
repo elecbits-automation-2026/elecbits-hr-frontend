@@ -111,7 +111,7 @@ const RoleCard = ({
           ⏸ On hold since{' '}
           {new Date(held.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
           {held.byName && <> by {held.byName}</>}
-          {held.reason && <>: {held.reason}</>} — no new candidates, interviews or offers.
+          {held.reason && <>: {held.reason}</>}, no new candidates, interviews or offers.
         </p>
       )}
 
@@ -122,7 +122,7 @@ const RoleCard = ({
         <Stat label='Joined' value={accepted ? `${joined}+${accepted}` : String(joined)} />
         <Stat
           label='Days open'
-          value={days === null ? '—' : String(days)}
+          value={days === null ? '-' : String(days)}
           warn={days !== null && days > 45}
         />
       </div>

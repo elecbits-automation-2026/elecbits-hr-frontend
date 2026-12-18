@@ -53,7 +53,7 @@ body {
  * variants everywhere: the slate scale flips to a dark scale, white cards
  * become a dark surface, the pale tints (red-50 … 300) become dark tints, and
  * coloured text (600–900) becomes its light shade. utils/theme.ts sets
- * data-theme on <html> (System / Light / Dark, per browser). Screen only —
+ * data-theme on <html> (System / Light / Dark, per browser). Screen only,
  * printing always uses the light colours. A .light-island (the JD document)
  * stays light inside a dark page.
  */

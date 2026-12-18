@@ -19,7 +19,7 @@ const Stat = ({ label, value, warn = false }: { label: string; value: number; wa
  * Email delivery (Admin): is the switch on, which sender is wired (`log`
  * writes to the server log only; `gmail` really sends), the test redirect,
  * the queue counts, recent failures with Retry, and a test email to yourself.
- * The test goes out even with the switch off — it is how the sender is
+ * The test goes out even with the switch off, it is how the sender is
  * checked before HR emails are turned on in Settings → Email delivery.
  */
 const EmailDelivery = () => {
@@ -48,7 +48,7 @@ const EmailDelivery = () => {
                 s.driver === 'gmail' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'
               }`}
             >
-              {s.driver === 'gmail' ? 'sending via Gmail' : 'log only — nothing really sent'}
+              {s.driver === 'gmail' ? 'sending via Gmail' : 'log only, nothing really sent'}
             </span>
           </div>
         )}
@@ -104,8 +104,8 @@ const EmailDelivery = () => {
             {test.data && (
               <span className='text-xs text-green-700'>
                 {test.data.driver === 'gmail'
-                  ? `Sent to ${test.data.sentTo} — check that inbox.`
-                  : `Written to the server log for ${test.data.sentTo} (log sender — nothing really sent).`}
+                  ? `Sent to ${test.data.sentTo}, check that inbox.`
+                  : `Written to the server log for ${test.data.sentTo} (log sender, nothing really sent).`}
               </span>
             )}
             {retry.data && (
@@ -141,7 +141,7 @@ const EmailDelivery = () => {
                       <td className='py-1.5 pr-3 text-slate-700'>{f.toAddress}</td>
                       <td className='py-1.5 pr-3 text-slate-700'>{f.subject}</td>
                       <td className='py-1.5 pr-3 tabular-nums text-slate-500'>{f.attempts}</td>
-                      <td className='py-1.5 text-red-600'>{f.lastError ?? '—'}</td>
+                      <td className='py-1.5 text-red-600'>{f.lastError ?? '-'}</td>
                     </tr>
                   ))}
                 </tbody>

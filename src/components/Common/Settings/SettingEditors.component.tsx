@@ -379,7 +379,7 @@ export const OrderedLeaveTypesEditor = ({ value, onSave, children }: EditorProps
       <div className='flex flex-wrap items-center gap-3'>
         <span className='text-xs text-slate-500'>
           {chosen.length === 0
-            ? 'Nothing selected — every unmarked absent day becomes LOP.'
+            ? 'Nothing selected, every unmarked absent day becomes LOP.'
             : `Absence is covered from ${chosen.map((t) => LEAVE_TYPE_LABELS[t]).join(', then ')}; the rest is LOP.`}
         </span>
         {children}
@@ -434,7 +434,7 @@ export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states
       className='space-y-3'
     >
       {states.length === 0 && (
-        <p className='text-xs text-slate-500'>No states — nobody pays professional tax.</p>
+        <p className='text-xs text-slate-500'>No states, nobody pays professional tax.</p>
       )}
       {states.map((st, i) => {
         const matched = matchedLocations(st);
@@ -450,7 +450,7 @@ export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states
                 />
               </label>
               <label className='min-w-[14rem] flex-1 text-xs text-slate-500'>
-                Also locations named (for ones with no state — comma separated)
+                Also locations named (for ones with no state, comma separated)
                 <input
                   value={st.zoneNames.join(', ')}
                   onChange={(e) =>
@@ -470,7 +470,7 @@ export const PtStatesEditor = ({ value, onSave, children }: EditorProps<{ states
             <p className='text-xs text-slate-500'>
               {matched.length > 0
                 ? `Matches: ${matched.join(', ')}`
-                : 'Matches no location yet — nobody is taxed here.'}
+                : 'Matches no location yet, nobody is taxed here.'}
             </p>
             <div className='overflow-x-auto'>
               <table className='text-xs'>
@@ -572,7 +572,7 @@ interface AwardRow {
   cadence: AwardCatalogEntry['cadence'];
   valueInr: string;
   team: boolean;
-  /** Existing codes are fixed — nominations reference them. */
+  /** Existing codes are fixed, nominations reference them. */
   isNew: boolean;
 }
 
@@ -598,7 +598,7 @@ export const AwardCatalogEditor = ({
     e.preventDefault();
     const codes = rows.map((r) => r.code.trim());
     if (new Set(codes).size !== codes.length) {
-      setLocalError('Two awards share a code — codes must be unique.');
+      setLocalError('Two awards share a code, codes must be unique.');
       return;
     }
     setLocalError(null);
@@ -858,7 +858,7 @@ const pctOrNull = (s: string): number | null => (s.trim() === '' ? null : Number
 
 /**
  * Department KPI targets (`performance.departmentTargets`): the company
- * targets, then one optional row per department — its KPI line and its own
+ * targets, then one optional row per department, its KPI line and its own
  * targets (blank = the company's).
  */
 export const DepartmentTargetsEditor = ({
@@ -1033,7 +1033,7 @@ export const PayslipHeaderEditor = ({ value, onSave, children }: EditorProps<Pay
     }
     if (file.size > LOGO_MAX_BYTES) {
       setLogoError(
-        `The logo must be under ${LOGO_MAX_BYTES / 1024} KB — this one is ${Math.ceil(file.size / 1024)} KB.`,
+        `The logo must be under ${LOGO_MAX_BYTES / 1024} KB, this one is ${Math.ceil(file.size / 1024)} KB.`,
       );
       return;
     }

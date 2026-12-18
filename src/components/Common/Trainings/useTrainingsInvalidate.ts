@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-/** Every cached trainings view — refreshed after any change. */
+/** Every cached trainings view, refreshed after any change. */
 export const useTrainingsInvalidate = () => {
   const queryClient = useQueryClient();
   return () => {

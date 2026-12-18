@@ -39,7 +39,7 @@ const NavLinks = ({ items }: { items: NavPage[] }) => (
 );
 
 /**
- * The employee menu under its headings (Me — no heading —, Work, My team,
+ * The employee menu under its headings (Me, no heading,, Work, My team,
  * Company, Hiring); a heading shows only when something under it does.
  */
 const GroupedLinks = ({ items }: { items: NavPage[] }) => {
@@ -127,9 +127,9 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
   useEffect(() => setMenuOpen(false), [pathname]);
 
   // An admin account is the ADMINISTRATION concept, not a person: no
-  // employee surfaces at all — it lives in the Admin console (roles &
+  // employee surfaces at all, it lives in the Admin console (roles &
   // permissions). Landing anywhere else bounces it to /admin. For everyone
-  // else, team views only make sense for an RM. Hiding is UX, not security —
+  // else, team views only make sense for an RM. Hiding is UX, not security,
   // the backend enforces the real rules regardless.
   useEffect(() => {
     if (isAdmin && !pathname.startsWith(ADMIN_ROUTE) && !pathname.startsWith(HR_ROUTE)) {
@@ -169,7 +169,7 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
           onClick={() => setMenuOpen(false)}
         />
       )}
-      {/* Pinned to the viewport: the page scrolls, the sidebar doesn't — the
+      {/* Pinned to the viewport: the page scrolls, the sidebar doesn't, the
           nav list below scrolls on its own when it outgrows the screen. */}
       <aside
         className={cn(

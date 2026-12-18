@@ -14,7 +14,7 @@ export interface Ranked {
 
 /**
  * Who to talk to next (learner, 2026-11-16): each report scored from what is
- * already on record, highest first. A point list, not a verdict —
+ * already on record, highest first. A point list, not a verdict,
  *   +3 no roadmap conversation open and no award in 90 days (growth is quiet);
  *   +2 goal attainment under the department target past mid-quarter;
  *   +1 per Daily KPI flag today (max 3);
@@ -50,7 +50,7 @@ export const rankTalkNext = (
       }
       if (k?.alerts.some((a) => a.code === 'attainment_below_target')) {
         score += 2;
-        reasons.push(`Goals at ${k.goals.attainment}% — target ${k.targets.attainmentPct}%`);
+        reasons.push(`Goals at ${k.goals.attainment}%, target ${k.targets.attainmentPct}%`);
       }
       const flags = (k?.alerts ?? []).filter((a) => a.code !== 'attainment_below_target');
       if (flags.length > 0) {

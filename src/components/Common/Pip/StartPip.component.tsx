@@ -42,7 +42,7 @@ const StartPip = ({ employeeId, onDone }: { employeeId: string; onDone: () => vo
   return (
     <div className='space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm'>
       <p className='text-xs text-slate-500'>
-        Runs for 60 days from the start date. It starts straight away — the employee and HR get a
+        Runs for 60 days from the start date. It starts straight away, the employee and HR get a
         bell. At the end you record passed, one 30-day extension, or not passed.
       </p>
       <label className='block text-xs font-medium text-slate-600'>

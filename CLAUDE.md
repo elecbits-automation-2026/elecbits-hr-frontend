@@ -35,7 +35,7 @@ When in doubt, **match the surrounding code**. The API and database live in the 
 ## 2. Copy and tone
 
 The users are employees, managers, HR and Admin, not engineers. Labels, hints, toasts, errors,
-dialogs and empty states are short, plain and friendly. No em dash (`—`) in anything a user can
+dialogs and empty states are short, plain and friendly. No em dash (`-`) in anything a user can
 read (comments are fine). Never show permission keys or error codes on screen.
 
 ## 3. Standing decisions

@@ -7,7 +7,7 @@ import { api } from '@utils/axiosInstance';
  * Auth flows (design doc §5): sign in, claim the record HRBP created, and the
  * one-time org claim. Each stores the returned session so the interceptor can
  * attach the token; the server also sets the httpOnly refresh cookie the
- * interceptor renews it with. Every session change clears the query cache —
+ * interceptor renews it with. Every session change clears the query cache,
  * cached "my" data must never carry over to the next person.
  */
 export const authService = {

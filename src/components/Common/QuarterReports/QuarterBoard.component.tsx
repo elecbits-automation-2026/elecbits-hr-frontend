@@ -11,7 +11,7 @@ import QuarterReportCard from './QuarterReportCard.component';
  * Pick a quarter, see the team overview and each person's frozen report.
  * HR (`canClose`) also closes quarters. `scope='hr'` (default) shows the
  * people the viewer manages plus their HR reach; `scope='rm'` (the personal
- * My performance board) only the people they manage — the server filters.
+ * My performance board) only the people they manage, the server filters.
  */
 const QuarterBoard = ({
   canClose = false,
@@ -69,7 +69,7 @@ const QuarterBoard = ({
       {cycle && !cycle.closedAt && (
         <div className='rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600'>
           <p>
-            {cycle.name} ({cycle.startDate} → {cycle.endDate}) is still open — goals can still
+            {cycle.name} ({cycle.startDate} → {cycle.endDate}) is still open, goals can still
             change and no reports exist yet.
           </p>
           {canClose && (
@@ -139,7 +139,7 @@ const QuarterBoard = ({
                       <td className='py-1.5 pr-3 text-slate-700'>{t.rm?.name ?? 'No manager'}</td>
                       <td className='py-1.5 pr-3 text-right tabular-nums'>{t.people}</td>
                       <td className='py-1.5 pr-3 text-right tabular-nums'>
-                        {t.averageScore ?? '—'}
+                        {t.averageScore ?? '-'}
                       </td>
                       <td className='py-1.5 pr-3 text-right tabular-nums'>{t.bands.E3}</td>
                       <td className='py-1.5 pr-3 text-right tabular-nums'>{t.bands.E2}</td>

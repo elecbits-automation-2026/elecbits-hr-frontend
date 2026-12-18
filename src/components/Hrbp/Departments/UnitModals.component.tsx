@@ -14,7 +14,7 @@ const primaryBtn =
 const secondaryBtn =
   'rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50';
 
-/** Everything the page caches about units — refreshed after any change. */
+/** Everything the page caches about units, refreshed after any change. */
 const useInvalidate = () => {
   const queryClient = useQueryClient();
   return () => {
@@ -54,7 +54,7 @@ const Shell = ({
 const ErrorLine = ({ error }: { error: unknown }) =>
   error ? <p className='text-sm text-red-600'>{apiErrorMessage(error)}</p> : null;
 
-/** Ids of the unit and everything below it — never offered as its new parent. */
+/** Ids of the unit and everything below it, never offered as its new parent. */
 const subtreeIds = (all: Department[], id: string): Set<string> => {
   const out = new Set([id]);
   let grew = true;
@@ -72,7 +72,7 @@ const subtreeIds = (all: Department[], id: string): Set<string> => {
 
 /**
  * Add or edit a unit: name, kind and where it sits. A chapter sits outside the
- * tree (no parent); only an empty unit can become one — the backend says why
+ * tree (no parent); only an empty unit can become one, the backend says why
  * when it can't. Moving a unit never changes anyone's access.
  */
 export const UnitModal = ({
@@ -167,7 +167,7 @@ export const UnitModal = ({
               value={parentId}
               onChange={(e) => setParentId(e.target.value)}
             >
-              <option value=''>— Top level —</option>
+              <option value=''>Top level</option>
               {parents.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name} ({KIND_LABEL[d.kind].toLowerCase()})
@@ -323,7 +323,7 @@ export const HeadModal = ({
 
 /**
  * Who is assigned to a unit. People are moved here through their record
- * (employees.department_id) — that DOES move their department-wide access and
+ * (employees.department_id), that DOES move their department-wide access and
  * approvals. A chapter has no assigned members.
  */
 export const MembersModal = ({
@@ -355,10 +355,10 @@ export const MembersModal = ({
   const moving = current.find((p) => p.id === homeId);
 
   return (
-    <Shell title={`${unit.name} — members`} onClose={onClose}>
+    <Shell title={`${unit.name}, members`} onClose={onClose}>
       {isChapter ? (
         <p className='text-sm text-slate-500'>
-          A chapter has no assigned members — people are assigned to a division or department.
+          A chapter has no assigned members, people are assigned to a division or department.
         </p>
       ) : (
         <section className='space-y-2'>
@@ -395,7 +395,7 @@ export const MembersModal = ({
                 .filter((p) => p.departmentId !== unit.id)
                 .map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — {nameOf(p.departmentId) ?? 'no department'}
+                    {p.name}, {nameOf(p.departmentId) ?? 'no department'}
                   </option>
                 ))}
             </select>

@@ -52,7 +52,7 @@ const EMPTY: Draft = {
 /**
  * Where PR puts someone ON payroll: set the CTC (which is what makes payslip
  * generation include them) plus the recurring entries and bank details. PF,
- * PT and the salary structure are computed by the sheet engine — nothing to
+ * PT and the salary structure are computed by the sheet engine, nothing to
  * type here. The people list is the whole org (invited joiners included, so
  * salary is ready before day one); opening a record goes through the
  * pr.payroll.compensation door.
@@ -67,7 +67,7 @@ const CompensationPanel = () => {
     queryKey: ['payroll-people'],
     queryFn: payrollApi.people,
   });
-  // Who already has a CTC — the TDS list only contains people on payroll.
+  // Who already has a CTC, the TDS list only contains people on payroll.
   const onPayroll = useQuery({ queryKey: ['payroll-tds'], queryFn: payrollApi.tdsEstimates });
   const salary = useQuery({
     queryKey: ['employee-salary', selectedId],
@@ -241,7 +241,7 @@ const CompensationPanel = () => {
         <div className='space-y-4 lg:col-span-2'>
           <div className='rounded-xl border border-slate-200 bg-white p-5'>
             <p className='text-sm text-slate-500'>
-              Pick a person. Setting a CTC is what puts them on payroll — the next run generation
+              Pick a person. Setting a CTC is what puts them on payroll, the next run generation
               includes them; clearing it moves them to the run's "skipped" list.
             </p>
           </div>
@@ -257,7 +257,7 @@ const CompensationPanel = () => {
             <div className='space-y-4'>
               <p className='text-xs text-slate-500'>
                 The payslip engine computes PF (both sides), PT and the Basic 50 / HRA 25 / LTA 10
-                structure from the CTC — only the entries below are typed in. Monthly TDS usually
+                structure from the CTC, only the entries below are typed in. Monthly TDS usually
                 comes from the TDS calculator's Apply button.
               </p>
               <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
@@ -409,7 +409,7 @@ const CompensationPanel = () => {
                 </p>
                 {bankHidden ? (
                   <p className='rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500'>
-                    Hidden — bank details need the separate bank-details access
+                    Hidden, bank details need the separate bank-details access
                     (pr.payroll.bank_details).
                   </p>
                 ) : (
@@ -447,7 +447,7 @@ const CompensationPanel = () => {
               <div className='border-t border-slate-100 pt-4'>
                 <div className='flex flex-wrap items-center justify-between gap-3'>
                   <p className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-                    Live breakup — what month one pays
+                    Live breakup, what month one pays
                   </p>
                   <div className='flex items-center gap-3 text-xs text-slate-500'>
                     <label className='flex items-center gap-1.5'>
@@ -479,7 +479,7 @@ const CompensationPanel = () => {
                 </div>
                 {(!ctcNum || ctcNum <= 0) && (
                   <p className='mt-2 text-sm text-slate-500'>
-                    Type an annual CTC above and the breakup appears here — saving the CTC is what
+                    Type an annual CTC above and the breakup appears here, saving the CTC is what
                     puts them on payroll.
                   </p>
                 )}
@@ -496,9 +496,9 @@ const CompensationPanel = () => {
                           breakup.data && set('tdsAmount', String(breakup.data.tdsPerMonth))
                         }
                         className='rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100'
-                        title='Copies the full-year projection into the TDS/month field above — saved with the record'
+                        title='Copies the full-year projection into the TDS/month field above, saved with the record'
                       >
-                        Use estimated TDS — ₹
+                        Use estimated TDS, ₹
                         {breakup.data.tdsPerMonth.toLocaleString('en-IN', {
                           maximumFractionDigits: 2,
                         })}

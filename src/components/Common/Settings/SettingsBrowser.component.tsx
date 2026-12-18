@@ -34,7 +34,7 @@ const SettingRow = ({ setting }: { setting: OrgSetting }) => {
             )}
             {!setting.live && (
               <span
-                title='No feature reads this setting yet — saving stores it for later.'
+                title='No feature reads this setting yet, saving stores it for later.'
                 className='rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700'
               >
                 not wired yet
@@ -73,7 +73,7 @@ const SettingRow = ({ setting }: { setting: OrgSetting }) => {
 };
 
 /**
- * Settings, one area at a time (learner, 2026-11-05 — the long single list was
+ * Settings, one area at a time (learner, 2026-11-05, the long single list was
  * "a very bad UI"): a list of areas on the left (chips on phones), a search
  * across every setting, and compact rows showing each value in words.
  * `areas` limits which areas appear (HR sees its own); `extra` adds sections

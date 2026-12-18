@@ -54,7 +54,7 @@ const pctTone = (p: number): string =>
   p >= 90 ? 'text-green-700' : p >= 75 ? 'text-amber-600' : 'text-red-600';
 
 /**
- * The minimum a caller must know about somebody to open their sheet — both
+ * The minimum a caller must know about somebody to open their sheet, both
  * the My Team roster row and the HR People row satisfy it.
  */
 export interface SheetPerson {
@@ -98,7 +98,7 @@ const Card = ({
 /**
  * The RM's read-only 360° of one report (adopted from the old HR tool's
  * PersonSheet): identity, this quarter's goals, the last updates they wrote,
- * attendance this month, leave balances and growth state — and deliberately
+ * attendance this month, leave balances and growth state, and deliberately
  * NO pay. Menstrual leave never reaches this view (the backend strips it),
  * and nothing on this sheet writes to their record.
  */
@@ -112,7 +112,7 @@ const PersonSheet = ({
   /** This month's classified days (team or org attendance query; may be empty). */
   days: AttendanceDay[];
   onClose: () => void;
-  /** Omitted where the feedback modal isn't wired — the button hides. */
+  /** Omitted where the feedback modal isn't wired, the button hides. */
   onNote?: (m: SheetPerson) => void;
 }) => {
   const today = todayStr();
@@ -181,20 +181,20 @@ const PersonSheet = ({
 
   const stats: Array<{ n: string; label: string; tone?: string }> = [
     {
-      n: g?.attainment === null || g?.attainment === undefined ? '—' : `${g.attainment}%`,
+      n: g?.attainment === null || g?.attainment === undefined ? '-' : `${g.attainment}%`,
       label: 'goal attainment',
       tone: g?.attainment != null ? pctTone(g.attainment) : undefined,
     },
     {
-      n: attPct === null ? '—' : `${attPct}%`,
+      n: attPct === null ? '-' : `${attPct}%`,
       label: 'attendance this month',
       tone: attPct !== null ? pctTone(attPct) : undefined,
     },
     { n: `${theirUpdates.length}`, label: 'updates, last 14 days' },
-    // career/team is chain-scoped — on the HR People page the row may be
-    // missing for someone outside the viewer's chain; '—' beats a false 0.
+    // career/team is chain-scoped, on the HR People page the row may be
+    // missing for someone outside the viewer's chain; '-' beats a false 0.
     {
-      n: careerRow ? `${awards}` : '—',
+      n: careerRow ? `${awards}` : '-',
       label: awards === 1 ? 'award on the board' : 'awards on the board',
     },
   ];
@@ -283,7 +283,7 @@ const PersonSheet = ({
             {goals.error && <p className='text-sm text-red-600'>{apiErrorMessage(goals.error)}</p>}
             {g && g.goals.length === 0 && (
               <p className='text-sm text-slate-500'>
-                No goals written for this quarter — a quarter with nothing written can&apos;t be
+                No goals written for this quarter, a quarter with nothing written can&apos;t be
                 reviewed at the end of it. Set them from <b>Goals &amp; updates</b>.
               </p>
             )}
@@ -330,7 +330,7 @@ const PersonSheet = ({
             <Card title='Last work updates'>
               {theirUpdates.length === 0 ? (
                 <p className='text-sm text-slate-500'>
-                  Nothing on the sheet in two weeks — either they haven&apos;t started writing, or
+                  Nothing on the sheet in two weeks, either they haven&apos;t started writing, or
                   nobody told them the sheet exists. Both are worth five minutes.
                 </p>
               ) : (
@@ -374,7 +374,7 @@ const PersonSheet = ({
                   <p className='text-sm text-slate-500'>No working days recorded yet.</p>
                 ) : (
                   <>
-                    {/* One stacked bar — every state owns its app-wide hue. */}
+                    {/* One stacked bar, every state owns its app-wide hue. */}
                     <div className='flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100'>
                       {counts.present > 0 && (
                         <div
@@ -493,7 +493,7 @@ const PersonSheet = ({
                 <div className='space-y-1.5 text-sm'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <span className='text-2xl font-semibold tabular-nums text-slate-800'>
-                      {latestReport.finalScore ?? '—'}
+                      {latestReport.finalScore ?? '-'}
                     </span>
                     {latestReport.finalBand && (
                       <span
@@ -504,13 +504,13 @@ const PersonSheet = ({
                     )}
                   </div>
                   <p className='text-xs text-slate-500'>
-                    computed {latestReport.computedScore ?? '—'}
+                    computed {latestReport.computedScore ?? '-'}
                     {latestReport.adjustedByName &&
                       ` · final set by ${latestReport.adjustedByName}`}
                     {' · '}updates {latestReport.updates.submitted}/{latestReport.updates.expected}
                     {' · '}attendance{' '}
                     {latestReport.attendance.attendancePct === null
-                      ? '—'
+                      ? '-'
                       : `${latestReport.attendance.attendancePct}%`}
                   </p>
                   {(quarterReports.data?.length ?? 0) > 1 && (
@@ -518,7 +518,7 @@ const PersonSheet = ({
                       Earlier:{' '}
                       {quarterReports
                         .data!.slice(1, 4)
-                        .map((r) => `${r.cycleName} ${r.finalScore ?? '—'}`)
+                        .map((r) => `${r.cycleName} ${r.finalScore ?? '-'}`)
                         .join(' · ')}
                     </p>
                   )}
@@ -625,7 +625,7 @@ const PersonSheet = ({
             </div>
             {dueConversation && (
               <p className='mt-2 text-xs text-slate-500'>
-                Nothing recognized and no roadmap open — that combination is how somebody good
+                Nothing recognized and no roadmap open, that combination is how somebody good
                 starts looking elsewhere without saying anything first.
               </p>
             )}
@@ -652,7 +652,7 @@ const PersonSheet = ({
           {/* ── footer ── */}
           <div className='flex flex-wrap items-center justify-between gap-3 pb-1'>
             <p className='max-w-md text-xs text-slate-500'>
-              No pay on this sheet, and nothing here changes their record — roadmap notes are the
+              No pay on this sheet, and nothing here changes their record, roadmap notes are the
               one thing you can add. None of it replaces asking them.
             </p>
             {onNote && (

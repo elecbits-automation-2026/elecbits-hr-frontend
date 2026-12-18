@@ -100,7 +100,7 @@ const PolicyStep = ({ task, onChanged }: { task: OnboardingTask; onChanged: () =
     onSuccess: onChanged,
   });
   if (!task.policyId) {
-    return <span className='shrink-0 text-xs text-slate-500'>Not published yet — ask HR</span>;
+    return <span className='shrink-0 text-xs text-slate-500'>Not published yet, ask HR</span>;
   }
   return (
     <div className='flex shrink-0 flex-col items-end gap-1'>
@@ -119,7 +119,7 @@ const PolicyStep = ({ task, onChanged }: { task: OnboardingTask; onChanged: () =
           onClick={() => ack.mutate()}
           className='rounded-md bg-brand-600 px-2.5 py-1 font-medium text-white hover:bg-brand-500 disabled:opacity-50'
         >
-          {ack.isPending ? 'Saving…' : 'I have read it — acknowledge'}
+          {ack.isPending ? 'Saving…' : 'I have read it, acknowledge'}
         </button>
       </div>
       {(open.error ?? ack.error) && (
@@ -196,7 +196,7 @@ const TickStep = ({ task, onChanged }: { task: OnboardingTask; onChanged: () => 
 
 /**
  * The three-phase checklist, shared by the joiner's page, the RM's "My team"
- * tab and the HR drill-in. Each step is acted on only by its OWNER — the
+ * tab and the HR drill-in. Each step is acted on only by its OWNER, the
  * server says so per step (`canAct`, learner 2026-11-05). A hand tick needs a
  * note of what was done; the Code of Conduct is acknowledged right here by
  * the joiner; document steps complete by uploading the file; the account and
@@ -214,7 +214,7 @@ const OnboardingChecklist = ({
   onChanged: () => void;
 }) => {
   const labels = selfView ? OWNER_LABEL_SELF : OWNER_LABEL;
-  // The phase of the next open step — the old tool's "you are here".
+  // The phase of the next open step, the old tool's "you are here".
   const current = currentPhaseOf(journey.tasks);
   return (
     <div className='space-y-4'>

@@ -36,7 +36,7 @@ export const JdPage = ({ c, roleTitle }: { c: Partial<JdContent>; roleTitle: str
         ).map(([k, v]) => (
           <div key={k}>
             <p className='font-bold text-slate-900'>{k}</p>
-            <p className='mt-1 text-sm'>{v || '—'}</p>
+            <p className='mt-1 text-sm'>{v || '-'}</p>
           </div>
         ))}
       </div>
@@ -56,7 +56,7 @@ export const JdPage = ({ c, roleTitle }: { c: Partial<JdContent>; roleTitle: str
       </section>
 
       <section className='space-y-2 px-2'>
-        <Heading>About the Business Unit —</Heading>
+        <Heading>About the Business Unit,</Heading>
         <p className='whitespace-pre-wrap text-sm leading-7'>{text(c.businessUnit)}</p>
       </section>
 

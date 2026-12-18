@@ -21,7 +21,7 @@ const BORDER: Record<Insight['severity'], string> = {
 
 /**
  * The RM's exception-first team panel (user decision): only deviations are
- * listed — a healthy team reads as one quiet "all clear" line — plus two
+ * listed, a healthy team reads as one quiet "all clear" line, plus two
  * small charts that make the gaps visible. Insight computation lives in the
  * pluggable registry (src/insights); future domains (KPI tracking, worksheet
  * compliance) add sources there without touching this component.
@@ -38,7 +38,7 @@ const TeamInsights = () => {
       recipient: i.person,
       type: 'concern',
       body: `Hi ${i.person.name.split(' ')[0]}, regarding your attendance this month: ${i.detail}. Let's talk if something's getting in the way.`,
-      evidence: `${i.title} — ${i.detail} · ${month}`,
+      evidence: `${i.title}, ${i.detail} · ${month}`,
     });
   };
 
@@ -46,19 +46,19 @@ const TeamInsights = () => {
     setDraft({
       recipient: person,
       type: 'appreciation',
-      body: `Hi ${person.name.split(' ')[0]}, just a note to say your consistency this month hasn't gone unnoticed — ${presentDays} days present and on top of things. Thank you!`,
+      body: `Hi ${person.name.split(' ')[0]}, just a note to say your consistency this month hasn't gone unnoticed, ${presentDays} days present and on top of things. Thank you!`,
       evidence: `Month so far: ${presentDays} present days · ${month}`,
     });
   };
 
-  // Same query keys as the Team pages — the cache is shared both ways.
+  // Same query keys as the Team pages, the cache is shared both ways.
   const team = useQuery({
     queryKey: ['team-attendance', month],
     queryFn: () => attendanceApi.team(month),
   });
   const teamLeaves = useQuery({ queryKey: ['team-leaves'], queryFn: leavesApi.listTeam });
   const teamWfh = useQuery({ queryKey: ['team-wfh'], queryFn: attendanceApi.teamWfh });
-  // Same keys as the performance page — the cache is shared both ways.
+  // Same keys as the performance page, the cache is shared both ways.
   const teamGoals = useQuery({ queryKey: ['team-goals'], queryFn: performanceApi.teamGoals });
   const teamUpdates = useQuery({
     queryKey: ['team-work-updates'],
@@ -91,7 +91,7 @@ const TeamInsights = () => {
           </h3>
           {insights.length === 0 ? (
             <p className='text-sm text-slate-500'>
-              All clear — no late streaks, absences or waiting requests.
+              All clear, no late streaks, absences or waiting requests.
             </p>
           ) : (
             <ul className='space-y-2'>
@@ -102,7 +102,7 @@ const TeamInsights = () => {
                 >
                   <div className='text-slate-800'>
                     {i.person && <b>{i.person.name}</b>}
-                    {i.person ? ' — ' : ''}
+                    {i.person ? ', ' : ''}
                     {i.title}
                   </div>
                   <div className='mt-0.5 flex items-baseline justify-between gap-3 text-xs text-slate-500'>
@@ -113,7 +113,7 @@ const TeamInsights = () => {
                           type='button'
                           onClick={() => draftFromInsight(i)}
                           className='text-brand-600 hover:underline'
-                          title='Drafts a note from this evidence — you review and send'
+                          title='Drafts a note from this evidence, you review and send'
                         >
                           draft note
                         </button>
@@ -149,7 +149,7 @@ const TeamInsights = () => {
               onAppreciate={draftAppreciation}
             />
           </div>
-          {/* ONE legend for both charts — every state owns exactly one hue. */}
+          {/* ONE legend for both charts, every state owns exactly one hue. */}
           <div className='flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-2 text-xs text-slate-500'>
             <span>
               <span className='mr-1 inline-block h-2 w-2 rounded-sm bg-green-500' />

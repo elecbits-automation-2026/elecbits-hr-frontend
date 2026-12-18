@@ -11,7 +11,7 @@ import { api } from '@utils/axiosInstance';
 /**
  * Leave requests. `/mine`, `/balances` and `/team` are self-scoped (the
  * backend keys them to the caller); the bare list is the HR queue behind
- * hrbp.leaves. A decision is approve/decline — the backend works out whether
+ * hrbp.leaves. A decision is approve/decline, the backend works out whether
  * the caller fills the RM slot, the HR slot, or both.
  */
 export const leavesApi = {
@@ -37,7 +37,7 @@ export const leavesApi = {
   /** Who a request of this type would go to (the same rule the backend raises with). */
   approvalRoute: async (type: LeaveRequest['type']): Promise<LeaveApprovalRoute> =>
     (await api.get<LeaveApprovalRoute>('/leaves/approval-route', { params: { type } })).data,
-  /** Working days in a full-day range — the server's own count (working Saturdays, holidays). */
+  /** Working days in a full-day range, the server's own count (working Saturdays, holidays). */
   dayCount: async (
     startDate: string,
     endDate: string,

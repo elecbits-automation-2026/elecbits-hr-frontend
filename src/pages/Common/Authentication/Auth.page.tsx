@@ -26,8 +26,8 @@ const EyeIcon = ({ off }: { off: boolean }) => (
 
 /**
  * Sign in / claim screen (design doc §5.4). One form, two modes:
- *  - "Sign in": the account already exists — password sign-in.
- *  - "Claim my record": first sign-in — connects to the record HRBP created
+ *  - "Sign in": the account already exists, password sign-in.
+ *  - "Claim my record": first sign-in, connects to the record HRBP created
  *    (no self-registration; company email only). Claiming requires the
  *    single-use invite token from the link HR shared (?claim=…); knowing a
  *    colleague's email is never enough.
@@ -66,7 +66,7 @@ const AuthPage = () => {
         className='w-full max-w-sm space-y-4 rounded-xl bg-white p-8 shadow-sm'
       >
         <div className='flex items-center gap-3'>
-          {/* The app icon (public/icons) — the same mark as the browser tab. */}
+          {/* The app icon (public/icons), the same mark as the browser tab. */}
           <img src='/icons/icon-192.png' alt='' className='h-10 w-10 shrink-0 rounded-lg' />
           <div>
             <h1 className='text-xl font-bold text-brand-600'>Elecbits HR</h1>

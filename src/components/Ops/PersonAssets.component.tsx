@@ -7,7 +7,7 @@ import { holds } from '@utils/sections';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 
 /**
- * Person sheet, OPS only: what they hold (read-only — changes happen in
+ * Person sheet, OPS only: what they hold (read-only, changes happen in
  * Assets). Renders nothing for anyone without OPS asset access.
  */
 const PersonAssets = ({ employeeId }: { employeeId: string }) => {

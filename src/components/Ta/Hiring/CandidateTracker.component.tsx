@@ -39,7 +39,7 @@ const useRefresh = () => {
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => (
   <div>
     <p className={label}>{k}</p>
-    <p className='text-sm text-slate-700'>{v || '—'}</p>
+    <p className='text-sm text-slate-700'>{v || '-'}</p>
   </div>
 );
 

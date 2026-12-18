@@ -26,7 +26,7 @@ export const performanceApi = {
     (await api.get<MyGoals>(`/goals/team/${employeeId}`)).data,
   createGoal: async (input: CreateGoalInput): Promise<Goal> =>
     (await api.post<Goal>('/goals', input)).data,
-  /** Edit a goal's definition — RM-or-HR, open quarter only. */
+  /** Edit a goal's definition, RM-or-HR, open quarter only. */
   updateGoal: async (id: string, input: UpdateGoalInput): Promise<Goal> =>
     (await api.patch<Goal>(`/goals/${id}`, input)).data,
   deleteGoal: async (id: string): Promise<void> => {
@@ -42,7 +42,7 @@ export const performanceApi = {
   /** One report's recent updates (RM-or-HR, service-gated). */
   teamMemberUpdates: async (employeeId: string, days?: number): Promise<WorkUpdate[]> =>
     (await api.get<WorkUpdate[]>(`/work-updates/team/${employeeId}`, { params: { days } })).data,
-  /** Today's update, or — with a past `date` — a late entry for a missed day. */
+  /** Today's update, or, with a past `date`, a late entry for a missed day. */
   submitUpdate: async (input: {
     note: string;
     goalIds?: string[];

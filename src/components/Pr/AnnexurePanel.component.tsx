@@ -21,14 +21,14 @@ export const BreakdownTable = ({ data }: { data: SalaryAnnexure }) => {
     { label: 'LTA (10%)', monthly: data.lta },
     { label: 'Special allowance', monthly: data.specialAllowance, note: 'balancing figure' },
     {
-      label: 'PF — employer',
+      label: 'PF, employer',
       monthly: data.pfEmployer,
       note: 'blended 16/14-day rule, same as the payslip',
     },
     ...(data.esicEmployer > 0
       ? [
           {
-            label: 'ESIC — employer',
+            label: 'ESIC, employer',
             monthly: data.esicEmployer,
             note: '3.25% of ESIC wages, inside CTC',
           },
@@ -39,9 +39,9 @@ export const BreakdownTable = ({ data }: { data: SalaryAnnexure }) => {
       monthly: data.grossSalary,
       note: data.esicEmployer > 0 ? 'CTC − employer PF − employer ESIC' : 'CTC − employer PF',
     },
-    { label: 'PF — employee', monthly: data.pfEmployee, deduction: true },
+    { label: 'PF, employee', monthly: data.pfEmployee, deduction: true },
     ...(data.esicEmployee > 0
-      ? [{ label: 'ESIC — employee', monthly: data.esicEmployee, deduction: true }]
+      ? [{ label: 'ESIC, employee', monthly: data.esicEmployee, deduction: true }]
       : []),
     { label: 'Professional tax', monthly: data.professionalTax, deduction: true },
     { label: 'Health insurance', monthly: data.healthInsurance, deduction: true },
@@ -114,7 +114,7 @@ export const BreakdownTable = ({ data }: { data: SalaryAnnexure }) => {
         </table>
       </div>
       <p className='mt-2 text-xs text-slate-500'>
-        Net take-home is AFTER professional tax and estimated TDS — what actually lands in the bank
+        Net take-home is AFTER professional tax and estimated TDS, what actually lands in the bank
         in a full month.
       </p>
     </div>
@@ -122,7 +122,7 @@ export const BreakdownTable = ({ data }: { data: SalaryAnnexure }) => {
 };
 
 /**
- * Standalone offer calculator — for CANDIDATES who aren't employees yet.
+ * Standalone offer calculator, for CANDIDATES who aren't employees yet.
  * Shown in the Compensation tab when no person is selected; picking a person
  * swaps in the same breakup wired to their salary record instead.
  */
@@ -163,7 +163,7 @@ const AnnexurePanel = () => {
     <div className='rounded-xl border border-slate-200 bg-white p-5'>
       <p className='mb-3 text-xs text-slate-500'>
         Price an offer for a CANDIDATE (not on the roster yet): the annexure an offer letter
-        promises, computed by the payslip engine. Nothing is stored — once they join, pick them on
+        promises, computed by the payslip engine. Nothing is stored, once they join, pick them on
         the left and the same breakup drives their compensation record.
       </p>
 

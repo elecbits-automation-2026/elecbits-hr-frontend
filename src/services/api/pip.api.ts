@@ -8,7 +8,7 @@ import { api } from '@utils/axiosInstance';
 export const pipApi = {
   list: async (employeeId?: string): Promise<Pip[]> =>
     (await api.get<Pip[]>('/pips', { params: employeeId ? { employeeId } : {} })).data,
-  /** The RM — or HR when the person has no RM — and nothing running. */
+  /** The RM, or HR when the person has no RM, and nothing running. */
   canStart: async (employeeId: string): Promise<boolean> =>
     (await api.get<{ canStart: boolean }>(`/pips/can-start/${employeeId}`)).data.canStart,
   create: async (input: CreatePipInput): Promise<Pip> => (await api.post<Pip>('/pips', input)).data,

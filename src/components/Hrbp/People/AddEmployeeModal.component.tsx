@@ -17,7 +17,7 @@ const labelClass = 'block text-xs font-medium text-slate-600';
 /**
  * Top-down employee creation (§5.3): the reporting manager is required and
  * must already exist, so the RM select is fed from the same roster the page
- * shows. The backend attaches the Employee role and writes the audit row —
+ * shows. The backend attaches the Employee role and writes the audit row,
  * this form only collects the record.
  */
 const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
@@ -27,7 +27,7 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
   const [middleName, setMiddleName] = useState('');
   const [lastName, setLastName] = useState('');
   const [email, setEmail] = useState('');
-  // null until HR types one — the suggested next code shows meanwhile.
+  // null until HR types one, the suggested next code shows meanwhile.
   const [typedCode, setTypedCode] = useState<string | null>(null);
   const [phone, setPhone] = useState('');
   const [reportsTo, setReportsTo] = useState('');
@@ -75,7 +75,7 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    // The backend schema is strict and phone has a min length — send only
+    // The backend schema is strict and phone has a min length, send only
     // the optional fields that actually hold a value. The full name is
     // derived server-side from first + middle + last.
     const input: CreateEmployeeInput = {
@@ -200,7 +200,7 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
             <option value=''>Select a manager…</option>
             {managers.map((m) => (
               <option key={m.id} value={m.id}>
-                {m.name} — {m.employeeCode}
+                {m.name}, {m.employeeCode}
               </option>
             ))}
           </select>
@@ -265,7 +265,7 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
               onChange={(e) => setEmploymentType(e.target.value as '' | EmploymentType)}
               className={inputClass}
             >
-              <option value=''>—</option>
+              <option value=''>-</option>
               {EMPLOYMENT_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {t}

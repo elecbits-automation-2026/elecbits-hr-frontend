@@ -58,7 +58,7 @@ const RoleEditor = ({
           aria-label='Role name'
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder='Role name (e.g. HR — leave only)'
+          placeholder='Role name (e.g. HR, leave only)'
           className='rounded-md border border-slate-300 px-3 py-2 text-sm'
         />
         <input
@@ -388,7 +388,7 @@ const EmployeeAccessPanel = ({ tree, roles }: { tree: PermissionGroupNode[]; rol
  * Roles & access (docs/permissions-migration-plan.md). Every action is a permission; roles
  * bundle them. The Employee role (the self-service basics) is given to every new employee
  * automatically. Changes apply on the person's next request, nobody changes their own
- * access, and the audit log records every change — all enforced by the server.
+ * access, and the audit log records every change, all enforced by the server.
  */
 const RolesAccessPage = () => {
   const [editing, setEditing] = useState<{ role?: Role; copyOf?: Role } | null>(null);

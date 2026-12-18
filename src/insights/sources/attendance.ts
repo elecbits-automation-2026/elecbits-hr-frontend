@@ -40,7 +40,7 @@ export const attendanceSource: InsightSource = ({ months, today }) => {
         severity: absent >= THRESHOLDS.ABSENT_ALERT ? 'alert' : 'warn',
         person,
         title: 'Unaccounted absence',
-        detail: `${absent} absent day${absent === 1 ? '' : 's'} this month — flows into LOP unless leave covers it`,
+        detail: `${absent} absent day${absent === 1 ? '' : 's'} this month, flows into LOP unless leave covers it`,
         to: TEAM_ATTENDANCE_ROUTE,
       });
     }
@@ -53,7 +53,7 @@ export const attendanceSource: InsightSource = ({ months, today }) => {
         severity: 'warn',
         person,
         title: 'Forgotten checkouts',
-        detail: `${openPunches} day${openPunches === 1 ? '' : 's'} auto-closed as half-day — HRBP can regularize genuine ones`,
+        detail: `${openPunches} day${openPunches === 1 ? '' : 's'} auto-closed as half-day, HRBP can regularize genuine ones`,
         to: TEAM_ATTENDANCE_ROUTE,
       });
     }
@@ -66,7 +66,7 @@ export const attendanceSource: InsightSource = ({ months, today }) => {
         severity: 'info',
         person,
         title: 'Shifted hours pattern',
-        detail: `${compensated} days late in but full hours worked — maybe their natural schedule differs from the zone's`,
+        detail: `${compensated} days late in but full hours worked, maybe their natural schedule differs from the zone's`,
         to: TEAM_ATTENDANCE_ROUTE,
       });
     }

@@ -52,7 +52,7 @@ const ScorecardSummary = ({ app }: { app: Application }) => {
                     </span>
                   )}
                 </td>
-                <td className='py-1.5 pr-2'>{r.interviewerName ?? '—'}</td>
+                <td className='py-1.5 pr-2'>{r.interviewerName ?? '-'}</td>
                 <td className='py-1.5 pr-2 text-right font-mono'>
                   {r.score ? (
                     r.score.roundScore
@@ -63,12 +63,12 @@ const ScorecardSummary = ({ app }: { app: Application }) => {
                   )}
                 </td>
                 <td className='py-1.5 pr-2 text-right font-mono'>
-                  {r.weight === null ? '—' : `${r.weight}%`}
+                  {r.weight === null ? '-' : `${r.weight}%`}
                 </td>
                 <td className='py-1.5 text-right font-mono'>
                   {r.score && r.weight !== null
                     ? Math.round(r.score.roundScore * r.weight) / 100
-                    : '—'}
+                    : '-'}
                 </td>
               </tr>
             ))}
@@ -80,7 +80,7 @@ const ScorecardSummary = ({ app }: { app: Application }) => {
                 </span>
               </td>
               <td className='py-1.5 text-right font-mono'>
-                {app.scoreTotal === null ? '—' : `${app.scoreTotal} / 100`}
+                {app.scoreTotal === null ? '-' : `${app.scoreTotal} / 100`}
               </td>
             </tr>
           </tbody>

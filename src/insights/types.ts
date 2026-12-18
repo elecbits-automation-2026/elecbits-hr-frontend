@@ -33,7 +33,7 @@ export interface TeamInputs {
   goals: TeamGoalsRow[];
   /** Per-report work updates over the last week (empty for non-RMs). */
   updates: TeamUpdatesRow[];
-  /** Local YYYY-MM-DD — sources must not look past it. */
+  /** Local YYYY-MM-DD, sources must not look past it. */
   today: string;
 }
 

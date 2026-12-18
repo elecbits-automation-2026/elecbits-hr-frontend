@@ -159,7 +159,7 @@ const AssetForm = ({
               onChange={(e) => set('holderId')(e.target.value)}
               className={inputClass}
             >
-              <option value=''>Nobody — it belongs to the zone</option>
+              <option value=''>Nobody, it belongs to the zone</option>
               {options.people.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -177,7 +177,7 @@ const AssetForm = ({
               className={inputClass}
             >
               <option value='idle'>Idle</option>
-              <option value='in_use_shared'>In use (shared — router, printer…)</option>
+              <option value='in_use_shared'>In use (shared, router, printer…)</option>
               <option value='needs_repair'>Needs repair</option>
             </select>
           </Field>

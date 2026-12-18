@@ -6,12 +6,12 @@ import { apiErrorMessage } from '@utils/apiError';
 
 const COPY = {
   ops: {
-    title: 'New joiners — assets to issue',
+    title: 'New joiners, assets to issue',
     hint: 'You decide what each joiner gets (laptop, desktop, mobile, ID card…). Issue them from Assets, then mark this done with what you gave.',
   },
   payroll: {
-    title: 'New joiners — salary and bank details',
-    hint: 'Ticks itself once the CTC and bank details are saved under Compensation — it can’t be ticked by hand.',
+    title: 'New joiners, salary and bank details',
+    hint: 'Ticks itself once the CTC and bank details are saved under Compensation, it can’t be ticked by hand.',
   },
 } as const;
 

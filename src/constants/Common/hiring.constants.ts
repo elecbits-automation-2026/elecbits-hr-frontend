@@ -37,9 +37,9 @@ export const EMPLOYMENT_TYPES = ['Full-time', 'Internship', 'Contract', 'Part-ti
 
 export const REQ_STATUS_LABEL: Record<RequisitionStatus, string> = {
   draft: 'Draft',
-  queued: 'Submitted — goes for approval after the deadline',
+  queued: 'Submitted, goes for approval after the deadline',
   submitted: 'Waiting for approval',
-  returned: 'Returned — edit and resubmit',
+  returned: 'Returned, edit and resubmit',
   approved: 'Approved',
   cancelled: 'Cancelled',
   rejected: 'Rejected by HRBP',
@@ -61,7 +61,7 @@ export const quarterOf = (d: Date): string =>
 
 /**
  * Plans a head can look at: the one being planned (first) and the earlier
- * ones back to this quarter — already sent, kept for returned / approved lines.
+ * ones back to this quarter, already sent, kept for returned / approved lines.
  */
 /** First day of a 'YYYY-Qn' quarter, as YYYY-MM-DD: the earliest target joining date for its plan. */
 export const quarterStart = (quarter: string): string => {

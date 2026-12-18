@@ -17,7 +17,7 @@ export const credit = (d: AttendanceDay): number | null => {
 };
 
 /**
- * Attendance % up to `today`: credit over the days that count — week offs,
+ * Attendance % up to `today`: credit over the days that count, week offs,
  * holidays and approved full-day leave are left out; today counts once
  * marked. Null with no countable day yet.
  */
@@ -50,6 +50,6 @@ export const averageHours = (days: AttendanceDay[], today: string) => {
 export const REGULARIZED_OUTLINE =
   'outline-dashed outline-2 outline-offset-[-3px] outline-slate-600';
 
-/** "marked by Farah Khan: forgot to punch" — for tooltips. */
+/** "marked by Farah Khan: forgot to punch", for tooltips. */
 export const regularizedNote = (d: AttendanceDay): string =>
   `marked by ${d.regularizedByName ?? 'HR'}${d.regularizedReason ? `: ${d.regularizedReason}` : ''}`;

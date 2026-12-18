@@ -59,7 +59,7 @@ const JourneyModal = ({ row, onClose }: { row: OnboardingQueueRow; onClose: () =
   );
 };
 
-/** Start a journey by hand — rehires or joiners older than the auto window. */
+/** Start a journey by hand, rehires or joiners older than the auto window. */
 const StartModal = ({ onClose }: { onClose: () => void }) => {
   const queryClient = useQueryClient();
   const [employeeId, setEmployeeId] = useState('');
@@ -83,7 +83,7 @@ const StartModal = ({ onClose }: { onClose: () => void }) => {
       <div className='w-full max-w-md rounded-xl bg-white p-6 shadow-lg'>
         <h2 className='text-lg font-semibold text-slate-800'>Start an onboarding journey</h2>
         <p className='mt-1 text-xs text-slate-500'>
-          Recent joiners get one automatically on their first visit — this is for everyone else.
+          Recent joiners get one automatically on their first visit, this is for everyone else.
         </p>
         <label className='mt-4 block text-sm'>
           <span className='text-slate-600'>Person</span>
@@ -118,7 +118,7 @@ const StartModal = ({ onClose }: { onClose: () => void }) => {
         )}
         {employeeId && !startFrom && (
           <p className='mt-3 text-xs text-amber-700'>
-            No joining date on file — pick a start date to see the phase dates.
+            No joining date on file, pick a start date to see the phase dates.
           </p>
         )}
         {start.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(start.error)}</p>}
@@ -187,7 +187,7 @@ const phaseChip = (row: OnboardingQueueRow) => {
   );
 };
 
-/** Nudge one open journey — once a day; the button says so afterwards. */
+/** Nudge one open journey, once a day; the button says so afterwards. */
 const NudgeButton = ({ row }: { row: OnboardingQueueRow }) => {
   const queryClient = useQueryClient();
   const nudge = useMutation({
@@ -244,7 +244,7 @@ const Stat = ({ label, value, tone }: { label: string; value: number; tone?: str
   </div>
 );
 
-/** Who is onboarding — the HR queue behind hrbp.people. */
+/** Who is onboarding, the HR queue behind hrbp.people. */
 const HrOnboardingPage = () => {
   const [open, setOpen] = useState<OnboardingQueueRow | null>(null);
   const [starting, setStarting] = useState(false);
@@ -325,7 +325,7 @@ const HrOnboardingPage = () => {
         {error && <p className='text-sm text-red-600'>{apiErrorMessage(error)}</p>}
         {data && data.length === 0 && (
           <p className='text-sm text-slate-500'>
-            Nobody is onboarding right now — a journey appears when a joiner from the last 90 days
+            Nobody is onboarding right now, a journey appears when a joiner from the last 90 days
             first opens their Onboarding page, or when you start one here.
           </p>
         )}

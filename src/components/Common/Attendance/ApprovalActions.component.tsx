@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 /**
- * Approve / Decline pair with an inline optional decline reason — the same
+ * Approve / Decline pair with an inline optional decline reason, the same
  * interaction as the leave queue, extracted for the attendance queues.
  */
 const ApprovalActions = ({

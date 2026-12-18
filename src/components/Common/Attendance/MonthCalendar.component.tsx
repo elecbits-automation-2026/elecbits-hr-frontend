@@ -31,7 +31,7 @@ const LEGEND: Array<{ status: AttendanceDayStatus; label: string }> = [
   { status: 'weekend', label: 'Weekend' },
 ];
 
-/** Corner-dot colors: green on time, amber within grace, red beyond —
+/** Corner-dot colors: green on time, amber within grace, red beyond,
  *  purple when late/early but the full scheduled hours were worked. */
 const TIMING_DOT: Record<'ontime' | 'grace' | 'late' | 'early' | 'compensated', string> = {
   ontime: 'bg-green-500',
@@ -44,7 +44,7 @@ const TIMING_DOT: Record<'ontime' | 'grace' | 'late' | 'early' | 'compensated', 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
 
 const longDate = (date: string) =>
   new Date(`${date}T00:00:00`).toLocaleDateString([], {
@@ -69,7 +69,7 @@ const outTimingLabel: Record<CheckOutTiming, string> = {
 
 const title = (d: AttendanceDay, isToday: boolean): string => {
   const parts = [
-    isToday && d.status === 'none' ? 'today — not checked in yet' : d.status.replace('_', ' '),
+    isToday && d.status === 'none' ? 'today, not checked in yet' : d.status.replace('_', ' '),
   ];
   if (isToday && d.status !== 'none') parts.unshift('today');
   if (d.holidayName) parts.push(d.holidayName);
@@ -81,7 +81,7 @@ const title = (d: AttendanceDay, isToday: boolean): string => {
   return parts.join(' · ');
 };
 
-/** What one clicked day reads as — future days simply have no data yet. */
+/** What one clicked day reads as, future days simply have no data yet. */
 const DayDetail = ({
   day,
   isToday,
@@ -94,9 +94,9 @@ const DayDetail = ({
   const rows: Array<[string, string, string?]> = [];
 
   if (day.status === 'none' && !isToday) {
-    return <p className='text-sm text-slate-500'>No data — this day hasn’t happened yet.</p>;
+    return <p className='text-sm text-slate-500'>No data, this day hasn’t happened yet.</p>;
   }
-  if (day.status === 'holiday') rows.push(['Holiday', day.holidayName ?? '—']);
+  if (day.status === 'holiday') rows.push(['Holiday', day.holidayName ?? '-']);
   if (day.status === 'weekend') rows.push(['Day', 'Weekend']);
   if (day.status === 'leave' || day.status === 'half_leave') {
     rows.push([
@@ -106,9 +106,9 @@ const DayDetail = ({
   }
   if (day.status === 'wfh') rows.push(['Day', 'Remote work (approved)']);
   if (day.status === 'half_day') {
-    rows.push(['Day', 'No check-out — auto-closed as half day; regularize to fix']);
+    rows.push(['Day', 'No check-out, auto-closed as half day; regularize to fix']);
   }
-  if (day.status === 'absent') rows.push(['Day', 'Absent — no punch recorded']);
+  if (day.status === 'absent') rows.push(['Day', 'Absent, no punch recorded']);
   if (isToday && !day.checkInAt) rows.push(['Today', 'Not checked in yet']);
 
   if (day.checkInAt) {
@@ -123,7 +123,7 @@ const DayDetail = ({
         ? `${time(day.checkOutAt)}${day.checkOutTiming ? ` (${outTimingLabel[day.checkOutTiming]})` : ''}`
         : isToday
           ? 'still working'
-          : '—',
+          : '-',
       day.checkOutTiming ?? undefined,
     ]);
     if (day.workedHours !== null) rows.push(['Worked', `${day.workedHours}h`]);
@@ -184,8 +184,8 @@ const DayDetail = ({
 /**
  * Month grid, Monday-first, colored by classified status; today is ringed.
  * Corner dots are punctuality: top-left = check-in (late), top-right =
- * check-out (left early) — green / amber (≤ grace) / red. Clicking a date
- * opens its detail below — future dates read "no data". With `onApplyLeave`,
+ * check-out (left early), green / amber (≤ grace) / red. Clicking a date
+ * opens its detail below, future dates read "no data". With `onApplyLeave`,
  * an absent day offers "Apply leave for this day" (own calendar only).
  */
 const MonthCalendar = ({

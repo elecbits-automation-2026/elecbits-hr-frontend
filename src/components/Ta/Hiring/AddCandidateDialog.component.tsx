@@ -14,7 +14,7 @@ const input =
 /**
  * Add a candidate to the talent pool (TA Step D): one by one, consent
  * required, CV optional. Before saving it checks email / phone against the
- * pool — a match is REUSED (onDone gets the existing person) instead of
+ * pool, a match is REUSED (onDone gets the existing person) instead of
  * creating a duplicate.
  */
 const AddCandidateDialog = ({
@@ -191,7 +191,7 @@ const AddCandidateDialog = ({
         </div>
         {matches.length > 0 && (
           <div className='space-y-2 rounded-md bg-amber-50 p-3 text-sm text-amber-800'>
-            <p>Already in the talent pool — reuse them instead of adding a duplicate:</p>
+            <p>Already in the talent pool, reuse them instead of adding a duplicate:</p>
             {matches.map((m) => (
               <div key={m.id} className='flex items-center justify-between gap-2'>
                 <span>

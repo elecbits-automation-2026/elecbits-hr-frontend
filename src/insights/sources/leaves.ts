@@ -25,7 +25,7 @@ export const leavesSource: InsightSource = ({ leaves, months, today }) => {
         person,
         title: 'No leave taken this year',
         detail:
-          'Zero approved leave so far — worth a nudge before year-end burnout and balance lapse',
+          'Zero approved leave so far, worth a nudge before year-end burnout and balance lapse',
         to: TEAM_LEAVES_ROUTE,
       });
     }
@@ -39,7 +39,7 @@ export const leavesSource: InsightSource = ({ leaves, months, today }) => {
         severity: 'warn',
         person,
         title: 'Unpaid leave in use',
-        detail: `${unpaidDays} unpaid day${unpaidDays === 1 ? '' : 's'} this year — paid balances may be exhausted`,
+        detail: `${unpaidDays} unpaid day${unpaidDays === 1 ? '' : 's'} this year, paid balances may be exhausted`,
         to: TEAM_LEAVES_ROUTE,
       });
     }

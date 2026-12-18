@@ -39,7 +39,7 @@ const BellIcon = () => (
  * The bell (refinement plan X2): unread badge polled every minute (and on
  * window focus); the panel loads the latest 20 when opened. Clicking a
  * notification marks it read and follows its link. Everything is the
- * caller's own — the API has no way to reach anyone else's.
+ * caller's own, the API has no way to reach anyone else's.
  */
 const NotificationBell = () => {
   const navigate = useNavigate();

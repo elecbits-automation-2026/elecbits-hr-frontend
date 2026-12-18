@@ -11,7 +11,7 @@ const OPEN = new Set(['pending_hr', 'active']);
 
 /**
  * One person's PIPs on their sheet. Their RM (or HR, when they have no RM)
- * may open one when none is running — the server says who — always their own
+ * may open one when none is running, the server says who, always their own
  * decision, never suggested by a score.
  */
 export const PersonPips = ({ employeeId }: { employeeId: string }) => {
@@ -66,7 +66,7 @@ export const MyPips = () => {
   );
 };
 
-/** HR: the plans running for the people they reach (for information — RMs run them). */
+/** HR: the plans running for the people they reach (for information, RMs run them). */
 export const PipQueue = () => {
   const pips = useQuery({ queryKey: ['pips', 'queue'], queryFn: () => pipApi.list() });
   const running = (pips.data ?? []).filter((p) => p.status === 'active');

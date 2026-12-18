@@ -6,7 +6,7 @@ import type { Insight, InsightSource } from '../types';
  * The performance layer's derived alerts (batch 3): goal risk and
  * work-update discipline, read from the same /goals/team and
  * /work-updates/team data the performance page shows. Null scores are
- * UNSCORED, never failures — they are excluded from every average here.
+ * UNSCORED, never failures, they are excluded from every average here.
  */
 export const performanceSource: InsightSource = ({ goals, updates }) => {
   const out: Insight[] = [];
@@ -20,7 +20,7 @@ export const performanceSource: InsightSource = ({ goals, updates }) => {
         severity: 'info',
         person,
         title: 'No goals this quarter',
-        detail: 'Nothing to measure yet — set weighted goals so attainment means something',
+        detail: 'Nothing to measure yet, set weighted goals so attainment means something',
         to: PERFORMANCE_ROUTE,
       });
       continue;
@@ -32,7 +32,7 @@ export const performanceSource: InsightSource = ({ goals, updates }) => {
         severity: 'alert',
         person,
         title: `${row.atRisk} goal${row.atRisk === 1 ? '' : 's'} at risk`,
-        detail: 'Under 40% progress with the due date inside 30 days — worth a check-in',
+        detail: 'Under 40% progress with the due date inside 30 days, worth a check-in',
         to: PERFORMANCE_ROUTE,
       });
     }
@@ -47,7 +47,7 @@ export const performanceSource: InsightSource = ({ goals, updates }) => {
         severity: 'warn',
         person,
         title: 'No work updates this week',
-        detail: 'Nothing submitted in the last 7 days — the daily sheet has gone quiet',
+        detail: 'Nothing submitted in the last 7 days, the daily sheet has gone quiet',
         to: PERFORMANCE_ROUTE,
       });
       continue;
@@ -62,7 +62,7 @@ export const performanceSource: InsightSource = ({ goals, updates }) => {
           severity: 'warn',
           person,
           title: 'Updates drifting from goals',
-          detail: `Average alignment ${Math.round(avg)}/100 this week — the daily work may not be serving the quarter's goals`,
+          detail: `Average alignment ${Math.round(avg)}/100 this week, the daily work may not be serving the quarter's goals`,
           to: PERFORMANCE_ROUTE,
         });
       }

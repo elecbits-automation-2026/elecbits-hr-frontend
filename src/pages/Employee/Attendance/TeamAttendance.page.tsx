@@ -29,7 +29,7 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
   const decideWfh = useMutation({
     mutationFn: ({ id, input }: { id: string; input: DecideLeaveInput }) =>
       attendanceApi.decideWfh(id, input),
-    // A decision made HERE must also refresh the HR queue (and vice versa) —
+    // A decision made HERE must also refresh the HR queue (and vice versa),
     // a dual-role approver sees both surfaces (review finding M11).
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ['team-wfh'] });
@@ -124,7 +124,7 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
                     </td>
                     <td
                       className='py-2 pr-3'
-                      title='Days HR marked by hand — hover the day in the calendar for the reason'
+                      title='Days HR marked by hand, hover the day in the calendar for the reason'
                     >
                       {t.summary.regularized}
                     </td>
@@ -154,8 +154,8 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
                 <span className='ml-2 text-xs text-slate-500'>{wfhSlots(w)}</span>
               </span>
               {w.rmApprovedBy ? (
-                // The RM slot is already filled — nothing left to do here.
-                <span className='text-xs text-slate-500'>you approved — awaiting HR</span>
+                // The RM slot is already filled, nothing left to do here.
+                <span className='text-xs text-slate-500'>you approved, awaiting HR</span>
               ) : (
                 <ApprovalActions
                   disabled={decideWfh.isPending}

@@ -12,7 +12,7 @@ const inputClass =
   'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
 
 /**
- * "Request a meeting about this case" — for the raiser of a NAMED concern
+ * "Request a meeting about this case", for the raiser of a NAMED concern
  * (an anonymous one never gets a meeting; it would name the raiser). Whoever
  * handles the case now offers a time or declines; it shows on the Requests
  * tab and as a line on the case.

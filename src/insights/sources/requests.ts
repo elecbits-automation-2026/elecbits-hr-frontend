@@ -10,7 +10,7 @@ const LIVE = ['pending', 'partially_approved'];
 const hours = (iso: string): number => (Date.now() - new Date(iso).getTime()) / 3_600_000;
 
 /**
- * Requests sitting on the viewer's RM slot — the "waiting on you" half of the
+ * Requests sitting on the viewer's RM slot, the "waiting on you" half of the
  * old Home strip, now with ageing so stale ones escalate instead of blending in.
  */
 export const requestsSource: InsightSource = ({ leaves, wfh }) => {

@@ -15,7 +15,7 @@ const labelClass = 'block text-xs font-medium text-slate-600';
 
 /**
  * The claim instructions the admin sends until the mailer exists. The link
- * carries the SINGLE-USE invite token — without it the record cannot be
+ * carries the SINGLE-USE invite token, without it the record cannot be
  * claimed, and this is the only moment the token is ever shown.
  */
 const claimUrl = (token: string) => `${window.location.origin}/auth?claim=${token}`;
@@ -39,7 +39,7 @@ const inviteText = (employee: EmployeeWithClaim) => {
  * The Admin invite door (access-first, decisions D1–D4): admin chooses who
  * (email), where they sit (manager) and what they may do (roles).
  * The employee code is auto-generated; the person fills in their own details
- * in Profile after claiming. Email delivery is a later transport — for now
+ * in Profile after claiming. Email delivery is a later transport, for now
  * the admin copies the claim instructions.
  */
 const InviteEmployeePage = () => {
@@ -64,7 +64,7 @@ const InviteEmployeePage = () => {
   });
 
   const managers = (employees ?? []).filter((e) => e.status !== 'inactive');
-  // The Employee role attaches automatically — offering it would only confuse.
+  // The Employee role attaches automatically, offering it would only confuse.
   const grantableRoles = (roles ?? []).filter((r) => r.key !== ROLE_KEYS.EMPLOYEE);
 
   const invite = useMutation({
@@ -124,13 +124,13 @@ const InviteEmployeePage = () => {
         <h1 className='text-2xl font-semibold text-slate-800'>Invite sent · record ready</h1>
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <p className='text-sm text-slate-700'>
-            <span className='font-medium'>{invited.name}</span> — {invited.employeeCode} ·{' '}
+            <span className='font-medium'>{invited.name}</span>, {invited.employeeCode} ·{' '}
             {invited.email}
           </p>
           <p className='mt-1 text-xs text-slate-500'>
-            Status: {invited.status} — becomes active when they claim their record.
+            Status: {invited.status}, becomes active when they claim their record.
             {invited.claim &&
-              ' The invite link below is shown once — copy it now. If it expires, issue a new one under "Waiting to claim" on this page.'}
+              ' The invite link below is shown once, copy it now. If it expires, issue a new one under "Waiting to claim" on this page.'}
           </p>
           <pre className='mt-4 whitespace-pre-wrap rounded-md bg-slate-50 p-3 text-xs text-slate-600'>
             {inviteText(invited)}
@@ -211,7 +211,7 @@ const InviteEmployeePage = () => {
               <option value=''>Select a manager…</option>
               {managers.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} — {m.employeeCode}
+                  {m.name}, {m.employeeCode}
                 </option>
               ))}
             </select>
@@ -280,7 +280,7 @@ const InviteEmployeePage = () => {
                   className='rounded border-slate-300'
                 />
                 {r.name}
-                {r.description && <span className='text-xs text-slate-500'>— {r.description}</span>}
+                {r.description && <span className='text-xs text-slate-500'>, {r.description}</span>}
               </label>
             ))}
             {grantableRoles.length === 0 && (
@@ -309,7 +309,7 @@ const InviteEmployeePage = () => {
 
 /**
  * Invited records nobody has claimed yet. "New link" replaces the old link
- * (the old one stops working) — for an expired or lost invite.
+ * (the old one stops working), for an expired or lost invite.
  */
 const WaitingToClaim = ({ people }: { people: Employee[] }) => {
   const [issued, setIssued] = useState<{ id: string; link: string; expiresAt: string } | null>(
@@ -329,7 +329,7 @@ const WaitingToClaim = ({ people }: { people: Employee[] }) => {
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch {
-      // Clipboard unavailable — the link stays selectable below.
+      // Clipboard unavailable, the link stays selectable below.
     }
   };
   return (

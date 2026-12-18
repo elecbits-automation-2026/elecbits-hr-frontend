@@ -28,7 +28,7 @@ export const TEAM_ATTENDANCE_ROUTE = '/my-team?tab=attendance';
 export const RESIGNATION_ROUTE = '/resignation';
 /** Concerns + open door + session requests, one page with tabs (?tab=). */
 export const GRIEVANCES_ROUTE = '/grievances';
-/** Old homes — redirect to the Grievances tabs. */
+/** Old homes, redirect to the Grievances tabs. */
 export const CONCERNS_ROUTE = '/concerns';
 export const CONCERNS_FOLLOW_UP_ROUTE = '/concerns/follow-up';
 export const HIRING_PLAN_ROUTE = '/hiring/plan';
@@ -37,7 +37,7 @@ export const HIRING_INTERVIEWS_ROUTE = '/hiring/interviews';
 /** HRBP's handover list of people TA hired (workflow deck step 16). */
 export const HIRING_JOINERS_ROUTE = '/hiring/joiners';
 
-// HR console — the four HR sections (HRBP / TA / PR / OPS), opened by permissions
+// HR console, the four HR sections (HRBP / TA / PR / OPS), opened by permissions
 export const HR_ROUTE = '/hr';
 export const HR_PEOPLE_ROUTE = '/hr/people';
 export const HR_ORG_ROUTE = '/hr/org-structure';

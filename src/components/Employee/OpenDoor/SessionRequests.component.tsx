@@ -24,7 +24,7 @@ const Chip = ({ status }: { status: OpenDoorRequestStatus }) => (
   </span>
 );
 
-/** "Concern DSP-2026-004" or the host's name — who the request went to. */
+/** "Concern DSP-2026-004" or the host's name, who the request went to. */
 const target = (r: OpenDoorRequest) =>
   r.concern ? `whoever handles ${r.concern.code}` : (r.host?.name ?? '');
 
@@ -248,7 +248,7 @@ const SessionRequests = () => {
         <div>
           <h2 className='text-sm font-semibold text-slate-700'>Request a session</h2>
           <p className='text-xs text-slate-500'>
-            No open-door slot that works? Ask HR or a department head directly — they reply with a
+            No open-door slot that works? Ask HR or a department head directly, they reply with a
             time. To talk about one of your concerns, use &ldquo;Request a meeting&rdquo; on the
             case instead.
           </p>
@@ -265,7 +265,7 @@ const SessionRequests = () => {
               {(hosts.data ?? []).map((h) => (
                 <option key={h.id} value={h.id}>
                   {h.name}
-                  {h.designation ? ` — ${h.designation}` : ''}
+                  {h.designation ? `, ${h.designation}` : ''}
                 </option>
               ))}
             </select>
@@ -294,7 +294,7 @@ const SessionRequests = () => {
           </label>
         </div>
         <label className='block text-xs text-slate-500'>
-          What about? (optional — only they see it)
+          What about? (optional, only they see it)
           <textarea
             value={topic}
             onChange={(e) => setTopic(e.target.value)}

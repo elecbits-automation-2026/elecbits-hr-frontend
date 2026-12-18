@@ -12,7 +12,7 @@ const weekOf = (date: string): number => Math.floor((Number(date.slice(8, 10)) -
 /**
  * Team totals of late check-ins and absent days per week of the current
  * month. Hand-rolled bars (no chart library): quiet weeks stay low and grey,
- * spikes stand out — the chart exists to highlight gaps, not to decorate.
+ * spikes stand out, the chart exists to highlight gaps, not to decorate.
  */
 const TeamTrendChart = ({ months, today }: { months: EmployeeAttendance[]; today: string }) => {
   const buckets: WeekBucket[] = [0, 1, 2, 3, 4].map((i) => ({

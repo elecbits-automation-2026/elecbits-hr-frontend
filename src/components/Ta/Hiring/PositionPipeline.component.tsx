@@ -101,7 +101,7 @@ export const AddCandidateControls = ({ positionId }: { positionId: string }) => 
 
 /**
  * One open position's candidates (TA Step D): add someone new or from the
- * talent pool, then move them along — shortlist, interviews, scores.
+ * talent pool, then move them along, shortlist, interviews, scores.
  */
 export const PositionPipeline = ({ position }: { position: Position }) => {
   const pipeline = useQuery({

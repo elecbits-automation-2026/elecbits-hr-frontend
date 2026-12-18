@@ -1,7 +1,7 @@
 /**
  * API response types, mirroring the backend's documented Zod schemas. These
  * are maintained by hand until the OpenAPI doc (/docs.json) is fed into a
- * generator — keep field-for-field parity with the backend `*.schema.ts`.
+ * generator, keep field-for-field parity with the backend `*.schema.ts`.
  */
 
 import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
@@ -61,10 +61,10 @@ export interface Me {
   expenseApprover: PersonRef;
   shiftRequestApprover: PersonRef;
   leaveApprover: PersonRef;
-  /** Names of the roles held (e.g. ["Employee", "HRBP"]) — labels only. */
+  /** Names of the roles held (e.g. ["Employee", "HRBP"]), labels only. */
   roles: string[];
   /**
-   * Every permission key held after roles, groups and dependencies — what pages and
+   * Every permission key held after roles, groups and dependencies, what pages and
    * buttons show from (UX only; the backend checks every request). Empty for
    * admin accounts, who hold everything (see `portalType`).
    */
@@ -75,13 +75,13 @@ export interface Me {
   hasReports: boolean;
   /** Reports to the Admin account: own requests self-approve, sets own goals. */
   selfGoverned: boolean;
-  /** Seats held right now — shows the hiring nav items (UX only). */
+  /** Seats held right now, shows the hiring nav items (UX only). */
   seats: SeatKind[];
-  /** The HR department's head, or a TA RM with a hire to decide — shows Hiring approvals (UX only). */
+  /** The HR department's head, or a TA RM with a hire to decide, shows Hiring approvals (UX only). */
   hiringApprover: boolean;
-  /** Conducts a round on a live application — shows My interviews (UX only). */
+  /** Conducts a round on a live application, shows My interviews (UX only). */
   hasInterviews: boolean;
-  /** Own onboarding still open (or about to start), or a report's is — shows Onboarding. */
+  /** Own onboarding still open (or about to start), or a report's is, shows Onboarding. */
   showOnboarding: boolean;
   /** The pages and tabs this person's permissions open (backend `me.navigation.ts`). */
   navigation: Navigation;
@@ -109,7 +109,7 @@ export interface Navigation {
   pages: NavPage[];
 }
 
-/** PATCH /me body — self-serve identity fields only (decision D3). */
+/** PATCH /me body, self-serve identity fields only (decision D3). */
 export interface UpdateMeInput {
   salutation?: string | null;
   firstName?: string;
@@ -126,7 +126,7 @@ export interface UpdateMeInput {
 }
 
 /**
- * GET /me/salary — ME SCOPED: served only for the caller themselves; Payroll
+ * GET /me/salary, ME SCOPED: served only for the caller themselves; Payroll
  * reads others' via /employees/:id/salary (pr.payroll.compensation).
  */
 export interface EmployeeSalary {
@@ -149,10 +149,10 @@ export interface EmployeeSalary {
   tdsAmount: string | null;
   professionalTaxAmount: string | null;
   otherDeductionAmount: string | null;
-  /** CNPS % of the basic share — feeds the TDS calculator. */
+  /** CNPS % of the basic share, feeds the TDS calculator. */
   cnpsPercent: string | null;
   /**
-   * Payroll's view only: true when the caller lacks pr.payroll.bank_details —
+   * Payroll's view only: true when the caller lacks pr.payroll.bank_details,
    * the bank fields then come back null and must not be sent back.
    */
   bankDetailsHidden?: boolean;
@@ -160,7 +160,7 @@ export interface EmployeeSalary {
   variablePay?: string | null;
 }
 
-/** PUT /employees/:id/salary — every field optional; null clears it. */
+/** PUT /employees/:id/salary, every field optional; null clears it. */
 export interface UpdateEmployeeSalaryInput {
   ctc?: string | null;
   payrollCostCenter?: string | null;
@@ -222,7 +222,7 @@ export interface Payslip {
   autoSlDays: number;
   autoClDays: number;
   lopOverridden: boolean;
-  /** PF and ESIC (both sides) and PT are computed by the engine — read-only. */
+  /** PF and ESIC (both sides) and PT are computed by the engine, read-only. */
   pf: number;
   pfEmployer: number;
   esicEmployee: number;
@@ -276,7 +276,7 @@ export interface Payslip {
     status: PayslipCorrectionStatus;
     appliedMonth: string | null;
   }>;
-  /** Net + reimbursement/bonuses/encashment/advance + correction — what gets paid. */
+  /** Net + reimbursement/bonuses/encashment/advance + correction, what gets paid. */
   finalPay: number;
 }
 
@@ -367,7 +367,7 @@ export interface UpdatePayslipInput {
   advance?: number;
 }
 
-/** GET /me/assets — an asset currently in the caller's custody. */
+/** GET /me/assets, an asset currently in the caller's custody. */
 export interface MyAsset {
   id: string;
   assetCode: string;
@@ -376,7 +376,7 @@ export interface MyAsset {
   status: AssetStatus;
 }
 
-/** GET /me/exit — the caller's own exit record, if any. */
+/** GET /me/exit, the caller's own exit record, if any. */
 export interface MyExit {
   id: string;
   kind: ExitKind;
@@ -420,7 +420,7 @@ export interface Employee {
   createdAt: string;
 }
 
-/** POST /employees body — mirrors the backend's strict createEmployeeSchema. */
+/** POST /employees body, mirrors the backend's strict createEmployeeSchema. */
 export interface CreateEmployeeInput {
   /** Personal workday pair (HH:mm); null clears it. */
   workStart?: string | null;
@@ -443,7 +443,7 @@ export interface CreateEmployeeInput {
   noticeDays?: number;
 }
 
-/** POST /employees/invite body — the Admin access-first door (D1–D4). */
+/** POST /employees/invite body, the Admin access-first door (D1–D4). */
 export interface InviteEmployeeInput {
   email: string;
   name: string;
@@ -456,7 +456,7 @@ export interface InviteEmployeeInput {
   designationId?: string;
 }
 
-// ── Leaves — dual approval (RM + HRBP, any order) ──────────────────────────
+// ── Leaves, dual approval (RM + HRBP, any order) ──────────────────────────
 
 /** Raisable types per the leave policy v1; `casual` survives only in history. */
 export type LeaveType =
@@ -475,13 +475,13 @@ export interface LeaveRequest {
   reason: string | null;
   status: LeaveStatus;
   rmRequired: boolean;
-  /** False when the requester is an HRBP — their RM's approval suffices. */
+  /** False when the requester is an HRBP, their RM's approval suffices. */
   hrRequired: boolean;
   rmApprovedBy: string | null;
   rmApprovedAt: string | null;
   hrApprovedBy: string | null;
   hrApprovedAt: string | null;
-  /** Names behind the filled slots — the queues show WHO approved. */
+  /** Names behind the filled slots, the queues show WHO approved. */
   rmApprovedByName: string | null;
   hrApprovedByName: string | null;
   decidedBy: string | null;
@@ -495,7 +495,7 @@ export interface LeaveRequest {
 /**
  * `allocated`/`remaining` are null for uncapped types (unpaid). `allocated`
  * is the ACCRUED-TO-DATE grant for earned/menstrual; `opening` is earned's
- * carry-forward — `remaining` already applies the 30-day effective cap.
+ * carry-forward, `remaining` already applies the 30-day effective cap.
  */
 export interface LeaveBalance {
   type: LeaveType;
@@ -506,7 +506,7 @@ export interface LeaveBalance {
   remaining: number | null;
 }
 
-/** Who a request of a type would go to — the leave form's preview line. */
+/** Who a request of a type would go to, the leave form's preview line. */
 export interface LeaveApprovalRoute {
   selfApproved: boolean;
   rm: { id: string; name: string } | null;
@@ -536,7 +536,7 @@ export type AttendanceDayStatus =
   | 'half_leave'
   | 'wfh'
   | 'present'
-  | 'half_day' // punched in, never out — auto-closed as half day
+  | 'half_day' // punched in, never out, auto-closed as half day
   | 'absent';
 
 /**
@@ -593,7 +593,7 @@ export type ApprovalStatus =
 
 /** Punctuality vs the official workday (the calendar's corner dots).
  *  'compensated' = came late (or left early) but worked the full scheduled
- *  hours — both dots render purple. */
+ *  hours, both dots render purple. */
 export type CheckInTiming = 'ontime' | 'grace' | 'late' | 'compensated';
 export type CheckOutTiming = 'ontime' | 'grace' | 'early' | 'compensated';
 
@@ -669,7 +669,7 @@ export interface WfhRequest {
   status: ApprovalStatus;
   rmApprovedBy: string | null;
   hrApprovedBy: string | null;
-  /** Names behind the filled slots — the queues show WHO approved. */
+  /** Names behind the filled slots, the queues show WHO approved. */
   rmApprovedByName: string | null;
   hrApprovedByName: string | null;
   decidedBy: string | null;
@@ -702,7 +702,7 @@ export interface PermissionNode {
   resource: string;
   action: string;
   description: string | null;
-  /** Keys this one needs — shown ticked and locked when it is ticked. */
+  /** Keys this one needs, shown ticked and locked when it is ticked. */
   dependsOn: PermissionKey[];
 }
 
@@ -750,7 +750,7 @@ export interface EmployeeAccess extends AccessSelection {
   effective: PermissionKey[];
 }
 
-/** The single-use claim link payload — the token is shown exactly once. */
+/** The single-use claim link payload, the token is shown exactly once. */
 export interface ClaimInfo {
   token: string;
   expiresAt: string;
@@ -759,7 +759,7 @@ export interface ClaimInfo {
 /** Create/invite responses carry the one-time claim token for the link. */
 export type EmployeeWithClaim = Employee & { claim?: ClaimInfo };
 
-/** One person in the caller's chain — sanitized (no salary/personal data). */
+/** One person in the caller's chain, sanitized (no salary/personal data). */
 export interface TeamMember {
   id: string;
   name: string;
@@ -833,7 +833,7 @@ export interface Policy {
   ackRequired: boolean;
   summary: string | null;
   docUrl: string | null;
-  /** True when the PDF is stored in our DB — open via policiesApi.openDocument. */
+  /** True when the PDF is stored in our DB, open via policiesApi.openDocument. */
   hasDocument: boolean;
   effectiveFrom: string | null;
   /** Set = retired: out of the library and tracker, not signable; HR can restore. */
@@ -904,7 +904,7 @@ export interface OnboardingTeamTask {
   done: boolean;
   /** Done by the system (payroll: salary + bank are on record). */
   autoDone: boolean;
-  /** What was done — the note given with the tick. */
+  /** What was done, the note given with the tick. */
   doneNote: string | null;
   employee: {
     id: string;
@@ -922,20 +922,20 @@ export interface OnboardingTask {
   taskKey: string;
   title: string;
   owner: OnboardingTaskOwner;
-  /** Set on policy-linked steps — completed via the policy ack, never ticked. */
+  /** Set on policy-linked steps, completed via the policy ack, never ticked. */
   policyCode: string | null;
   policyId: string | null;
   done: boolean;
   doneAt: string | null;
   doneByName: string | null;
-  /** What was done — required with a hand tick (proof). */
+  /** What was done, required with a hand tick (proof). */
   doneNote: string | null;
   /** A document step: completes by uploading the file, not by a tick. */
   needsFile: boolean;
   file: { fileName: string; sizeBytes: number; uploadedAt: string } | null;
   /** Completes on its own from the records (account claimed, payroll set up). */
   auto: boolean;
-  /** May this viewer tick (plain step) or upload (document step) it — its owner only. */
+  /** May this viewer tick (plain step) or upload (document step) it, its owner only. */
   canAct: boolean;
 }
 
@@ -981,7 +981,7 @@ export interface StartOnboardingInput {
 
 // ── Recognitions (R&R) ──────────────────────────────────────────────────────
 
-/** An award-catalog key — HR edits the catalog in settings and can add types. */
+/** An award-catalog key, HR edits the catalog in settings and can add types. */
 export type AwardType = string;
 export type RecognitionStatus = 'pending' | 'approved' | 'declined';
 
@@ -1034,7 +1034,7 @@ export interface RecognitionAward {
   team: boolean;
 }
 
-/** Sanitized name list for pickers — names unlock no records. */
+/** Sanitized name list for pickers, names unlock no records. */
 export interface DirectoryEntry {
   id: string;
   name: string;
@@ -1042,7 +1042,7 @@ export interface DirectoryEntry {
   designation: string | null;
 }
 
-/** GET /payroll/people — who payroll may put on payroll (invited included). */
+/** GET /payroll/people, who payroll may put on payroll (invited included). */
 export interface CompensationPerson {
   id: string;
   name: string;
@@ -1082,7 +1082,7 @@ export interface CareerTrackNote {
 }
 
 export interface MyCareer {
-  /** Derived from the record — nothing on this card can be typed into. */
+  /** Derived from the record, nothing on this card can be typed into. */
   evidence: {
     punchedDays30: number;
     /** Working days with a work update, 30 days ending yesterday. */
@@ -1137,7 +1137,7 @@ export interface TdsEstimate {
   employerPfAnnual: number;
   /** Annual variable-pay target (0 when unset). */
   variablePay: number;
-  /** Its FY share — part of taxable income. */
+  /** Its FY share, part of taxable income. */
   fyVariablePay: number;
   taxableIncome: number;
   /** Surcharge above ₹50L, before cess (marginal relief applied). */
@@ -1146,7 +1146,7 @@ export interface TdsEstimate {
   totalTax: number;
   tdsPerMonth: number;
   tdsAlreadyDeducted: number;
-  /** (totalTax − already) ÷ months left — what to apply going forward. */
+  /** (totalTax − already) ÷ months left, what to apply going forward. */
   revisedTdsPerMonth: number;
   /** What drafts currently pick up (employee_salary.tds_amount). */
   currentTdsAmount: number;
@@ -1163,7 +1163,7 @@ export interface AnnexureInput {
   ctc: number;
   /** The PT state from payroll.ptStates; omitted = no PT. */
   ptState?: string;
-  /** ANNUAL variable-pay target — joins taxable income. */
+  /** ANNUAL variable-pay target, joins taxable income. */
   variablePay: number;
   healthInsurance: number;
   cnpsPercent: number;
@@ -1174,7 +1174,7 @@ export interface AnnexureInput {
 
 /**
  * Offer breakup computed by the SAME engine as the payslip (blended PF, PT,
- * full-year TDS with marginal relief) — the offer matches month one.
+ * full-year TDS with marginal relief), the offer matches month one.
  */
 export interface SalaryAnnexure {
   ctcAnnual: number;
@@ -1197,7 +1197,7 @@ export interface SalaryAnnexure {
   surchargeAnnual: number;
   totalTaxAnnual: number;
   tdsPerMonth: number;
-  /** After PF both sides, PT, TDS, health insurance and CNPS — the bank figure. */
+  /** After PF both sides, PT, TDS, health insurance and CNPS, the bank figure. */
   netTakeHome: number;
 }
 
@@ -1205,13 +1205,13 @@ export interface SalaryAnnexure {
 
 export interface ReviewCycle {
   id: string;
-  /** '2026-Q4' — ensured lazily, one row per quarter. */
+  /** '2026-Q4', ensured lazily, one row per quarter. */
   name: string;
   startDate: string;
   endDate: string;
 }
 
-/** CGP goal categories — the quarter score weighs them 50 / 25 / 25. */
+/** CGP goal categories, the quarter score weighs them 50 / 25 / 25. */
 export type GoalCategory = 'fundamental' | 'corporate' | 'general';
 
 export interface Goal {
@@ -1235,11 +1235,11 @@ export interface Goal {
 export interface MyGoals {
   cycle: ReviewCycle;
   goals: Goal[];
-  /** 50% Fundamental + 25% Corporate + 25% General — null until a goal exists. */
+  /** 50% Fundamental + 25% Corporate + 25% General, null until a goal exists. */
   attainment: number | null;
   byCategory: Record<GoalCategory, number | null>;
   atRisk: number;
-  /** Weights should sum to 100 — the UI warns, nothing blocks. */
+  /** Weights should sum to 100, the UI warns, nothing blocks. */
   weightTotal: number;
   /** The department's KPI text; null when none is set. */
   departmentKpi: string | null;
@@ -1326,11 +1326,11 @@ export interface TeamUpdatesRow {
   overAllowance: boolean;
 }
 
-/** Settings area — its owning module (or access.settings) governs the key. */
+/** Settings area, its owning module (or access.settings) governs the key. */
 export type SettingArea = 'payroll' | 'attendance' | 'leaves' | 'people' | 'ops' | 'access';
 
 /**
- * One org-tunable setting. `value`'s shape depends on the key — the backend
+ * One org-tunable setting. `value`'s shape depends on the key, the backend
  * registry validates it; the settings components have an editor per shape.
  */
 export interface OrgSetting {
@@ -1338,18 +1338,18 @@ export interface OrgSetting {
   area: SettingArea;
   label: string;
   description: string;
-  /** False until a feature reads the key — editing it changes nothing yet. */
+  /** False until a feature reads the key, editing it changes nothing yet. */
   live: boolean;
   /** The caller may change it (area module or access.settings update). */
   canEdit: boolean;
   value: unknown;
-  /** True when no override exists — the code default is in effect. */
+  /** True when no override exists, the code default is in effect. */
   isDefault: boolean;
   updatedByName: string | null;
   updatedAt: string | null;
 }
 
-/** GET /settings/public — values employee-side hints read; any may be absent. */
+/** GET /settings/public, values employee-side hints read; any may be absent. */
 export interface PublicSettings {
   'attendance.workHours'?: { workStart: string; workEnd: string; graceMinutes: number };
   'leaves.applicationWindowDays'?: { earned: number; vacation_family: number };
@@ -1367,7 +1367,7 @@ export interface AwardCatalogEntry {
   team?: boolean;
 }
 
-/** One bell notification — always the caller's own. */
+/** One bell notification, always the caller's own. */
 export interface AppNotification {
   id: string;
   /** Event key, e.g. 'policy.reack'. */
@@ -1393,7 +1393,7 @@ export interface IncompleteRecord {
   managerIssue: 'none' | 'left' | null;
 }
 
-/** One person as parsed from HR's import CSV — the server validates every cell. */
+/** One person as parsed from HR's import CSV, the server validates every cell. */
 export interface ImportEmployeeRow {
   email: string;
   name: string;
@@ -1408,7 +1408,7 @@ export interface ImportEmployeesResult {
   /** Only a fully valid file is imported (all or nothing). */
   valid: boolean;
   rows: Array<{ line: number; email: string; name: string; errors: string[] }>;
-  /** Real run only — the one-time claim tokens. */
+  /** Real run only, the one-time claim tokens. */
   created: Array<{
     name: string;
     email: string;
@@ -1483,7 +1483,7 @@ export interface QuarterView {
   teams: QuarterTeamOverview[];
 }
 
-/** A person's notes for their manager or HR — the body only for the sender. */
+/** A person's notes for their manager or HR, the body only for the sender. */
 export interface FeedbackNoteHistory {
   id: string;
   type: 'appreciation' | 'concern';
@@ -1591,11 +1591,11 @@ export interface Concern {
     /** Set the owner / severity (HR-level live cases, handlers only). */
     assign: boolean;
   };
-  /** HR-queue triage — handlers only; always null in the raiser's view. */
+  /** HR-queue triage, handlers only; always null in the raiser's view. */
   owner: { id: string; name: string } | null;
   severity: ConcernSeverity | null;
   /**
-   * AI triage suggestion (Admin switch "AI suggestion on new concerns") —
+   * AI triage suggestion (Admin switch "AI suggestion on new concerns"),
    * HR-queue handlers only; always null in the raiser's view.
    */
   aiSuggestion: {
@@ -1624,7 +1624,7 @@ export interface CreateConcernInput {
 
 export interface CreatedConcern {
   concern: Concern;
-  /** Anonymous reports only — shown once, never retrievable again. */
+  /** Anonymous reports only, shown once, never retrievable again. */
   followUpKey: string | null;
 }
 
@@ -1697,11 +1697,11 @@ export interface OpenDoorHost {
 
 export type OpenDoorRequestStatus = 'requested' | 'offered' | 'declined' | 'cancelled';
 
-/** "Request a session" — to a host, or to whoever handles a named concern. */
+/** "Request a session", to a host, or to whoever handles a named concern. */
 export interface OpenDoorRequest {
   id: string;
   employee: { id: string; name: string };
-  /** Null for a concern request — the case's handlers answer. */
+  /** Null for a concern request, the case's handlers answer. */
   host: { id: string; name: string } | null;
   concern: { id: string; code: string } | null;
   preferredFrom: string;
@@ -1754,7 +1754,7 @@ export interface AssetCategory {
   requiresGatePass: boolean;
 }
 
-/** GET /assets — a register entry: always a zone, plus a holder when assigned. */
+/** GET /assets, a register entry: always a zone, plus a holder when assigned. */
 export interface Asset {
   id: string;
   assetCode: string;
@@ -1777,7 +1777,7 @@ export interface Asset {
   giftedTo: NamedRef | null;
   disposedOn: string | null;
   disposeReason: string | null;
-  /** The live gate pass — "off premises" is this, not a status. */
+  /** The live gate pass, "off premises" is this, not a status. */
   openPass: {
     id: string;
     status: 'requested' | 'approved';
@@ -1855,7 +1855,7 @@ export interface AssetInput {
   notes?: string | null;
 }
 
-/** One CSV row as typed — names, not ids; the server resolves and checks them. */
+/** One CSV row as typed, names, not ids; the server resolves and checks them. */
 export interface ImportAssetRow {
   assetCode?: string;
   name?: string;
@@ -1903,7 +1903,7 @@ export interface AssetRequest {
 export interface GatePass {
   id: string;
   asset: { id: string; assetCode: string; name: string; zone: NamedRef };
-  /** The requester — answerable for the item until it is back. */
+  /** The requester, answerable for the item until it is back. */
   holder: NamedRef;
   purpose: string;
   destination: string;
@@ -1958,7 +1958,7 @@ export interface StockMoveInput {
   note?: string;
 }
 
-/** GET /my-assets — the caller's own view. */
+/** GET /my-assets, the caller's own view. */
 export interface MyAssetsOverview {
   held: Asset[];
   passes: GatePass[];
@@ -2059,7 +2059,7 @@ export interface Exit {
     passes: { id: string; assetCode: string; name: string; returnOn: string }[];
   } | null;
   fnf: FnfPreview | null;
-  /** Claims not paid yet — paid from the reimbursement sheet, not the F&F. */
+  /** Claims not paid yet, paid from the reimbursement sheet, not the F&F. */
   unpaidClaims: { count: number; total: number } | null;
   can: {
     withdraw: boolean;
@@ -2074,7 +2074,7 @@ export interface Exit {
   createdAt: string;
 }
 
-/** GET /exits/mine — the resignation page. */
+/** GET /exits/mine, the resignation page. */
 export interface MyExitPage {
   exit: Exit | null;
   noticeDays: number;
@@ -2164,7 +2164,7 @@ export interface Pip {
   id: string;
   employee: { id: string; name: string; employeeCode: string; designation: string | null };
   rm: Ref;
-  /** `pending_hr` is history only — PIPs start active since 2026-11-05. */
+  /** `pending_hr` is history only, PIPs start active since 2026-11-05. */
   status: 'pending_hr' | 'active' | 'passed' | 'not_passed' | 'cancelled';
   reason: string;
   targets: Array<{ title: string; measure: string }>;
@@ -2219,7 +2219,7 @@ export interface VacantSeat {
 export interface SeatsOverview {
   seats: Seat[];
   vacant: VacantSeat[];
-  /** The admin accounts — never offered as holders. */
+  /** The admin accounts, never offered as holders. */
   adminEmployeeIds: string[];
 }
 
@@ -2279,11 +2279,11 @@ export interface Requisition {
   urgentRequestedByName: string | null;
   submittedAt: string | null;
   approvedAt: string | null;
-  /** The TA RM Admin gave the line to — they assign its positions to their team. */
+  /** The TA RM Admin gave the line to, they assign its positions to their team. */
   taRm: { id: string; name: string } | null;
   taRmAssignedAt: string | null;
   createdAt: string;
-  /** Step C — present once the line is approved. */
+  /** Step C, present once the line is approved. */
   positions: Position[];
 }
 
@@ -2315,7 +2315,7 @@ export interface HiringPlan {
   quarter: string;
   /** Submitted lines wait until this day, then go to the approvers together. */
   deadline: string;
-  /** The quarter being planned now — the only one that takes new lines. */
+  /** The quarter being planned now, the only one that takes new lines. */
   open: boolean;
   requisitions: Requisition[];
 }
@@ -2501,14 +2501,14 @@ export interface Application {
   positionId: string;
   positionNumber: number;
   requisitionId: string;
-  /** The line's TA RM — validates the shortlist and decides the hire. */
+  /** The line's TA RM, validates the shortlist and decides the hire. */
   taRmId: string | null;
-  /** The position's recruiter — works the candidate and schedules the rounds. */
+  /** The position's recruiter, works the candidate and schedules the rounds. */
   recruiterId: string | null;
   roleTitle: string;
   departmentName: string;
   stage: ApplicationStage;
-  /** The round open now — rounds run one after another; null outside interviews. */
+  /** The round open now, rounds run one after another; null outside interviews. */
   currentRound: InterviewRound | null;
   /** The rejection record: the round, who rejected, when the candidate was told. */
   rejectedRound: InterviewRound | null;
@@ -2532,7 +2532,7 @@ export interface Application {
   candidateEducation: string | null;
   candidateExperienceYears: number | null;
   createdAt: string;
-  /** Last change — the board's "days since it last moved". */
+  /** Last change, the board's "days since it last moved". */
   updatedAt: string;
   /** The offer waits for the line's approval (always true once positions exist). */
   lineApproved: boolean;
@@ -2667,7 +2667,7 @@ export interface MyInterview {
   candidateEducation: string | null;
   candidateExperienceYears: number | null;
   jdSummary: string | null;
-  /** When and how — null until the recruiter schedules it. */
+  /** When and how, null until the recruiter schedules it. */
   slot: InterviewSlot | null;
   myScore: RoundScore | null;
 }
@@ -2758,7 +2758,7 @@ export interface TrackerRow {
   offeredCtc: number | null;
 }
 
-/** Daily KPI alert rules — see the backend daily-kpi service. */
+/** Daily KPI alert rules, see the backend daily-kpi service. */
 export type DailyKpiAlertCode =
   | 'no_update'
   | 'absent'
@@ -2767,10 +2767,10 @@ export type DailyKpiAlertCode =
   | 'updates_below_target'
   | 'attainment_below_target';
 
-/** One person's day against the record — derived, never typed in. */
+/** One person's day against the record, derived, never typed in. */
 export interface DailyKpiRow {
   employee: { id: string; name: string; employeeCode: string; department: string | null };
-  /** False before the joining date — such a day is never judged. */
+  /** False before the joining date, such a day is never judged. */
   employed: boolean;
   attendance: {
     status: string;

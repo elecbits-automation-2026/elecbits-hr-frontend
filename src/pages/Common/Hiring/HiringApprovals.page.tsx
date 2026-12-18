@@ -105,11 +105,11 @@ const GiveToTaRm = ({ req, options }: { req: Requisition; options: TaRmOption[] 
       <p className='text-sm text-slate-600'>
         {req.taRm ? (
           <>
-            TA RM: <span className='font-medium text-slate-800'>{req.taRm.name}</span> — you can
+            TA RM: <span className='font-medium text-slate-800'>{req.taRm.name}</span>, you can
             change this until their team takes a position.
           </>
         ) : (
-          'Approved — give it to a TA RM, who assigns the positions to their team.'
+          'Approved, give it to a TA RM, who assigns the positions to their team.'
         )}
       </p>
       {go.error && <p className='text-sm text-red-600'>{apiErrorMessage(go.error)}</p>}
@@ -143,7 +143,7 @@ const GiveToTaRm = ({ req, options }: { req: Requisition; options: TaRmOption[] 
 };
 
 /**
- * Hiring lines waiting for MY decision — the HR department's head or the
+ * Hiring lines waiting for MY decision, the HR department's head or the
  * Admin account (mounted in the Admin console too). One decision covers every
  * approver role the person holds; it applies to the version shown only. Admin
  * also gives approved lines to a TA RM here.
@@ -151,7 +151,7 @@ const GiveToTaRm = ({ req, options }: { req: Requisition; options: TaRmOption[] 
 const HiringApprovalsPage = () => {
   const me = useQuery({ queryKey: ['hiring-me'], queryFn: hiringApi.me });
   const waiting = useQuery({ queryKey: ['hiring-approvals'], queryFn: hiringApi.approvals });
-  // Positions' JDs and scorecards — the line's TA RM reviews them here (dept heads on their plan).
+  // Positions' JDs and scorecards, the line's TA RM reviews them here (dept heads on their plan).
   const reviews = useQuery({ queryKey: ['hiring-reviews'], queryFn: hiringApi.reviews });
   // Offers the HR Head approves and signs (workflow deck step 15).
   const decisions = useQuery({ queryKey: ['pending-offers'], queryFn: hireApi.pendingOffers });
@@ -186,7 +186,7 @@ const HiringApprovalsPage = () => {
         <h1 className='text-2xl font-semibold text-slate-800'>Hiring approvals</h1>
         <p className='text-sm text-slate-500'>
           {roles.length
-            ? `You review hiring requests as ${roles.map((r) => APPROVER_LABEL[r]).join(' + ')}. One HRBP's decision is enough: approve, return it to fix, or reject it for good — the department head and the other HRBPs are told. Your own requests go to the other HRBPs.`
+            ? `You review hiring requests as ${roles.map((r) => APPROVER_LABEL[r]).join(' + ')}. One HRBP's decision is enough: approve, return it to fix, or reject it for good, the department head and the other HRBPs are told. Your own requests go to the other HRBPs.`
             : 'JDs, scorecards and offers waiting for you.'}
         </p>
       </div>

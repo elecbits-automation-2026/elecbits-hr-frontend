@@ -1,7 +1,7 @@
 import type { LeaveRequest, WfhRequest } from '@app-types/api.types';
 
 /**
- * The approval-slot readout (user decision): show WHO approved, by name —
+ * The approval-slot readout (user decision): show WHO approved, by name,
  * "pending" while a slot is open, "waived" when a slot isn't part of this
  * request. ("approved" is the fallback for older rows whose approver name
  * can't be resolved.)
@@ -19,7 +19,7 @@ export const leaveSlots = (l: LeaveRequest): string => {
 export const wfhSlots = (w: WfhRequest): string => {
   // Self-governed (nobody above them): approved as raised, neither slot used.
   if (w.status === 'approved' && !w.rmApprovedBy && !w.hrApprovedBy) {
-    return 'Self-approved — no RM above';
+    return 'Self-approved, no RM above';
   }
   // RM only since 2026-11-05 (HR decides only for someone with no RM).
   const by = w.rmApprovedByName ?? w.hrApprovedByName;

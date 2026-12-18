@@ -8,7 +8,7 @@ import type {
 } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
 
-/** Career ladder & roadmap conversations — relationship-gated server-side. */
+/** Career ladder & roadmap conversations, relationship-gated server-side. */
 export const careerApi = {
   mine: async (): Promise<MyCareer> => (await api.get<MyCareer>('/career/mine')).data,
   request: async (): Promise<CareerTrack> => (await api.post<CareerTrack>('/career/request')).data,
@@ -23,7 +23,7 @@ export const careerApi = {
   /** RM-or-HR only; the employee is notified. */
   addNote: async (trackId: string, body: string): Promise<CareerTrackNote> =>
     (await api.post<CareerTrackNote>(`/career/tracks/${trackId}/notes`, { body })).data,
-  /** One person's history, open track and notes — RM-or-HR. */
+  /** One person's history, open track and notes, RM-or-HR. */
   person: async (employeeId: string): Promise<PersonCareer> =>
     (await api.get<PersonCareer>(`/career/people/${employeeId}`)).data,
 };

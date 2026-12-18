@@ -36,9 +36,9 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const person = (ref: PersonRef) => (ref ? `${ref.name} (${ref.employeeCode})` : '—');
+const person = (ref: PersonRef) => (ref ? `${ref.name} (${ref.employeeCode})` : '-');
 const dash = (value: string | number | null | undefined) =>
-  value === null || value === undefined || value === '' ? '—' : String(value);
+  value === null || value === undefined || value === '' ? '-' : String(value);
 
 /** One editable field; empty string travels as null so clearing works. */
 const Field = ({
@@ -86,7 +86,7 @@ const SelectField = ({
       onChange={(e) => onChange(e.target.value)}
       className={inputClass}
     >
-      <option value=''>—</option>
+      <option value=''>-</option>
       {options.map((o) => (
         <option key={o} value={o}>
           {o}
@@ -112,7 +112,7 @@ interface FormState {
 }
 
 /**
- * Records created before the name parts existed only hold the full name —
+ * Records created before the name parts existed only hold the full name,
  * split it for display: two words are first + last for sure; more than two
  * put everything between them in the middle.
  */
@@ -145,7 +145,7 @@ const orNull = (v: string): string | null => (v.trim() === '' ? null : v.trim())
 /**
  * ERPNext-style employee profile in tabs. Personal identity fields are
  * self-serve (decision D3); company placement, joining terms and approvers are
- * org-controlled and read-only here — HRBP changes those through People.
+ * org-controlled and read-only here, HRBP changes those through People.
  * Salary & Bank is ME-SCOPED (§3.1): the backend serves only the caller's own
  * row, and other people's salary needs the PR compensation module.
  */
@@ -268,13 +268,13 @@ const ProfilePage = () => {
       <>
         <Fact label='Company' value='Elecbits' />
         <Fact label='Designation' value={dash(me.designation)} />
-        <Fact label='Department' value={me.department?.name ?? '—'} />
+        <Fact label='Department' value={me.department?.name ?? '-'} />
         <Fact
           label='Location'
           value={
             me.location
               ? [me.location.name, me.location.city, me.location.state].filter(Boolean).join(', ')
-              : '—'
+              : '-'
           }
         />
         <Fact label='Reports to' value={person(me.manager)} />
@@ -343,7 +343,7 @@ const ProfilePage = () => {
     salary: (
       <div className='space-y-4'>
         <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>
-          Private to you. Only you, Payroll (PR) and the Owner can see this tab — other HR and your
+          Private to you. Only you, Payroll (PR) and the Owner can see this tab, other HR and your
           manager cannot.
         </p>
         {salary.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
@@ -354,7 +354,7 @@ const ProfilePage = () => {
               <>
                 <Fact
                   label='Cost to Company (CTC)'
-                  value={salary.data.ctc ? `${salary.data.salaryCurrency} ${salary.data.ctc}` : '—'}
+                  value={salary.data.ctc ? `${salary.data.salaryCurrency} ${salary.data.ctc}` : '-'}
                 />
                 <Fact label='Payroll cost center' value={dash(salary.data.payrollCostCenter)} />
                 <Fact label='Salary currency' value={salary.data.salaryCurrency} />
@@ -393,7 +393,7 @@ const ProfilePage = () => {
               )}
             </div>
             <p className='text-xs text-slate-500'>
-              Corrections go through Payroll — these fields are not self-serve.
+              Corrections go through Payroll, these fields are not self-serve.
             </p>
           </>
         )}

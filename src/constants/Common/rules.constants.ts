@@ -1,5 +1,5 @@
 /**
- * Fixed operating rules — the backend enforces the same numbers
+ * Fixed operating rules, the backend enforces the same numbers
  * (shared/constants: CITATION_*). They used to be org
  * settings; they are deliberately not tunable.
  */

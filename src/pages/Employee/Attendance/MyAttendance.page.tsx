@@ -16,7 +16,7 @@ import { bestPosition } from '@utils/geolocation';
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
 const time = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
 
 const statusChip: Record<ApprovalStatus, string> = {
   pending: 'bg-amber-50 text-amber-700',
@@ -49,7 +49,7 @@ const Chip = ({ status }: { status: ApprovalStatus }) => (
 
 /**
  * Where we are: the sharpest fresh fix within a few seconds (bestPosition).
- * Denied / unavailable / slow resolves to undefined — the punch is still
+ * Denied / unavailable / slow resolves to undefined, the punch is still
  * ATTEMPTED, but the server's geo policy rejects it (403 OUT_OF_OFFICE_RANGE,
  * naming the nearest zone and the distance) unless an approved remote
  * request covers the day. The accuracy goes too: a fix vaguer than the
@@ -101,7 +101,7 @@ const MyAttendancePage = () => {
 
   const today = view.data?.today ?? null;
   const summary = view.data?.summary;
-  // Month stats up to today (a past month: all of it) — same rules as My team.
+  // Month stats up to today (a past month: all of it), same rules as My team.
   const todayDate = new Date().toLocaleDateString('en-CA');
   const days = view.data?.days ?? [];
   const pct = attendancePct(days, todayDate);
@@ -120,7 +120,7 @@ const MyAttendancePage = () => {
       note: d.status === 'wfh' ? 'remote' : undefined,
     }));
   const punchError = checkIn.error ?? checkOut.error;
-  // A full-day approved leave makes today inert — the backend rejects the
+  // A full-day approved leave makes today inert, the backend rejects the
   // punch anyway; hiding the buttons is the honest UI for it.
   const todayStatus = view.data?.days.find((d) => d.date === today?.date)?.status;
   const onLeaveToday = todayStatus === 'leave';
@@ -147,7 +147,7 @@ const MyAttendancePage = () => {
             <div className='mt-1 text-sm text-slate-600'>
               {onLeaveToday ? (
                 <span className='font-medium text-blue-700'>
-                  You’re on approved leave today — enjoy the day off.
+                  You’re on approved leave today, enjoy the day off.
                 </span>
               ) : today.checkedIn ? (
                 <>
@@ -235,15 +235,15 @@ const MyAttendancePage = () => {
                 Early outs: <b className='text-slate-700'>{summary.earlyOuts}</b>
               </span>
               {summary.regularized > 0 && (
-                <span title='Days HR marked by hand — the dashed outline on the calendar; click a day for the reason'>
+                <span title='Days HR marked by hand, the dashed outline on the calendar; click a day for the reason'>
                   Marked by HR: <b className='text-slate-700'>{summary.regularized}</b>
                 </span>
               )}
               <span title='Present over the working days so far (week offs, holidays and full-day leave left out; half a day counts 0.5)'>
-                Attendance: <b className='text-slate-700'>{pct ? `${pct.pct}%` : '—'}</b>
+                Attendance: <b className='text-slate-700'>{pct ? `${pct.pct}%` : '-'}</b>
               </span>
               <span title='Average over the days with a check-in and a check-out'>
-                Avg hours: <b className='text-slate-700'>{hours ? `${hours.avg} h` : '—'}</b>
+                Avg hours: <b className='text-slate-700'>{hours ? `${hours.avg} h` : '-'}</b>
               </span>
             </div>
           )}

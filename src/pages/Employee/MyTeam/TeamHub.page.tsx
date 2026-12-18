@@ -12,7 +12,7 @@ import MyTeamPage from '@pages/Employee/MyTeam/MyTeam.page';
 type Tab = 'people' | 'attendance' | 'leave';
 
 /**
- * My team (RM): one place for the people who route to me — People (the team
+ * My team (RM): one place for the people who route to me, People (the team
  * list + person sheets), Attendance (calendar / summary + remote-work
  * requests to decide) and Leave (requests to decide). It merges the former
  * My team, Team attendance and Team leaves pages (learner, 2026-11-05);
@@ -28,7 +28,7 @@ const TeamHubPage = () => {
   const tab: Tab = tabs.some((t) => t.key === asked) ? (asked as Tab) : first;
   const has = (key: Tab) => tabs.some((t) => t.key === key);
 
-  // What is waiting on me per tab — the same queries the tabs use (cached).
+  // What is waiting on me per tab, the same queries the tabs use (cached).
   const leaves = useQuery({
     queryKey: ['team-leaves'],
     queryFn: leavesApi.listTeam,

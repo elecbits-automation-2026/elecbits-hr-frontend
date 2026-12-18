@@ -133,7 +133,7 @@ const CandidatesPage = () => {
         <div>
           <h1 className='text-2xl font-semibold text-slate-800'>Candidates</h1>
           <p className='text-sm text-slate-500'>
-            The talent pool — kept 6 months after each person was last considered.
+            The talent pool, kept 6 months after each person was last considered.
           </p>
         </div>
         <div className='flex gap-2'>

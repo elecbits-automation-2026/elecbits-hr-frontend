@@ -7,7 +7,7 @@ export interface PageTab<K extends string> {
 
 /**
  * The page-level tab bar (same look as the Recognition tabs). Used where one
- * page serves several hats — e.g. `Mine | My team` — so each hat's work sits
+ * page serves several hats, e.g. `Mine | My team`, so each hat's work sits
  * on its own tab instead of one long scroll.
  */
 const PageTabs = <K extends string>({

@@ -15,14 +15,14 @@ export interface ColumnPoint {
   title: string;
   /** One value per series, in series order. */
   values: number[];
-  /** Extra tooltip line (e.g. "so far — month not over"). */
+  /** Extra tooltip line (e.g. "so far, month not over"). */
   note?: string;
 }
 
 const PLOT_H = 140;
 
 /**
- * Columns over time on ONE axis (1–2 series of the same unit — never a second
+ * Columns over time on ONE axis (1–2 series of the same unit, never a second
  * scale). Columns rise from a shared baseline with a 4px rounded data end and
  * a 2px gap between paired bars; three recessive gridlines carry the scale.
  * Hovering a column group shows every series' value; with two series a legend

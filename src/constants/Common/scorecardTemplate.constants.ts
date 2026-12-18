@@ -2,13 +2,13 @@ import type { ScorecardRound } from '@app-types/api.types';
 
 /**
  * The screening sheet from the company's scorecard Excel ("Template - Score
- * Card", Round 1) — a starting point the recruiter edits for the role.
+ * Card", Round 1), a starting point the recruiter edits for the role.
  */
 export const SCREENING_TEMPLATE: ScorecardRound['attributes'] = [
   {
     name: 'Experience Fitment',
     questions: [
-      'Walk me through your career briefly — total experience, current role. Feel free to highlight achievements or milestones.',
+      'Walk me through your career briefly, total experience, current role. Feel free to highlight achievements or milestones.',
     ],
   },
   {
@@ -51,11 +51,11 @@ export const SCREENING_TEMPLATE: ScorecardRound['attributes'] = [
   { name: 'Clarity of Thought', questions: ['Assessed throughout the call'] },
   {
     name: 'Custom Question 1',
-    questions: ['Based on resume / profile — gap, unusual role change, standout project.'],
+    questions: ['Based on resume / profile, gap, unusual role change, standout project.'],
   },
   {
     name: 'Custom Question 2',
-    questions: ['Based on resume / profile — gap, unusual role change, standout project.'],
+    questions: ['Based on resume / profile, gap, unusual role change, standout project.'],
   },
 ];
 

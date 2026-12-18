@@ -15,7 +15,7 @@ const summaryText = (summary: Record<string, unknown> | null): string =>
     ? Object.entries(summary)
         .map(([k, v]) => `${k} ${String(v)}`)
         .join(' · ')
-    : '—';
+    : '-';
 
 /**
  * Background jobs (Admin): whether the scheduler is on, what each job does

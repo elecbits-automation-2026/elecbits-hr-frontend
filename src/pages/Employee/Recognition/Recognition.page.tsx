@@ -47,7 +47,7 @@ const statusChip = (r: Recognition) => {
 
 /**
  * Nominate: a manager picks from their OWN reports (HR also sees the
- * self-governing top). A team award can name several of them — the value is
+ * self-governing top). A team award can name several of them, the value is
  * split equally. HR gives the final approval; it pays in next month's payslip.
  */
 const NominateModal = ({ onClose }: { onClose: () => void }) => {
@@ -139,7 +139,7 @@ const NominateModal = ({ onClose }: { onClose: () => void }) => {
               <option value=''>Choose…</option>
               {(directory.data ?? []).map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} {p.designation ? `— ${p.designation}` : ''}
+                  {p.name} {p.designation ? `, ${p.designation}` : ''}
                 </option>
               ))}
             </select>
@@ -152,7 +152,7 @@ const NominateModal = ({ onClose }: { onClose: () => void }) => {
         </div>
 
         <label className='mt-3 block text-sm'>
-          <span className='text-slate-600'>Why — they will read this</span>
+          <span className='text-slate-600'>Why, they will read this</span>
           <textarea
             value={citation}
             onChange={(e) => setCitation(e.target.value)}
@@ -259,7 +259,7 @@ const RecognitionPage = () => {
     queryFn: recognitionsApi.mine,
     enabled: tab === 'mine',
   });
-  // The award catalogue, for the empty "My awards" screen — open to everyone.
+  // The award catalogue, for the empty "My awards" screen, open to everyone.
   const catalog = useQuery({
     queryKey: ['recognition-catalog'],
     queryFn: recognitionsApi.catalog,
@@ -282,7 +282,7 @@ const RecognitionPage = () => {
   const canNominate = (nominees.data?.length ?? 0) > 0;
 
   // ── Person sheet: a name is only a door when the viewer can actually read
-  // the sheet behind it — their own chain (RM), or the whole roster (HR).
+  // the sheet behind it, their own chain (RM), or the whole roster (HR).
   // The server enforces the same gate; this just avoids dead-end clicks.
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isHr = me.data ? holds(me.data, PERMISSIONS.RECOGNITION.APPROVE) : false;
@@ -426,7 +426,7 @@ const RecognitionPage = () => {
             {board.error && <p className='text-sm text-red-600'>{apiErrorMessage(board.error)}</p>}
             {board.data && board.data.ranking.length === 0 && (
               <p className='text-sm text-slate-500'>
-                Nothing on the board yet — a month at zero is a month nobody wrote it up.
+                Nothing on the board yet, a month at zero is a month nobody wrote it up.
               </p>
             )}
             {board.data && board.data.ranking.length > 0 && (

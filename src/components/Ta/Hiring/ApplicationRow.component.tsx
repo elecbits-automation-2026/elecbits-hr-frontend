@@ -15,7 +15,7 @@ const btn =
 // Stages TA can still reject or record a withdrawal from (offers end in the hire panel).
 const LIVE = ['sourced', 'shortlisted', 'interviewing', 'interviewed', 'decision', 'selected'];
 const HIRE_STAGES = ['interviewed', 'decision', 'selected', 'offered', 'hired', 'joined'];
-// One step back is a correction (hired / joined never go back — No-show undoes a hire).
+// One step back is a correction (hired / joined never go back, No-show undoes a hire).
 const BACK = ['interviewing', 'interviewed', 'decision', 'selected', 'offered'];
 const ENDED = ['rejected', 'withdrawn'];
 
@@ -45,7 +45,7 @@ const ENDING_TEXT: Record<Ending, { prompt: string; button: string; cls: string 
 
 /**
  * One candidate on one position: stage, each round's interviewer and score,
- * and TA's next move — start the screening (round 1, the gate), reject or
+ * and TA's next move, start the screening (round 1, the gate), reject or
  * record a withdrawal, move one stage back, or restore an ended candidate
  * (each needs a reason). Scores are read-only here.
  */
@@ -199,7 +199,7 @@ const ApplicationRow = ({
                 <button
                   type='button'
                   onClick={() => setEnding('back')}
-                  title='One stage back — a correction'
+                  title='One stage back, a correction'
                   className={btn}
                 >
                   ↩ Move back

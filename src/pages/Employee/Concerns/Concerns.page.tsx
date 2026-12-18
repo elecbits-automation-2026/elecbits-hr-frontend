@@ -45,7 +45,7 @@ const QueueStats = ({ q }: { q: ConcernQueueSummary }) => (
       Avg. to acknowledge:{' '}
       <b className='text-slate-800'>
         {q.avgDaysToAck === null
-          ? '—'
+          ? '-'
           : `${q.avgDaysToAck} ${q.avgDaysToAck === 1 ? 'day' : 'days'}`}
       </b>
     </span>
@@ -109,8 +109,8 @@ const CaseList = ({
 
 /**
  * Concerns: raise one (dispute / complaint; sexual harassment
- * points to the Internal Committee), follow your own, and — for the people
- * who handle them — one tab per queue the backend says you hold. `embedded`
+ * points to the Internal Committee), follow your own, and, for the people
+ * who handle them, one tab per queue the backend says you hold. `embedded`
  * drops the page title when it sits inside the Grievances page.
  */
 const ConcernsPage = ({ embedded = false }: { embedded?: boolean }) => {
@@ -225,7 +225,7 @@ const ConcernsPage = ({ embedded = false }: { embedded?: boolean }) => {
           rows={mine.data}
           loading={mine.isLoading}
           error={mine.error}
-          empty='You have not raised anything. Anonymous reports are not listed here — follow them up with their code and key.'
+          empty='You have not raised anything. Anonymous reports are not listed here, follow them up with their code and key.'
           onOpen={setOpenId}
         />
       )}

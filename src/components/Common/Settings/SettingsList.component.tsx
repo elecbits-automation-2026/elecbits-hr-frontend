@@ -25,7 +25,7 @@ const Cards = ({ settings }: { settings: OrgSetting[] }) => (
 );
 
 /**
- * The settings the caller may read — one area, or all of them grouped by area.
+ * The settings the caller may read, one area, or all of them grouped by area.
  * The server filters by rights, so the same list serves Admin, Payroll and HR.
  * `title` + `hideWhenEmpty` let a page stack several area sections and drop
  * the ones the person can't see.

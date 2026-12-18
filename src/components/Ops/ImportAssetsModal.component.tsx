@@ -63,7 +63,7 @@ const toRows = (text: string): { rows: ImportAssetRow[] } | { error: string } =>
     return { error: `The header row is missing: ${missing.join(', ')}. Download the template.` };
   }
   if (body.length === 0) return { error: 'The file has a header but no assets.' };
-  if (body.length > 1000) return { error: 'At most 1000 assets per file — split it up.' };
+  if (body.length > 1000) return { error: 'At most 1000 assets per file, split it up.' };
   return {
     rows: body.map((cells) => {
       const row: ImportAssetRow = {};
@@ -231,7 +231,7 @@ const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
             {report && report.errors.length > 0 && (
               <p className='text-sm font-medium text-red-700'>
                 {report.errors.length} {report.errors.length === 1 ? 'row needs' : 'rows need'}{' '}
-                fixing — nothing was imported. Fix them above and check again.
+                fixing, nothing was imported. Fix them above and check again.
               </p>
             )}
             {run.error && <p className='text-sm text-red-600'>{apiErrorMessage(run.error)}</p>}

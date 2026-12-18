@@ -81,13 +81,13 @@ const AdminReimbursementsPage = lazyRoute(
 const OrgSettingsPage = lazyRoute(() => import('@pages/Admin/Settings/OrgSettings.page'));
 
 /*
- * The whole route tree, in one file — grouped by app section for reading;
+ * The whole route tree, in one file, grouped by app section for reading;
  * React Router matches by specificity, not source order.
  *
  * Unlike the XOR demo's three separate portals, the HRMS is ONE app: every
  * signed-in person gets the Employee shell at `/`, and the HR (/hr) and Admin
  * (/admin) consoles are extra shells unlocked by the permissions the person holds
- * (design doc §1). HR is one console enclosing its four portal sections —
+ * (design doc §1). HR is one console enclosing its four portal sections,
  * HRBP, TA, PR and OPS. Each shell pairs the guard with that section's chrome.
  */
 
@@ -169,7 +169,7 @@ const AppRoutes = () => (
           </RouteScreen>
         }
       />
-      {/* Old team pages live inside My team now — bells and bookmarks still land. */}
+      {/* Old team pages live inside My team now, bells and bookmarks still land. */}
       <Route path='team-leaves' element={<Navigate to='/my-team?tab=leave' replace />} />
       <Route
         path='my-attendance'

@@ -52,7 +52,7 @@ const stateChip = (p: MyPolicy) => {
     case 'stale':
       return (
         <span className='rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700'>
-          updated — re-acknowledgement needed
+          updated, re-acknowledgement needed
         </span>
       );
     default:
@@ -96,7 +96,7 @@ const AckModal = ({ policy, onClose }: { policy: MyPolicy; onClose: () => void }
         {policy.ack.state === 'stale' && (
           <p className='mt-2 rounded-md bg-amber-50 p-3 text-xs text-amber-700'>
             You acknowledged v{policy.ack.ackedVersion}; the policy is now v{policy.version}. Your
-            earlier signature stays on record — this signs the new version.
+            earlier signature stays on record, this signs the new version.
           </p>
         )}
         {policy.summary && <p className='mt-3 text-sm text-slate-600'>{policy.summary}</p>}
@@ -258,7 +258,7 @@ const MyPoliciesPage = () => {
                         Open the document →
                       </a>
                     ) : (
-                      <p className='mt-0.5 text-xs text-slate-500'>Not linked yet — ask HR.</p>
+                      <p className='mt-0.5 text-xs text-slate-500'>Not linked yet, ask HR.</p>
                     )}
                   </div>
                   <div className='flex shrink-0 items-center gap-2'>

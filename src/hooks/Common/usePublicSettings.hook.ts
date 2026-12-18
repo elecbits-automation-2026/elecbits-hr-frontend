@@ -6,7 +6,7 @@ import { settingsApi } from '@services/api/settings.api';
 /**
  * Org settings that shape employee-side hints (work hours, work week, leave
  * window), plus the fixed citation minimum. Each getter falls back to the built-in default, so a
- * failed or pending fetch never blocks the form — the backend enforces the
+ * failed or pending fetch never blocks the form, the backend enforces the
  * real value either way.
  */
 export const usePublicSettings = () => {

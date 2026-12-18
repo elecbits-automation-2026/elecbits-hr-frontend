@@ -36,7 +36,7 @@ export const policiesApi = {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   },
-  /** Store/replace the PDF in our DB — clears any external link server-side. */
+  /** Store/replace the PDF in our DB, clears any external link server-side. */
   uploadDocument: async (id: string, file: File): Promise<Policy> =>
     (
       await api.put<Policy>(

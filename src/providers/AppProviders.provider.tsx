@@ -7,7 +7,7 @@ import { queryClient } from '@providers/queryClient';
 
 /**
  * Global providers, composed in one place. React Query owns all server state
- * (there is no duplicate cache in zustand — the auth store holds only the
+ * (there is no duplicate cache in zustand, the auth store holds only the
  * session). The client lives at module level (`queryClient.ts`) so sign-in
  * and sign-out can clear it.
  */

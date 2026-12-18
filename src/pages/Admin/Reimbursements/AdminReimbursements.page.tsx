@@ -2,7 +2,7 @@ import ReimbursementDesk from '@components/Common/Reimbursements/ReimbursementDe
 
 /**
  * Admin console → Reimbursements: the Admin account's step of the claim trail
- * (after PR, or in PR's place — an Admin approval is final) and the same
+ * (after PR, or in PR's place, an Admin approval is final) and the same
  * reimbursement sheet PR pays from.
  */
 const AdminReimbursementsPage = () => (

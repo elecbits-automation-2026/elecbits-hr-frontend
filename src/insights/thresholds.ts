@@ -1,6 +1,6 @@
 /**
  * Every insight threshold in one place, deliberately tunable. These encode
- * management policy, not code structure — change numbers here, never inside
+ * management policy, not code structure, change numbers here, never inside
  * the sources.
  */
 export const THRESHOLDS = {

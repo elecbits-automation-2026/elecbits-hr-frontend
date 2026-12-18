@@ -89,11 +89,11 @@ const WfhModal = ({ onClose }: { onClose: () => void }) => {
             minLength={5}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder='e.g. client visit at Acme Pune, WFH — plumber coming'
+            placeholder='e.g. client visit at Acme Pune, WFH, plumber coming'
             className={`${inputClass} min-h-16`}
           />
           <p className='text-xs text-slate-500'>
-            You can clock in and out from anywhere as soon as you send this. Your RM approves it —
+            You can clock in and out from anywhere as soon as you send this. Your RM approves it,
             if they decline, those days count as absent.
           </p>
         </div>

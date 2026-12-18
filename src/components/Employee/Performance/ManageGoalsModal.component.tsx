@@ -59,7 +59,7 @@ const GoalRow = ({ goal, onChanged }: { goal: Goal; onChanged: () => void }) => 
         </p>
         {goal.positionId ? (
           <p className='mt-2 text-xs text-slate-500'>
-            Hiring goal — reassigned and progressed from Hiring, not here.
+            Hiring goal, reassigned and progressed from Hiring, not here.
           </p>
         ) : (
           <div className='mt-2 flex gap-3'>
@@ -120,7 +120,7 @@ const GoalRow = ({ goal, onChanged }: { goal: Goal; onChanged: () => void }) => 
         >
           {(Object.keys(GOAL_CATEGORY_LABELS) as GoalCategory[]).map((c) => (
             <option key={c} value={c}>
-              {GOAL_CATEGORY_LABELS[c].label} — {GOAL_CATEGORY_LABELS[c].share}%
+              {GOAL_CATEGORY_LABELS[c].label}, {GOAL_CATEGORY_LABELS[c].share}%
             </option>
           ))}
         </select>
@@ -173,7 +173,7 @@ const GoalRow = ({ goal, onChanged }: { goal: Goal; onChanged: () => void }) => 
 /**
  * A report's goals for this quarter, editable and deletable by their RM or
  * HR while the quarter is open (the server enforces who and when). Progress
- * stays the owner's — it is shown, never edited here.
+ * stays the owner's, it is shown, never edited here.
  */
 const ManageGoalsModal = ({
   person,

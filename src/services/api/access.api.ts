@@ -8,7 +8,7 @@ import type {
 } from '@app-types/api.types';
 import { api } from '@utils/axiosInstance';
 
-/** Roles & access and the audit log — the Admin surface (Owner / SuperAdmin only). */
+/** Roles & access and the audit log, the Admin surface (Owner / SuperAdmin only). */
 export const accessApi = {
   /** The access tree: feature groups with their sub-groups and permissions. */
   hierarchy: async (): Promise<PermissionGroupNode[]> =>

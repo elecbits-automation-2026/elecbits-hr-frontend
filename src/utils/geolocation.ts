@@ -5,7 +5,7 @@ export interface Fix {
   accuracyM: number;
 }
 
-/** Stop early once a fix is this good — a phone GPS gets here in a second or two. */
+/** Stop early once a fix is this good, a phone GPS gets here in a second or two. */
 const GOOD_ENOUGH_M = 30;
 
 /**

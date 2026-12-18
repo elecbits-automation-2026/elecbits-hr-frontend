@@ -16,7 +16,7 @@ const statusText = (claim: ReimbursementClaim) => {
 /**
  * One claim. `mode` decides the buttons: the claimant can withdraw while it
  * waits; an approver approves or declines (decline needs a reason, and is
- * final). A claim without a receipt file can't be approved — the server
+ * final). A claim without a receipt file can't be approved, the server
  * refuses it too. `onSelect` adds a tick box (the sheet's "Mark paid").
  */
 const ClaimRow = ({
@@ -124,8 +124,8 @@ const ClaimRow = ({
           ) : waiting ? (
             <span className='rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700'>
               {mode === 'approver'
-                ? 'Receipt missing — can’t be approved yet'
-                : 'Receipt missing — upload it to get this approved'}
+                ? 'Receipt missing, can’t be approved yet'
+                : 'Receipt missing, upload it to get this approved'}
             </span>
           ) : (
             <span className='text-slate-500'>No receipt file</span>
@@ -168,7 +168,7 @@ const ClaimRow = ({
           <button
             type='button'
             disabled={decide.isPending || !claim.receipt}
-            title={claim.receipt ? undefined : 'Receipts are required — ask them to upload it'}
+            title={claim.receipt ? undefined : 'Receipts are required, ask them to upload it'}
             onClick={() => decide.mutate('approve')}
             className='rounded-md bg-green-700 px-3 py-1 text-xs font-medium text-white hover:bg-green-600 disabled:opacity-50'
           >

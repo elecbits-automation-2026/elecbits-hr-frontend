@@ -8,11 +8,11 @@ export interface PeopleFilter {
 
 export const EMPTY_FILTER: PeopleFilter = { search: '', department: '', role: '' };
 
-export const NONE = '—';
+export const NONE = '-';
 export const deptOf = (e: Employee) => e.departmentName ?? NONE;
 export const roleOf = (e: Employee) => e.designationName?.trim() || NONE;
 
-/** The roster narrowed by the bar below — search covers name, email, code, role and department. */
+/** The roster narrowed by the bar below, search covers name, email, code, role and department. */
 export const applyPeopleFilter = (list: Employee[], f: PeopleFilter): Employee[] => {
   const q = f.search.trim().toLowerCase();
   return list.filter(

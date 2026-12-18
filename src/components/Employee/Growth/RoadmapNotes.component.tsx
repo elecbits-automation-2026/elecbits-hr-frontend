@@ -33,7 +33,7 @@ const RoadmapNotes = ({
     <div className='space-y-2'>
       {notes.length === 0 ? (
         <p className='text-sm text-slate-500'>
-          {trackId ? 'No notes yet — what should they work on?' : 'No notes from your manager yet.'}
+          {trackId ? 'No notes yet, what should they work on?' : 'No notes from your manager yet.'}
         </p>
       ) : (
         <ul className='space-y-2'>

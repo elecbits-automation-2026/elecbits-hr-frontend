@@ -77,7 +77,7 @@ const RequisitionCard = ({
       {req.rounds.map((r) => (
         <span key={r.round} className='rounded bg-slate-50 px-2 py-0.5 text-xs text-slate-600'>
           {ROUND_LABEL[r.round]}
-          {r.interviewerName ? ` — ${r.interviewerName}` : ' — to be named'}
+          {r.interviewerName ? `, ${r.interviewerName}` : ', to be named'}
         </span>
       ))}
     </div>

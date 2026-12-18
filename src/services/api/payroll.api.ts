@@ -68,20 +68,20 @@ export const payrollApi = {
   /** Own published payslip as a PDF. */
   downloadMyPayslip: (payslipId: string): Promise<void> =>
     downloadPdf(`/payroll/payslips/mine/${payslipId}/pdf`, 'payslip.pdf'),
-  /** Any slip of a run (drafts come watermarked) — pr.payroll. */
+  /** Any slip of a run (drafts come watermarked), pr.payroll. */
   downloadRunPayslip: (runId: string, payslipId: string): Promise<void> =>
     downloadPdf(`/payroll/runs/${runId}/payslips/${payslipId}/pdf`, 'payslip.pdf'),
   myPayslips: async (): Promise<MyPayslip[]> =>
     (await api.get<MyPayslip[]>('/payroll/payslips/mine')).data,
-  /** Compensation people list — everyone payroll may set a salary for. */
+  /** Compensation people list, everyone payroll may set a salary for. */
   people: async (): Promise<CompensationPerson[]> =>
     (await api.get<CompensationPerson[]>('/payroll/people')).data,
-  /** TDS calculator — behind pr.payroll.compensation (shows annual CTC). */
+  /** TDS calculator, behind pr.payroll.compensation (shows annual CTC). */
   tdsEstimates: async (): Promise<TdsEstimate[]> =>
     (await api.get<TdsEstimate[]>('/payroll/tds')).data,
   updateTds: async (employeeId: string, input: UpdateTdsInput): Promise<TdsEstimate> =>
     (await api.patch<TdsEstimate>(`/payroll/tds/${employeeId}`, input)).data,
-  /** Salary annexure (offer breakup) — pure calculator, nothing stored. */
+  /** Salary annexure (offer breakup), pure calculator, nothing stored. */
   annexure: async (input: AnnexureInput): Promise<SalaryAnnexure> =>
     (await api.get<SalaryAnnexure>('/payroll/annexure', { params: input })).data,
 
