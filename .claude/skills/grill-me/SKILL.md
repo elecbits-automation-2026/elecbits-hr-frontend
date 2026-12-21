@@ -10,7 +10,7 @@ Turn an idea into an agreed plan. No code until the user approves the plan.
 ## Rules
 
 - **Explore first.** Before asking anything, read what can answer it: CLAUDE.md,
-  `src/routes/routes.index.tsx`, `nav.constants.ts`, `src/utils/sections.ts`, the feature's pages,
+  `src/routes/*.routes.tsx`, `sidebar.constants.ts`, `src/utils/sections.ts`, the feature's pages,
   components, API object and types. For data, read the backend too
   (`../elecbits-hr-backend/src/features/<feature>/` and `docs/technical-reference.md`). Tell the
   user what you found in a few lines. Only ask what the code can't answer.

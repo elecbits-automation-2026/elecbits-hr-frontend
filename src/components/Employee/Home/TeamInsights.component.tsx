@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
-import { attendanceApi } from '@services/api/attendance.api';
-import { leavesApi } from '@services/api/leaves.api';
-import { performanceApi } from '@services/api/performance.api';
-import { computeTeamInsights, type Insight } from '@insights';
-import FeedbackModal, { type FeedbackDraft } from './FeedbackModal.component';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
+
+import { useTeamAttendance } from '@hooks/Employee/Attendance/query/useTeamAttendance.hook';
+import { useTeamWfh } from '@hooks/Employee/Attendance/query/useTeamWfh.hook';
+import { useTeamGoals } from '@hooks/Employee/Growth/query/useTeamGoals.hook';
+import { useTeamWorkUpdates } from '@hooks/Employee/Home/query/useTeamWorkUpdates.hook';
+import { useTeamLeaves } from '@hooks/Employee/Leaves/query/useTeamLeaves.hook';
+import { computeTeamInsights, type Insight } from '@utils/insights';
+import FeedbackModal from './FeedbackModal.component';
+import type { FeedbackDraft } from '@typeDefs/components/Employee/Home/FeedbackModal.component.type';
 import TeamLoadStrip from './TeamLoadStrip.component';
 import TeamTrendChart from './TeamTrendChart.component';
 
@@ -52,28 +56,22 @@ const TeamInsights = () => {
   };
 
   // Same query keys as the Team pages, the cache is shared both ways.
-  const team = useQuery({
-    queryKey: ['team-attendance', month],
-    queryFn: () => attendanceApi.team(month),
-  });
-  const teamLeaves = useQuery({ queryKey: ['team-leaves'], queryFn: leavesApi.listTeam });
-  const teamWfh = useQuery({ queryKey: ['team-wfh'], queryFn: attendanceApi.teamWfh });
+  const { teamAttendance: team } = useTeamAttendance(month);
+  const { teamLeaves } = useTeamLeaves();
+  const { teamWfh } = useTeamWfh();
   // Same keys as the performance page, the cache is shared both ways.
-  const teamGoals = useQuery({ queryKey: ['team-goals'], queryFn: performanceApi.teamGoals });
-  const teamUpdates = useQuery({
-    queryKey: ['team-work-updates'],
-    queryFn: () => performanceApi.teamUpdates(7),
-  });
+  const { teamGoals } = useTeamGoals();
+  const { teamWorkUpdates } = useTeamWorkUpdates();
 
-  if (!team.data || !teamLeaves.data || !teamWfh.data) return null;
-  if (team.data.length === 0) return null;
+  if (!team || !teamLeaves || !teamWfh) return null;
+  if (team.length === 0) return null;
 
   const insights = computeTeamInsights({
-    months: team.data,
-    leaves: teamLeaves.data,
-    wfh: teamWfh.data,
-    goals: teamGoals.data ?? [],
-    updates: teamUpdates.data ?? [],
+    months: team,
+    leaves: teamLeaves,
+    wfh: teamWfh,
+    goals: teamGoals ?? [],
+    updates: teamWorkUpdates ?? [],
     today,
   });
 
@@ -81,7 +79,7 @@ const TeamInsights = () => {
     <section className='rounded-xl border border-slate-200 bg-white p-5'>
       <div className='flex items-baseline justify-between'>
         <h2 className='text-sm font-semibold text-slate-700'>Team insights</h2>
-        <span className='text-xs text-slate-500'>{team.data.length} reports · this month</span>
+        <span className='text-xs text-slate-500'>{team.length} reports · this month</span>
       </div>
 
       <div className='mt-4 grid gap-6 lg:grid-cols-2'>
@@ -109,14 +107,13 @@ const TeamInsights = () => {
                     <span>{i.detail}</span>
                     <span className='flex shrink-0 gap-2'>
                       {i.person && (
-                        <button
-                          type='button'
+                        <LinkButton
                           onClick={() => draftFromInsight(i)}
-                          className='text-brand-600 hover:underline'
+                          className='text-xs hover:text-brand-600 hover:underline'
                           title='Drafts a note from this evidence, you review and send'
                         >
                           draft note
-                        </button>
+                        </LinkButton>
                       )}
                       {i.to && (
                         <Link to={i.to} className='text-brand-600 hover:underline'>
@@ -136,14 +133,14 @@ const TeamInsights = () => {
             <h3 className='mb-2 text-xs font-medium uppercase tracking-wide text-slate-500'>
               Weekly gaps (late / absent)
             </h3>
-            <TeamTrendChart months={team.data} today={today} />
+            <TeamTrendChart months={team} today={today} />
           </div>
           <div>
             <h3 className='mb-2 text-xs font-medium uppercase tracking-wide text-slate-500'>
               Month so far, per person
             </h3>
             <TeamLoadStrip
-              months={team.data}
+              months={team}
               today={today}
               insights={insights}
               onAppreciate={draftAppreciation}

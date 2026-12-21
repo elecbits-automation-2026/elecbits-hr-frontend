@@ -1,15 +1,26 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { CreateLeaveRequestInput, LeaveDayPart, LeaveType } from '@app-types/api.types';
+import type {
+  CreateLeaveRequestInput,
+  LeaveDayPart,
+  LeaveType,
+} from '@typeDefs/services/api/leaves.api.service.type';
 import { LEAVE_TYPE_LABELS } from '@constants/Common/leaves/leave.constants';
 import { usePublicSettings } from '@hooks/Common/usePublicSettings.hook';
-import { leavesApi } from '@services/api/leaves.api';
+import { useRaiseLeave } from '@hooks/Employee/Leaves/mutation/useRaiseLeave.hook';
+import { useLeaveApprovalRoute } from '@hooks/Employee/Leaves/query/useLeaveApprovalRoute.hook';
+import { useLeaveDayCount } from '@hooks/Employee/Leaves/query/useLeaveDayCount.hook';
 import { apiErrorMessage } from '@utils/apiError';
+import {
+  IconButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
-
-const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
-const labelClass = 'block text-xs font-medium text-slate-600';
+import { LABEL_CLASS } from '@constants/Common/ui/form.constants';
 
 /** Sick leave of MORE than this many days needs the certificate up front (backend SICK_CERT_AFTER_DAYS). */
 const SICK_CERT_AFTER_DAYS = 3;
@@ -50,8 +61,6 @@ const RaiseLeaveModal = ({
   initialStart?: string;
   initialEnd?: string;
 }) => {
-  const queryClient = useQueryClient();
-
   const [type, setType] = useState<LeaveType>(types[0] ?? 'sick');
   const [half, setHalf] = useState(false);
   const [dayPart, setDayPart] = useState<Exclude<LeaveDayPart, 'full'>>('first_half');
@@ -61,12 +70,7 @@ const RaiseLeaveModal = ({
   const [certificate, setCertificate] = useState<File | null>(null);
   const { leaveWindowDays } = usePublicSettings();
   // Who this type of request will go to, the backend's own routing rule.
-  const route = useQuery({
-    queryKey: ['leave-approval-route', type],
-    queryFn: () => leavesApi.approvalRoute(type),
-    staleTime: 5 * 60_000,
-  });
-  const r = route.data;
+  const { approvalRoute: r } = useLeaveApprovalRoute(type);
   const goesTo = !r
     ? null
     : r.selfApproved
@@ -84,14 +88,9 @@ const RaiseLeaveModal = ({
     !!endDate &&
     endDate >= startDate &&
     startDate.slice(0, 4) === endDate.slice(0, 4);
-  const dayCount = useQuery({
-    queryKey: ['leave-day-count', startDate, endDate],
-    queryFn: () => leavesApi.dayCount(startDate, endDate),
-    enabled: rangeOk,
-    staleTime: 5 * 60_000,
-  });
-  const days = half ? 0.5 : rangeOk ? (dayCount.data?.days ?? null) : null;
-  const certAfter = dayCount.data?.sickCertificateAfterDays ?? SICK_CERT_AFTER_DAYS;
+  const { dayCount } = useLeaveDayCount(startDate, endDate, rangeOk);
+  const days = half ? 0.5 : rangeOk ? (dayCount?.days ?? null) : null;
+  const certAfter = dayCount?.sickCertificateAfterDays ?? SICK_CERT_AFTER_DAYS;
   // Sick leave of more than 3 days: the medical certificate goes with the
   // request (learner, 2026-11-05); it can't be approved without one.
   const sickLong =
@@ -111,33 +110,7 @@ const RaiseLeaveModal = ({
       ? new Date(Date.now() + noticeDays * 86_400_000).toLocaleDateString('en-CA')
       : undefined;
 
-  const create = useMutation({
-    mutationFn: async (input: CreateLeaveRequestInput) => {
-      const leave = await leavesApi.create(input);
-      if (type === 'sick' && certificate) {
-        try {
-          await leavesApi.uploadCertificate(leave.id, certificate);
-        } catch (err) {
-          throw new Error(
-            `The leave was sent but the certificate didn't upload (${apiErrorMessage(err)}). Attach it from Leave, it can't be approved without one.`,
-          );
-        }
-      } else if (leave.certificateNeeded) {
-        throw new Error(
-          'The leave was sent, but it needs a medical certificate before it can be approved, attach it from Leave.',
-        );
-      }
-      return leave;
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-leaves'] });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-leaves'] });
-      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
-      onClose();
-    },
-  });
+  const { raiseLeave, isRaisingLeave, raiseLeaveError } = useRaiseLeave();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -148,7 +121,7 @@ const RaiseLeaveModal = ({
       dayPart: half ? dayPart : 'full',
     };
     if (reason.trim()) input.reason = reason.trim();
-    create.mutate(input);
+    raiseLeave({ input, certificate }, { onSuccess: onClose });
   };
 
   return (
@@ -159,83 +132,60 @@ const RaiseLeaveModal = ({
       >
         <div className='flex items-center justify-between'>
           <h2 className='text-lg font-semibold text-slate-800'>Request leave</h2>
-          <button
-            type='button'
+          <IconButton
             onClick={onClose}
-            className='text-sm text-slate-500 hover:text-slate-600'
+            aria-label='Close'
+            className='h-auto w-auto hover:bg-transparent hover:text-slate-600'
           >
             ✕
-          </button>
+          </IconButton>
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>Type</label>
-            <select
-              aria-label='Type'
-              value={type}
-              onChange={(e) => setType(e.target.value as LeaveType)}
-              className={inputClass}
-            >
-              {types.map((t) => (
-                <option key={t} value={t}>
-                  {LEAVE_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Duration</label>
-            <select
-              aria-label='Duration'
-              value={half ? 'half' : 'full'}
-              onChange={(e) => setHalf(e.target.value === 'half')}
-              className={inputClass}
-            >
-              <option value='full'>Full day(s)</option>
-              <option value='half'>Half day</option>
-            </select>
-          </div>
+          <SelectField
+            label='Type'
+            value={type}
+            onChange={(e) => setType(e.target.value as LeaveType)}
+            options={types.map((t) => ({ value: t, label: LEAVE_TYPE_LABELS[t] }))}
+          />
+          <SelectField
+            label='Duration'
+            value={half ? 'half' : 'full'}
+            onChange={(e) => setHalf(e.target.value === 'half')}
+            options={[
+              { value: 'full', label: 'Full day(s)' },
+              { value: 'half', label: 'Half day' },
+            ]}
+          />
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>{half ? 'Date' : 'From'}</label>
-            <input
-              aria-label={half ? 'Date' : 'From'}
+          <InputField
+            label={half ? 'Date' : 'From'}
+            type='date'
+            required
+            min={earliest}
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+          {half ? (
+            <SelectField
+              label='Which half'
+              value={dayPart}
+              onChange={(e) => setDayPart(e.target.value as Exclude<LeaveDayPart, 'full'>)}
+              options={[
+                { value: 'first_half', label: 'First half' },
+                { value: 'second_half', label: 'Second half' },
+              ]}
+            />
+          ) : (
+            <InputField
+              label='To'
               type='date'
               required
-              min={earliest}
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className={inputClass}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
             />
-          </div>
-          {half ? (
-            <div className='space-y-1'>
-              <label className={labelClass}>Which half</label>
-              <select
-                aria-label='Which half'
-                value={dayPart}
-                onChange={(e) => setDayPart(e.target.value as Exclude<LeaveDayPart, 'full'>)}
-                className={inputClass}
-              >
-                <option value='first_half'>First half</option>
-                <option value='second_half'>Second half</option>
-              </select>
-            </div>
-          ) : (
-            <div className='space-y-1'>
-              <label className={labelClass}>To</label>
-              <input
-                aria-label='To'
-                type='date'
-                required
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className={inputClass}
-              />
-            </div>
           )}
         </div>
 
@@ -258,14 +208,14 @@ const RaiseLeaveModal = ({
 
         {type === 'sick' && (
           <div className='space-y-1'>
-            <label className={labelClass}>
+            <label htmlFor='raise-leave-certificate' className={LABEL_CLASS}>
               Medical certificate{' '}
               {sickLong
                 ? `(required, sick leave of more than ${certAfter} working days)`
                 : '(optional)'}
             </label>
             <input
-              aria-label='Medical certificate'
+              id='raise-leave-certificate'
               type='file'
               accept={CERT_TYPES.join(',')}
               onChange={(e) => setCertificate(e.target.files?.[0] ?? null)}
@@ -275,34 +225,29 @@ const RaiseLeaveModal = ({
           </div>
         )}
 
-        <div className='space-y-1'>
-          <label className={labelClass}>Reason (optional)</label>
-          <textarea
-            aria-label='Reason'
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className={`${inputClass} min-h-20`}
-          />
-        </div>
+        <TextareaField
+          label='Reason (optional)'
+          rows={2}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          textareaClassName='min-h-20'
+        />
 
-        {create.error && <p className='text-sm text-red-600'>{apiErrorMessage(create.error)}</p>}
+        {raiseLeaveError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(raiseLeaveError)}</p>
+        )}
 
         <div className='flex justify-end gap-2 pt-2'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Cancel
-          </button>
-          <button
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <PrimaryButton
             type='submit'
-            disabled={create.isPending || certProblem !== null || (sickLong && !certificate)}
+            loading={isRaisingLeave}
+            loadingLabel='Submitting…'
+            disabled={certProblem !== null || (sickLong && !certificate)}
             title={sickLong && !certificate ? 'Attach the medical certificate first' : undefined}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
           >
-            {create.isPending ? 'Submitting…' : 'Submit request'}
-          </button>
+            Submit request
+          </PrimaryButton>
         </div>
       </form>
     </ModalShell>

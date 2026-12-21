@@ -1,4 +1,4 @@
-import type { RecognitionBoard } from '@app-types/api.types';
+import type { RecognitionBoard } from '@typeDefs/services/api/recognitions.api.service.type';
 import BarList from '@components/Common/Charts/BarList.component';
 import { inrFull, inrShort } from '@components/Common/Charts/chartColors';
 import ColumnChart from '@components/Common/Charts/ColumnChart.component';

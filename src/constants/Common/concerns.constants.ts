@@ -1,4 +1,9 @@
-import type { Concern, ConcernOutcome, ConcernStatus, ConcernTrack } from '@app-types/api.types';
+import type {
+  Concern,
+  ConcernOutcome,
+  ConcernStatus,
+  ConcernTrack,
+} from '@typeDefs/services/api/concerns.api.service.type';
 
 /** The ways in, plain words first, the policy behind them second. */
 export const TRACK_CHOICES: {

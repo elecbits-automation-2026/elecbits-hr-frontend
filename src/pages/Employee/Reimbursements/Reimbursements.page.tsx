@@ -1,14 +1,21 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ReimbursementClaim } from '@app-types/api.types';
+import type { ReimbursementClaim } from '@typeDefs/services/api/reimbursements.api.service.type';
 import ClaimRow from '@components/Common/Reimbursements/ClaimRow.component';
 import { CATEGORY_LABELS } from '@constants/Common/reimbursements.constants';
-import { reimbursementsApi } from '@services/api/reimbursements.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { queryKeys } from '@constants/Common/queryKeys.constants';
+import { PrimaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useCreateClaim } from '@hooks/Employee/Reimbursements/mutation/useCreateClaim.hook';
+import { useMyReimbursements } from '@hooks/Employee/Reimbursements/query/useMyReimbursements.hook';
 
-const inputClass =
-  'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
+const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
@@ -21,7 +28,6 @@ const RECEIPT_MAX_BYTES = 10 * 1024 * 1024;
  * paid (by bank transfer, not on the payslip). No bells, the status is here.
  */
 const ReimbursementsPage = () => {
-  const queryClient = useQueryClient();
   const [spentOn, setSpentOn] = useState(today());
   const [category, setCategory] = useState<ReimbursementClaim['category']>('travel');
   const [description, setDescription] = useState('');
@@ -32,34 +38,14 @@ const ReimbursementsPage = () => {
   const [receipt, setReceipt] = useState<File | null>(null);
   const [fileKey, setFileKey] = useState(0);
 
-  const mine = useQuery({ queryKey: ['my-reimbursements'], queryFn: reimbursementsApi.mine });
+  const { claims, isLoadingClaims, claimsError } = useMyReimbursements();
 
-  const create = useMutation({
-    mutationFn: async () => {
-      const claim = await reimbursementsApi.create({
-        spentOn,
-        category,
-        description: description.trim(),
-        amount: Number(amount),
-        ...(receiptNote.trim() ? { receiptNote: receiptNote.trim() } : {}),
-      });
-      try {
-        await reimbursementsApi.uploadReceipt(claim.id, receipt!);
-      } catch (err) {
-        throw new Error(
-          `The claim was saved but the receipt didn't upload (${apiErrorMessage(err)}). Attach it from the claim below, it can't be approved without one.`,
-        );
-      }
-      return claim;
-    },
-    onSuccess: () => {
-      setDescription('');
-      setAmount('');
-      setReceiptNote('');
-      setReceipt(null);
-      setFileKey((k) => k + 1);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['my-reimbursements'] }),
+  const { createClaim, isCreatingClaim, createClaimError } = useCreateClaim(() => {
+    setDescription('');
+    setAmount('');
+    setReceiptNote('');
+    setReceipt(null);
+    setFileKey((k) => k + 1);
   });
   const fileProblem =
     receipt === null
@@ -83,58 +69,51 @@ const ReimbursementsPage = () => {
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          if (valid) create.mutate();
+          if (valid)
+            createClaim({
+              input: {
+                spentOn,
+                category,
+                description: description.trim(),
+                amount: Number(amount),
+                ...(receiptNote.trim() ? { receiptNote: receiptNote.trim() } : {}),
+              },
+              receipt: receipt!,
+            });
         }}
         className='space-y-3 rounded-xl border border-slate-200 bg-white p-5'
       >
         <h2 className='text-sm font-semibold text-slate-700'>New claim</h2>
         <div className='grid gap-3 sm:grid-cols-3'>
-          <label className='text-xs text-slate-500'>
-            Spent on
-            <input
-              type='date'
-              max={today()}
-              value={spentOn}
-              onChange={(e) => setSpentOn(e.target.value)}
-              className={`${inputClass} mt-1`}
-            />
-          </label>
-          <label className='text-xs text-slate-500'>
-            Category
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as ReimbursementClaim['category'])}
-              className={`${inputClass} mt-1`}
-            >
-              {Object.entries(CATEGORY_LABELS).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className='text-xs text-slate-500'>
-            Amount (₹)
-            <input
-              type='number'
-              min={0}
-              step={0.01}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className={`${inputClass} mt-1`}
-            />
-          </label>
-        </div>
-        <label className='block text-xs text-slate-500'>
-          What was it for?
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={500}
-            placeholder='e.g. Cab to the Peenya vendor visit'
-            className={`${inputClass} mt-1`}
+          <InputField
+            label='Spent on'
+            type='date'
+            max={today()}
+            value={spentOn}
+            onChange={(e) => setSpentOn(e.target.value)}
           />
-        </label>
+          <SelectField
+            label='Category'
+            value={category}
+            onChange={(e) => setCategory(e.target.value as ReimbursementClaim['category'])}
+            options={CATEGORY_OPTIONS}
+          />
+          <InputField
+            label='Amount (₹)'
+            type='number'
+            min={0}
+            step={0.01}
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+          />
+        </div>
+        <InputField
+          label='What was it for?'
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={500}
+          placeholder='e.g. Cab to the Peenya vendor visit'
+        />
         <label className='block text-xs text-slate-500'>
           Receipt file (required, PDF, JPG or PNG, up to 10 MB)
           <input
@@ -146,40 +125,50 @@ const ReimbursementsPage = () => {
           />
         </label>
         {fileProblem && <p className='text-sm text-red-600'>{fileProblem}</p>}
-        <label className='block text-xs text-slate-500'>
-          Note about the receipt (optional)
-          <input
-            value={receiptNote}
-            onChange={(e) => setReceiptNote(e.target.value)}
-            maxLength={300}
-            placeholder='e.g. original handed to finance on 3 Oct'
-            className={`${inputClass} mt-1`}
-          />
-        </label>
-        {create.error && <p className='text-sm text-red-600'>{apiErrorMessage(create.error)}</p>}
+        <InputField
+          label='Note about the receipt'
+          optional
+          value={receiptNote}
+          onChange={(e) => setReceiptNote(e.target.value)}
+          maxLength={300}
+          placeholder='e.g. original handed to finance on 3 Oct'
+        />
+        {createClaimError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(createClaimError)}</p>
+        )}
         <div className='flex items-center justify-between gap-3'>
           <p className='text-xs text-slate-500'>
             PR approves first, then Admin, usually once a month. Approved claims are paid to your
             bank account separately, not with your payslip.
           </p>
-          <button
+          <PrimaryButton
             type='submit'
-            disabled={!valid || create.isPending}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+            disabled={!valid}
+            loading={isCreatingClaim}
+            loadingLabel='Sending…'
           >
-            {create.isPending ? 'Sending…' : 'Submit claim'}
-          </button>
+            Submit claim
+          </PrimaryButton>
         </div>
       </form>
 
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
         <h2 className='text-sm font-semibold text-slate-700'>My claims</h2>
-        {mine.isLoading && <p className='mt-2 text-sm text-slate-500'>Loading…</p>}
-        {mine.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(mine.error)}</p>}
-        {mine.data?.length === 0 && <p className='mt-2 text-sm text-slate-500'>No claims yet.</p>}
+        {isLoadingClaims && (
+          <div className='mt-2'>
+            <ListSkeleton rows={3} label='Loading your claims' />
+          </div>
+        )}
+        {claimsError && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(claimsError)}</p>}
+        {claims?.length === 0 && <p className='mt-2 text-sm text-slate-500'>No claims yet.</p>}
         <ul className='mt-3 space-y-2'>
-          {(mine.data ?? []).map((c) => (
-            <ClaimRow key={c.id} claim={c} mode='mine' invalidate={[['my-reimbursements']]} />
+          {(claims ?? []).map((c) => (
+            <ClaimRow
+              key={c.id}
+              claim={c}
+              mode='mine'
+              invalidate={[queryKeys.myReimbursements()]}
+            />
           ))}
         </ul>
       </div>

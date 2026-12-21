@@ -1,23 +1,21 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation } from '@tanstack/react-query';
 
-import type { Asset, AssetCondition, AssetInput, AssetOptions } from '@app-types/api.types';
-import {
-  CONDITION_LABELS,
-  inputClass,
-  opsToday,
-  primaryBtn,
-  secondaryBtn,
-} from '@constants/Common/ops.constants';
-import { opsApi } from '@services/api/ops.api';
+import type {
+  Asset,
+  AssetCondition,
+  AssetInput,
+  AssetOptions,
+} from '@typeDefs/services/api/ops.api.service.type';
+import { CONDITION_LABELS, opsToday } from '@constants/Common/ops.constants';
 import { apiErrorMessage } from '@utils/apiError';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import { useSaveAsset } from '@hooks/Ops/Assets/mutation/useSaveAsset.hook';
 
-const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <label className='block space-y-1'>
-    <span className='text-xs font-medium text-slate-600'>{label}</span>
-    {children}
-  </label>
-);
+/** The focus ring the OPS inputs always had. */
+const FOCUS = 'focus:border-brand-500 focus:outline-none';
 
 const orNull = (v: string) => (v.trim() === '' ? null : v.trim());
 
@@ -59,225 +57,205 @@ const AssetForm = ({
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
   const category = options.categories.find((c) => c.id === f.categoryId);
 
-  const save = useMutation({
-    mutationFn: () => {
-      const details: Partial<AssetInput> = {
-        name: f.name.trim(),
-        categoryId: f.categoryId,
-        make: orNull(f.make),
-        model: orNull(f.model),
-        serialNo: orNull(f.serialNo),
-        purchasedOn: orNull(f.purchasedOn),
-        purchaseCost: f.purchaseCost.trim() === '' ? null : Number(f.purchaseCost),
-        vendor: orNull(f.vendor),
-        warrantyUntil: orNull(f.warrantyUntil),
-        condition: f.condition,
-        notes: orNull(f.notes),
-      };
-      if (editing) {
-        return opsApi.updateAsset(asset.id, {
-          ...details,
-          ...(f.assetCode.trim() && f.assetCode.trim() !== asset.assetCode
-            ? { assetCode: f.assetCode.trim() }
-            : {}),
-        });
-      }
-      return opsApi.createAsset({
-        ...(details as AssetInput),
-        zoneId: f.zoneId,
-        ...(f.assetCode.trim() ? { assetCode: f.assetCode.trim() } : {}),
-        ...(f.holderId
-          ? {
-              holderId: f.holderId,
-              ...(category?.kind === 'lab' ? { loanDueOn: f.loanDueOn } : {}),
-            }
-          : { status: f.status }),
-      });
-    },
+  const { saveAsset, isSavingAsset, saveAssetError } = useSaveAsset(asset, {
     onSuccess: onSaved,
   });
 
+  const payload = (): Partial<AssetInput> => {
+    const details: Partial<AssetInput> = {
+      name: f.name.trim(),
+      categoryId: f.categoryId,
+      make: orNull(f.make),
+      model: orNull(f.model),
+      serialNo: orNull(f.serialNo),
+      purchasedOn: orNull(f.purchasedOn),
+      purchaseCost: f.purchaseCost.trim() === '' ? null : Number(f.purchaseCost),
+      vendor: orNull(f.vendor),
+      warrantyUntil: orNull(f.warrantyUntil),
+      condition: f.condition,
+      notes: orNull(f.notes),
+    };
+    if (editing) {
+      return {
+        ...details,
+        ...(f.assetCode.trim() && f.assetCode.trim() !== asset.assetCode
+          ? { assetCode: f.assetCode.trim() }
+          : {}),
+      };
+    }
+    return {
+      ...(details as AssetInput),
+      zoneId: f.zoneId,
+      ...(f.assetCode.trim() ? { assetCode: f.assetCode.trim() } : {}),
+      ...(f.holderId
+        ? {
+            holderId: f.holderId,
+            ...(category?.kind === 'lab' ? { loanDueOn: f.loanDueOn } : {}),
+          }
+        : { status: f.status }),
+    };
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    save.mutate();
+    saveAsset(payload());
   };
 
   return (
     <form onSubmit={submit} className='space-y-3'>
       <div className='grid gap-3 sm:grid-cols-2'>
-        <Field label='Name'>
-          <input
-            required
-            value={f.name}
-            onChange={(e) => set('name')(e.target.value)}
-            placeholder='ThinkPad E14 Gen 5'
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Asset tag'>
-          <input
-            value={f.assetCode}
-            onChange={(e) => set('assetCode')(e.target.value)}
-            placeholder={editing ? '' : `Blank = next EB-${category?.codePrefix ?? 'XXX'}-0001`}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Category'>
-          <select
-            value={f.categoryId}
-            onChange={(e) => set('categoryId')(e.target.value)}
-            className={inputClass}
-          >
-            {options.categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.kind === 'lab' ? ' (lent)' : ''}
-                {c.requiresGatePass ? ' · gate pass' : ''}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <InputField
+          label='Name'
+          required
+          value={f.name}
+          onChange={(e) => set('name')(e.target.value)}
+          placeholder='ThinkPad E14 Gen 5'
+          inputClassName={FOCUS}
+        />
+        <InputField
+          label='Asset tag'
+          value={f.assetCode}
+          onChange={(e) => set('assetCode')(e.target.value)}
+          placeholder={editing ? '' : `Blank = next EB-${category?.codePrefix ?? 'XXX'}-0001`}
+          inputClassName={FOCUS}
+        />
+        <SelectField
+          label='Category'
+          value={f.categoryId}
+          onChange={(e) => set('categoryId')(e.target.value)}
+          selectClassName={FOCUS}
+        >
+          {options.categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+              {c.kind === 'lab' ? ' (lent)' : ''}
+              {c.requiresGatePass ? ' · gate pass' : ''}
+            </option>
+          ))}
+        </SelectField>
         {!editing && (
-          <Field label='Zone'>
-            <select
-              value={f.zoneId}
-              onChange={(e) => set('zoneId')(e.target.value)}
-              className={inputClass}
-            >
-              {options.zones.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SelectField
+            label='Zone'
+            value={f.zoneId}
+            onChange={(e) => set('zoneId')(e.target.value)}
+            selectClassName={FOCUS}
+            options={options.zones.map((z) => ({ value: z.id, label: z.name }))}
+          />
         )}
         {!editing && (
-          <Field label='Held by (optional)'>
-            <select
-              value={f.holderId}
-              onChange={(e) => set('holderId')(e.target.value)}
-              className={inputClass}
-            >
-              <option value=''>Nobody, it belongs to the zone</option>
-              {options.people.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                  {p.designation ? ` · ${p.designation}` : ''}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SelectField
+            label='Held by (optional)'
+            value={f.holderId}
+            onChange={(e) => set('holderId')(e.target.value)}
+            selectClassName={FOCUS}
+          >
+            <option value=''>Nobody, it belongs to the zone</option>
+            {options.people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.designation ? ` · ${p.designation}` : ''}
+              </option>
+            ))}
+          </SelectField>
         )}
         {!editing && !f.holderId && (
-          <Field label='Status'>
-            <select
-              value={f.status}
-              onChange={(e) => set('status')(e.target.value)}
-              className={inputClass}
-            >
-              <option value='idle'>Idle</option>
-              <option value='in_use_shared'>In use (shared, router, printer…)</option>
-              <option value='needs_repair'>Needs repair</option>
-            </select>
-          </Field>
+          <SelectField
+            label='Status'
+            value={f.status}
+            onChange={(e) => set('status')(e.target.value)}
+            selectClassName={FOCUS}
+          >
+            <option value='idle'>Idle</option>
+            <option value='in_use_shared'>In use (shared, router, printer…)</option>
+            <option value='needs_repair'>Needs repair</option>
+          </SelectField>
         )}
         {!editing && f.holderId && category?.kind === 'lab' && (
-          <Field label='Due back on'>
-            <input
-              required
-              type='date'
-              min={opsToday()}
-              value={f.loanDueOn}
-              onChange={(e) => set('loanDueOn')(e.target.value)}
-              className={inputClass}
-            />
-          </Field>
+          <InputField
+            label='Due back on'
+            required
+            type='date'
+            min={opsToday()}
+            value={f.loanDueOn}
+            onChange={(e) => set('loanDueOn')(e.target.value)}
+            inputClassName={FOCUS}
+          />
         )}
-        <Field label='Make'>
-          <input
-            value={f.make}
-            onChange={(e) => set('make')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Model'>
-          <input
-            value={f.model}
-            onChange={(e) => set('model')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Serial number'>
-          <input
-            value={f.serialNo}
-            onChange={(e) => set('serialNo')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Condition'>
-          <select
-            value={f.condition}
-            onChange={(e) => set('condition')(e.target.value)}
-            className={inputClass}
-          >
-            {Object.entries(CONDITION_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label='Purchased on'>
-          <input
-            type='date'
-            value={f.purchasedOn}
-            onChange={(e) => set('purchasedOn')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Purchase cost (₹)'>
-          <input
-            type='number'
-            min={0}
-            step='0.01'
-            value={f.purchaseCost}
-            onChange={(e) => set('purchaseCost')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Vendor'>
-          <input
-            value={f.vendor}
-            onChange={(e) => set('vendor')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-        <Field label='Warranty until'>
-          <input
-            type='date'
-            value={f.warrantyUntil}
-            onChange={(e) => set('warrantyUntil')(e.target.value)}
-            className={inputClass}
-          />
-        </Field>
-      </div>
-      <Field label='Notes'>
-        <textarea
-          rows={2}
-          value={f.notes}
-          onChange={(e) => set('notes')(e.target.value)}
-          className={inputClass}
+        <InputField
+          label='Make'
+          value={f.make}
+          onChange={(e) => set('make')(e.target.value)}
+          inputClassName={FOCUS}
         />
-      </Field>
-      {save.error && <p className='text-sm text-red-600'>{apiErrorMessage(save.error)}</p>}
+        <InputField
+          label='Model'
+          value={f.model}
+          onChange={(e) => set('model')(e.target.value)}
+          inputClassName={FOCUS}
+        />
+        <InputField
+          label='Serial number'
+          value={f.serialNo}
+          onChange={(e) => set('serialNo')(e.target.value)}
+          inputClassName={FOCUS}
+        />
+        <SelectField
+          label='Condition'
+          value={f.condition}
+          onChange={(e) => set('condition')(e.target.value)}
+          selectClassName={FOCUS}
+          options={Object.entries(CONDITION_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+        />
+        <InputField
+          label='Purchased on'
+          type='date'
+          value={f.purchasedOn}
+          onChange={(e) => set('purchasedOn')(e.target.value)}
+          inputClassName={FOCUS}
+        />
+        <InputField
+          label='Purchase cost (₹)'
+          type='number'
+          min={0}
+          step='0.01'
+          value={f.purchaseCost}
+          onChange={(e) => set('purchaseCost')(e.target.value)}
+          inputClassName={FOCUS}
+        />
+        <InputField
+          label='Vendor'
+          value={f.vendor}
+          onChange={(e) => set('vendor')(e.target.value)}
+          inputClassName={FOCUS}
+        />
+        <InputField
+          label='Warranty until'
+          type='date'
+          value={f.warrantyUntil}
+          onChange={(e) => set('warrantyUntil')(e.target.value)}
+          inputClassName={FOCUS}
+        />
+      </div>
+      <TextareaField
+        label='Notes'
+        rows={2}
+        value={f.notes}
+        onChange={(e) => set('notes')(e.target.value)}
+        textareaClassName={FOCUS}
+      />
+      {saveAssetError && <p className='text-sm text-red-600'>{apiErrorMessage(saveAssetError)}</p>}
       <div className='flex justify-end gap-2'>
-        <button type='button' onClick={onCancel} className={secondaryBtn}>
+        <SecondaryButton onClick={onCancel} className='px-3 py-1.5'>
           Cancel
-        </button>
-        <button type='submit' disabled={save.isPending} className={primaryBtn}>
-          {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add asset'}
-        </button>
+        </SecondaryButton>
+        <PrimaryButton
+          type='submit'
+          loading={isSavingAsset}
+          loadingLabel='Saving…'
+          className='px-3 py-1.5'
+        >
+          {editing ? 'Save changes' : 'Add asset'}
+        </PrimaryButton>
       </div>
     </form>
   );

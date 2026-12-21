@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { IconButton, PrimaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
 import ThemeToggle from '@components/Common/Navigation/ThemeToggle.component';
 import { HOME_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { authService } from '@services/auth.service';
@@ -76,17 +78,16 @@ const AuthPage = () => {
           </div>
         </div>
 
-        <input
+        <InputField
           aria-label='Company email'
           type='email'
           required
           placeholder='you@elecbits.in'
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
         />
         <div className='relative'>
-          <input
+          <InputField
             aria-label='Password'
             type={showPassword ? 'text' : 'password'}
             required
@@ -94,45 +95,35 @@ const AuthPage = () => {
             placeholder={mode === 'login' ? 'Password' : 'Choose a password (min 8 chars)'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className='w-full rounded-md border border-slate-300 py-2 pl-3 pr-10 text-sm'
+            inputClassName='pr-10'
           />
-          <button
-            type='button'
+          <IconButton
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-pressed={showPassword}
-            className='absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-slate-700'
+            className='absolute inset-y-0 right-0 flex h-auto w-auto items-center px-3 hover:bg-transparent hover:text-slate-700'
           >
             <EyeIcon off={showPassword} />
-          </button>
+          </IconButton>
         </div>
         {mode === 'claim' && (
-          <div>
-            <input
-              aria-label='Invite token (from the link HR shared)'
-              type='text'
-              required
-              minLength={16}
-              placeholder='Invite token (from the link HR shared)'
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
-            />
-            <p className='mt-1 text-xs text-slate-500'>
-              Filled automatically when you open the invite link. Expired? Ask HR for a new one.
-            </p>
-          </div>
+          <InputField
+            aria-label='Invite token (from the link HR shared)'
+            type='text'
+            required
+            minLength={16}
+            placeholder='Invite token (from the link HR shared)'
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            hint='Filled automatically when you open the invite link. Expired? Ask HR for a new one.'
+          />
         )}
 
         {error && <p className='text-sm text-red-600'>{error}</p>}
 
-        <button
-          type='submit'
-          disabled={busy}
-          className='w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-        >
-          {busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Claim record'}
-        </button>
+        <PrimaryButton type='submit' loading={busy} loadingLabel='Please wait…' className='w-full'>
+          {mode === 'login' ? 'Sign in' : 'Claim record'}
+        </PrimaryButton>
 
         <div className='border-t border-slate-200 pt-4 [&>div]:mx-0'>
           <ThemeToggle />

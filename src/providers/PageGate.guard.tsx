@@ -2,9 +2,10 @@ import { useEffect, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 
-import { meApi } from '@services/api/me.api';
+import * as meApi from '@services/api/me.api.service';
 import { canOpenPage, landingFor } from '@utils/sections';
 import { toast } from '@utils/toast';
+import { queryKeys } from '@constants/Common/queryKeys.constants';
 
 /**
  * A redirect that says why: a shared link to a page this person can't open
@@ -25,7 +26,11 @@ export const DeniedRedirect = ({ to, message }: { to: string; message: string | 
  */
 const PageGate = ({ page, children }: { page: string; children: ReactNode }) => {
   const { pathname } = useLocation();
-  const { data: me } = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  const { data: me } = useQuery({
+    queryKey: queryKeys.me(),
+    queryFn: meApi.get,
+    staleTime: 60_000,
+  });
 
   if (!me) return null;
   if (canOpenPage(me, page)) return <>{children}</>;

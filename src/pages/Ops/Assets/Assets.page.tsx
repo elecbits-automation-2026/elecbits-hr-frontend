@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Asset, AssetStatus } from '@app-types/api.types';
-import AssetDrawer, { CloseIncident, StatusChip } from '@components/Ops/AssetDrawer.component';
+import type { Asset, AssetStatus } from '@typeDefs/services/api/ops.api.service.type';
+import AssetDrawer from '@components/Ops/AssetDrawer.component';
+import CloseIncident from '@components/Ops/CloseIncident.component';
+import StatusChip from '@components/Ops/StatusChip.component';
 import AssetForm from '@components/Ops/AssetForm.component';
 import ImportAssetsModal from '@components/Ops/ImportAssetsModal.component';
 import {
@@ -13,14 +14,22 @@ import {
   fmtDay,
   fmtWhen,
   inputClass,
-  primaryBtn,
-  secondaryBtn,
 } from '@constants/Common/ops.constants';
-import { opsApi } from '@services/api/ops.api';
 import { apiErrorMessage } from '@utils/apiError';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
-
-type Tab = 'register' | 'loans' | 'incidents';
+import type { Tab } from '@typeDefs/pages/Ops/Assets/Assets.page.type';
+import {
+  LinkButton,
+  PrimaryButton,
+  RowButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { CardListSkeleton, TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useAssetOptions } from '@hooks/Ops/Assets/query/useAssetOptions.hook';
+import { useAssets } from '@hooks/Ops/Assets/query/useAssets.hook';
+import { useAssetIncidents } from '@hooks/Ops/Assets/query/useAssetIncidents.hook';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
 
 const PassBadge = ({ a }: { a: Asset }) =>
   a.openPass ? (
@@ -47,7 +56,6 @@ const PassBadge = ({ a }: { a: Asset }) =>
  * history and what can be done to it now.
  */
 const AssetsPage = () => {
-  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('register');
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -57,16 +65,13 @@ const AssetsPage = () => {
   const [status, setStatus] = useState<'' | 'live' | AssetStatus>('live');
   const [zone, setZone] = useState('');
 
-  const options = useQuery({ queryKey: ['ops-options'], queryFn: opsApi.options });
-  const assets = useQuery({ queryKey: ['ops-assets'], queryFn: () => opsApi.listAssets() });
-  const incidents = useQuery({
-    queryKey: ['ops-incidents'],
-    queryFn: opsApi.incidents,
-  });
+  const { assetOptions } = useAssetOptions();
+  const { assets, isLoadingAssets, assetsError } = useAssets();
+  const { incidents, isLoadingIncidents, incidentsError } = useAssetIncidents();
 
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    return (assets.data ?? []).filter(
+    return (assets ?? []).filter(
       (a) =>
         (!needle ||
           [a.assetCode, a.name, a.serialNo, a.holder?.name, a.make, a.model]
@@ -80,16 +85,16 @@ const AssetsPage = () => {
             ? !DISPOSED.includes(a.status)
             : a.status === status),
     );
-  }, [assets.data, q, category, zone, status]);
+  }, [assets, q, category, zone, status]);
 
-  const loans = (assets.data ?? [])
+  const loans = (assets ?? [])
     .filter((a) => a.status === 'assigned' && a.loanDueOn)
     .sort((x, y) => (x.loanDueOn! < y.loanDueOn! ? -1 : 1));
-  const counts = (assets.data ?? []).reduce<Record<string, number>>((m, a) => {
+  const counts = (assets ?? []).reduce<Record<string, number>>((m, a) => {
     m[a.status] = (m[a.status] ?? 0) + 1;
     return m;
   }, {});
-  const openIncidents = (incidents.data ?? []).filter((i) => i.status === 'open').length;
+  const openIncidents = (incidents ?? []).filter((i) => i.status === 'open').length;
 
   const tabs: { key: Tab; label: string; badge?: number }[] = [
     { key: 'register', label: 'Register' },
@@ -108,20 +113,18 @@ const AssetsPage = () => {
           </p>
         </div>
         <div className='flex gap-2'>
-          <button type='button' onClick={() => setImporting(true)} className={secondaryBtn}>
+          <SecondaryButton onClick={() => setImporting(true)} className='px-3 py-1.5'>
             Import CSV
-          </button>
-          <button
-            type='button'
-            disabled={!options.data}
+          </SecondaryButton>
+          <PrimaryButton
+            disabled={!assetOptions}
             onClick={() => setAdding(true)}
-            className={primaryBtn}
+            className='px-3 py-1.5'
           >
             Add asset
-          </button>
+          </PrimaryButton>
         </div>
       </div>
-
 
       <div className='flex flex-wrap gap-2 text-xs'>
         {(['assigned', 'idle', 'in_use_shared', 'needs_repair'] as const).map((s) => (
@@ -136,11 +139,10 @@ const AssetsPage = () => {
 
       <div className='flex flex-wrap gap-1 border-b border-slate-200'>
         {tabs.map((t) => (
-          <button
+          <RowButton
             key={t.key}
-            type='button'
             onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+            className={`-mb-px gap-0 rounded-none border-b-2 px-3 py-2 text-sm ${
               tab === t.key
                 ? 'border-brand-600 font-medium text-brand-700'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -152,40 +154,40 @@ const AssetsPage = () => {
                 {t.badge}
               </span>
             ) : null}
-          </button>
+          </RowButton>
         ))}
       </div>
 
-      {assets.error && <p className='text-sm text-red-600'>{apiErrorMessage(assets.error)}</p>}
+      {assetsError && <p className='text-sm text-red-600'>{apiErrorMessage(assetsError)}</p>}
 
       {tab === 'register' && (
         <div className='space-y-3 rounded-xl border border-slate-200 bg-white p-4'>
           <div className='grid gap-2 sm:grid-cols-4'>
-            <input
+            <InputField
               aria-label='Search tag, name, serial, holder'
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder='Search tag, name, serial, holder'
-              className={inputClass}
+              inputClassName={inputClass}
             />
-            <select
+            <SelectField
               aria-label='Category'
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className={inputClass}
+              selectClassName={inputClass}
             >
               <option value=''>All categories</option>
-              {options.data?.categories.map((c) => (
+              {assetOptions?.categories.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
-            <select
+            </SelectField>
+            <SelectField
               aria-label='Status'
               value={status}
               onChange={(e) => setStatus(e.target.value as typeof status)}
-              className={inputClass}
+              selectClassName={inputClass}
             >
               <option value='live'>On the register</option>
               <option value=''>Everything (incl. left)</option>
@@ -194,25 +196,25 @@ const AssetsPage = () => {
                   {l}
                 </option>
               ))}
-            </select>
-            <select
+            </SelectField>
+            <SelectField
               aria-label='Zone'
               value={zone}
               onChange={(e) => setZone(e.target.value)}
-              className={inputClass}
+              selectClassName={inputClass}
             >
               <option value=''>All zones</option>
-              {options.data?.zones.map((z) => (
+              {assetOptions?.zones.map((z) => (
                 <option key={z.id} value={z.id}>
                   {z.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
-          {assets.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-          {assets.data && rows.length === 0 && (
+          {isLoadingAssets && <TableSkeleton columns={6} label='Loading assets' />}
+          {assets && rows.length === 0 && (
             <p className='text-sm text-slate-500'>
-              {assets.data.length === 0
+              {assets.length === 0
                 ? 'No assets yet, add one or import your list.'
                 : 'Nothing matches these filters.'}
             </p>
@@ -270,10 +272,9 @@ const AssetsPage = () => {
             <ul className='divide-y divide-slate-100'>
               {loans.map((a) => (
                 <li key={a.id}>
-                  <button
-                    type='button'
+                  <RowButton
                     onClick={() => setOpenId(a.id)}
-                    className='flex w-full flex-wrap items-center gap-2 py-2.5 text-left hover:bg-slate-50'
+                    className='flex w-full flex-wrap items-center justify-start gap-2 whitespace-normal rounded-none py-2.5 text-left hover:bg-slate-50'
                   >
                     <span className='font-mono text-xs text-slate-500'>{a.assetCode}</span>
                     <span className='flex-1 text-sm text-slate-800'>
@@ -284,7 +285,7 @@ const AssetsPage = () => {
                     >
                       {a.loanOverdue ? 'Overdue since' : 'Due'} {fmtDay(a.loanDueOn)}
                     </span>
-                  </button>
+                  </RowButton>
                 </li>
               ))}
             </ul>
@@ -294,14 +295,14 @@ const AssetsPage = () => {
 
       {tab === 'incidents' && (
         <div className='space-y-2 rounded-xl border border-slate-200 bg-white p-4'>
-          {incidents.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-          {incidents.error && (
-            <p className='text-sm text-red-600'>{apiErrorMessage(incidents.error)}</p>
+          {isLoadingIncidents && <CardListSkeleton label='Loading incidents' />}
+          {incidentsError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(incidentsError)}</p>
           )}
-          {incidents.data?.length === 0 && (
+          {incidents?.length === 0 && (
             <p className='text-sm text-slate-500'>No damage, loss or theft recorded.</p>
           )}
-          {incidents.data?.map((i) => (
+          {incidents?.map((i) => (
             <div key={i.id} className='rounded-lg border border-slate-200 p-3 text-sm'>
               <div className='flex flex-wrap items-center gap-2'>
                 <span
@@ -310,13 +311,12 @@ const AssetsPage = () => {
                   {i.status === 'open' ? 'Open' : 'Closed'}
                 </span>
                 <span className='font-medium text-slate-700'>{INCIDENT_KIND_LABELS[i.kind]}</span>
-                <button
-                  type='button'
+                <LinkButton
                   onClick={() => setOpenId(i.asset.id)}
-                  className='text-brand-700 hover:underline'
+                  className='text-brand-700 hover:text-brand-700 hover:underline'
                 >
                   {i.asset.assetCode} {i.asset.name}
-                </button>
+                </LinkButton>
                 <span className='text-xs text-slate-500'>
                   {fmtWhen(i.createdAt)} · reported by {i.reportedBy.name}
                   {i.employee ? ` · with ${i.employee.name}` : ''}
@@ -328,29 +328,22 @@ const AssetsPage = () => {
                   Closed by {i.closedBy?.name}: {i.outcome}
                 </p>
               ) : (
-                <CloseIncident
-                  incident={i}
-                  onDone={() => {
-                    queryClient.invalidateQueries({ queryKey: ['ops-incidents'] });
-                    queryClient.invalidateQueries({ queryKey: ['ops-assets'] });
-                  }}
-                />
+                <CloseIncident incident={i} />
               )}
             </div>
           ))}
         </div>
       )}
 
-      {adding && options.data && (
+      {adding && assetOptions && (
         <ModalShell onClose={() => setAdding(false)}>
           <div className='max-h-full w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 shadow-lg'>
             <h2 className='mb-4 text-lg font-semibold text-slate-800'>Add an asset</h2>
             <AssetForm
-              options={options.data}
+              options={assetOptions}
               onCancel={() => setAdding(false)}
               onSaved={(a) => {
                 setAdding(false);
-                queryClient.invalidateQueries({ queryKey: ['ops-assets'] });
                 setOpenId(a.id);
               }}
             />
@@ -358,8 +351,8 @@ const AssetsPage = () => {
         </ModalShell>
       )}
       {importing && <ImportAssetsModal onClose={() => setImporting(false)} />}
-      {openId && options.data && (
-        <AssetDrawer assetId={openId} options={options.data} onClose={() => setOpenId(null)} />
+      {openId && assetOptions && (
+        <AssetDrawer assetId={openId} options={assetOptions} onClose={() => setOpenId(null)} />
       )}
     </div>
   );

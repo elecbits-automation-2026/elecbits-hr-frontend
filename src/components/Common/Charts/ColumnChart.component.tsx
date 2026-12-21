@@ -1,23 +1,10 @@
 import { useState } from 'react';
 
 import { SERIES_COLORS } from './chartColors';
-
-export interface ColumnSeries {
-  key: string;
-  label: string;
-}
-
-export interface ColumnPoint {
-  key: string;
-  /** Axis label (e.g. "Aug"). */
-  label: string;
-  /** Tooltip heading (e.g. "August 2026"). */
-  title: string;
-  /** One value per series, in series order. */
-  values: number[];
-  /** Extra tooltip line (e.g. "so far, month not over"). */
-  note?: string;
-}
+import type {
+  ColumnSeries,
+  ColumnPoint,
+} from '@typeDefs/components/Common/Charts/ColumnChart.component.type';
 
 const PLOT_H = 140;
 

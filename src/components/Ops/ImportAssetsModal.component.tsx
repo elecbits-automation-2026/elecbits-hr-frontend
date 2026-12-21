@@ -1,12 +1,20 @@
 import { useState, type ChangeEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { ImportAssetRow, ImportAssetsResult } from '@app-types/api.types';
-import { primaryBtn, secondaryBtn } from '@constants/Common/ops.constants';
-import { opsApi } from '@services/api/ops.api';
+import type {
+  ImportAssetRow,
+  ImportAssetsResult,
+} from '@typeDefs/services/api/ops.api.service.type';
 import { apiErrorMessage } from '@utils/apiError';
 import { downloadText, headerKey, parseCsv } from '@utils/csv';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import {
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { useImportAssets } from '@hooks/Ops/Assets/mutation/useImportAssets.hook';
+import InputField from '@components/Common/Form/InputField.component';
 
 const TEMPLATE_HEADER =
   'asset_code,name,category,zone,status,holder_email,loan_due_on,make,model,serial_no,purchased_on,purchase_cost,vendor,warranty_until,condition,notes';
@@ -81,26 +89,18 @@ const toRows = (text: string): { rows: ImportAssetRow[] } | { error: string } =>
  * import. A row with a holder email is issued to that person straight away.
  */
 const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
-  const queryClient = useQueryClient();
   const [rows, setRows] = useState<ImportAssetRow[]>([]);
   const [parseError, setParseError] = useState<string | null>(null);
   const [report, setReport] = useState<(ImportAssetsResult & { dryRun: boolean }) | null>(null);
 
-  const run = useMutation({
-    mutationFn: async (dryRun: boolean) => ({
-      ...(await opsApi.importAssets({ rows, dryRun })),
-      dryRun,
-    }),
-    onSuccess: (r) => {
-      setReport(r);
-      if (!r.dryRun && r.ok) queryClient.invalidateQueries({ queryKey: ['ops-assets'] });
-    },
-  });
+  const { importAssets, isImportingAssets, importAssetsError, resetImportAssets } = useImportAssets(
+    { onSuccess: setReport },
+  );
 
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setReport(null);
-    run.reset();
+    resetImportAssets();
     if (!file) return;
     const parsed = toRows(await file.text());
     if ('error' in parsed) {
@@ -126,13 +126,13 @@ const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
       <div className='max-h-full w-full max-w-5xl space-y-4 overflow-y-auto rounded-xl bg-white p-6 shadow-lg'>
         <div className='flex items-center justify-between'>
           <h2 className='text-lg font-semibold text-slate-800'>Import assets from CSV</h2>
-          <button
-            type='button'
+          <SubtleLinkButton
+            aria-label='Close'
             onClick={onClose}
-            className='text-sm text-slate-500 hover:text-slate-600'
+            className='text-sm hover:text-slate-600'
           >
             ✕
-          </button>
+          </SubtleLinkButton>
         </div>
 
         {imported > 0 ? (
@@ -142,9 +142,9 @@ const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
               has been told in their bell.
             </p>
             <div className='flex justify-end'>
-              <button type='button' onClick={onClose} className={primaryBtn}>
+              <PrimaryButton onClick={onClose} className='px-3 py-1.5'>
                 Done
-              </button>
+              </PrimaryButton>
             </div>
           </div>
         ) : (
@@ -158,18 +158,17 @@ const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
                 <code className='text-xs'>holder_email</code> to hand it to someone (lab items also
                 need <code className='text-xs'>loan_due_on</code>). Dates are YYYY-MM-DD.
               </p>
-              <button
-                type='button'
+              <LinkButton
                 onClick={() =>
                   downloadText(
                     'assets-import-template.csv',
                     `${TEMPLATE_HEADER}\n${TEMPLATE_EXAMPLE}\n`,
                   )
                 }
-                className='text-xs text-brand-600 hover:underline'
+                className='text-xs hover:text-brand-600 hover:underline'
               >
                 Download the template
-              </button>
+              </LinkButton>
             </div>
             <input
               aria-label='Upload asset file'
@@ -204,11 +203,11 @@ const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
                           <td className='px-2 py-1 font-mono text-slate-500'>{i + 1}</td>
                           {EDITABLE.map((c) => (
                             <td key={c.key} className='px-1 py-1'>
-                              <input
+                              <InputField
                                 aria-label={`${c.label}, row ${i + 1}`}
                                 value={r[c.key] ?? ''}
                                 onChange={(e) => edit(i, c.key, e.target.value)}
-                                className={`${c.width} rounded border border-slate-200 px-1.5 py-1 text-xs focus:border-brand-500 focus:outline-none`}
+                                inputClassName={`${c.width} rounded border border-slate-200 px-1.5 py-1 text-xs focus:border-brand-500 focus:outline-none`}
                               />
                               {c.key === 'name' && err && (
                                 <p className='mt-0.5 w-72 text-red-700'>{err}</p>
@@ -234,32 +233,33 @@ const ImportAssetsModal = ({ onClose }: { onClose: () => void }) => {
                 fixing, nothing was imported. Fix them above and check again.
               </p>
             )}
-            {run.error && <p className='text-sm text-red-600'>{apiErrorMessage(run.error)}</p>}
+            {importAssetsError && (
+              <p className='text-sm text-red-600'>{apiErrorMessage(importAssetsError)}</p>
+            )}
 
             <div className='flex justify-end gap-2'>
-              <button type='button' onClick={onClose} className={secondaryBtn}>
+              <SecondaryButton onClick={onClose} className='px-3 py-1.5'>
                 Cancel
-              </button>
+              </SecondaryButton>
               {checkedOk ? (
-                <button
-                  type='button'
-                  disabled={run.isPending}
-                  onClick={() => run.mutate(false)}
-                  className={primaryBtn}
+                <PrimaryButton
+                  loading={isImportingAssets}
+                  loadingLabel='Importing…'
+                  onClick={() => importAssets({ rows, dryRun: false })}
+                  className='px-3 py-1.5'
                 >
-                  {run.isPending
-                    ? 'Importing…'
-                    : `Import ${rows.length} ${rows.length === 1 ? 'asset' : 'assets'}`}
-                </button>
+                  {`Import ${rows.length} ${rows.length === 1 ? 'asset' : 'assets'}`}
+                </PrimaryButton>
               ) : (
-                <button
-                  type='button'
-                  disabled={rows.length === 0 || run.isPending}
-                  onClick={() => run.mutate(true)}
-                  className={primaryBtn}
+                <PrimaryButton
+                  disabled={rows.length === 0}
+                  loading={isImportingAssets}
+                  loadingLabel='Checking…'
+                  onClick={() => importAssets({ rows, dryRun: true })}
+                  className='px-3 py-1.5'
                 >
-                  {run.isPending ? 'Checking…' : 'Check rows'}
-                </button>
+                  Check rows
+                </PrimaryButton>
               )}
             </div>
           </>

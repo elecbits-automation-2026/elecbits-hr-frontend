@@ -5,9 +5,10 @@ import { ROUTE_TITLES } from '@constants/Common/navigation/documentTitles.consta
 import { AUTH_ROUTE } from '@constants/Common/navigation/routes.constants';
 import NotFoundPage from '@pages/Common/Handlers/NotFound.page';
 import RouteScreen from '@routes/RouteScreen.route';
-import { meApi } from '@services/api/me.api';
+import * as meApi from '@services/api/me.api.service';
 import { authService } from '@services/auth.service';
 import { inPortal, portalPrefix, prefixOf } from '@utils/sections';
+import { queryKeys } from '@constants/Common/queryKeys.constants';
 
 /**
  * A URL outside every portal ('/', '/hr/people', '/my-leaves?tab=x'): the same page
@@ -19,7 +20,7 @@ const PortalRedirect = () => {
   const signedIn = authService.isSignedIn();
   const { pathname, search, hash } = useLocation();
   const { data: me, isLoading } = useQuery({
-    queryKey: ['me'],
+    queryKey: queryKeys.me(),
     queryFn: meApi.get,
     staleTime: 60_000,
     enabled: signedIn,

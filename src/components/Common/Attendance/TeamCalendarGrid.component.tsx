@@ -1,4 +1,7 @@
-import type { AttendanceDay, EmployeeAttendance } from '@app-types/api.types';
+import type {
+  AttendanceDay,
+  EmployeeAttendance,
+} from '@typeDefs/services/api/attendance.api.service.type';
 import { REGULARIZED_OUTLINE, regularizedNote } from '@utils/attendance';
 
 /**

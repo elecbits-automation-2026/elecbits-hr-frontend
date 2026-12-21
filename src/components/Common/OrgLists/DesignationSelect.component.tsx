@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-
-import { DESIGNATIONS_QUERY_KEY, designationsApi } from '@services/api/designations.api';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { useDesignations } from '@hooks/Common/OrgLists/query/useDesignations.hook';
 
 /**
  * A designation picker fed by the HR-managed list (GET /designations). The value
@@ -19,22 +18,17 @@ const DesignationSelect = ({
   emptyLabel?: string;
   id?: string;
 }) => {
-  const { data } = useQuery({ queryKey: DESIGNATIONS_QUERY_KEY, queryFn: designationsApi.list });
+  const { designations: data } = useDesignations();
   return (
-    <select
+    <SelectField
       id={id}
       aria-label='Designation'
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={className}
-    >
-      <option value=''>{emptyLabel}</option>
-      {(data ?? []).map((d) => (
-        <option key={d.id} value={d.id}>
-          {d.name}
-        </option>
-      ))}
-    </select>
+      selectClassName={className}
+      placeholder={emptyLabel}
+      options={(data ?? []).map((d) => ({ value: d.id, label: d.name }))}
+    />
   );
 };
 

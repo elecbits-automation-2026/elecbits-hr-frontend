@@ -1,53 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { AnnexureInput, UpdateEmployeeSalaryInput } from '@app-types/api.types';
-import AnnexurePanel, { BreakdownTable } from '@components/Pr/AnnexurePanel.component';
-import { employeesApi } from '@services/api/employees.api';
+import type { UpdateEmployeeSalaryInput } from '@typeDefs/services/api/employees.api.service.type';
+import type { AnnexureInput } from '@typeDefs/services/api/payroll.api.service.type';
+import AnnexurePanel from '@components/Pr/AnnexurePanel.component';
+import CompensationBreakup from '@components/Pr/CompensationBreakup.component';
+import CompensationFields from '@components/Pr/CompensationFields.component';
+import CompensationPeopleList from '@components/Pr/CompensationPeopleList.component';
+import { EMPTY_DRAFT } from '@components/Pr/CompensationPanel.data';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import { FormSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import { usePtStates } from '@hooks/Common/usePtStates.hook';
-import { payrollApi } from '@services/api/payroll.api';
+import { useEmployeeSalary } from '@hooks/Pr/Payroll/query/useEmployeeSalary.hook';
+import { usePayrollPeople } from '@hooks/Pr/Payroll/query/usePayrollPeople.hook';
+import { useSalaryAnnexure } from '@hooks/Pr/Payroll/query/useSalaryAnnexure.hook';
+import { useTdsEstimates } from '@hooks/Pr/Payroll/query/useTdsEstimates.hook';
+import { useSaveEmployeeSalary } from '@hooks/Pr/Payroll/mutation/useSaveEmployeeSalary.hook';
 import { apiErrorMessage } from '@utils/apiError';
-
-const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
-const labelClass = 'block text-xs font-medium text-slate-600';
-
-interface Draft {
-  ctc: string;
-  basicPercent: string;
-  hraPercent: string;
-  tdsAmount: string;
-  otherDeductionAmount: string;
-  cnpsPercent: string;
-  variablePay: string;
-  salaryMode: string;
-  panNumber: string;
-  uanNumber: string;
-  esicIpNumber: string;
-  providentFundAccount: string;
-  payrollCostCenter: string;
-  bankName: string;
-  bankAccountNo: string;
-  ifscCode: string;
-}
-
-const EMPTY: Draft = {
-  ctc: '',
-  basicPercent: '',
-  hraPercent: '',
-  tdsAmount: '',
-  otherDeductionAmount: '',
-  cnpsPercent: '',
-  variablePay: '',
-  salaryMode: 'Bank',
-  panNumber: '',
-  uanNumber: '',
-  esicIpNumber: '',
-  providentFundAccount: '',
-  payrollCostCenter: '',
-  bankName: '',
-  bankAccountNo: '',
-  ifscCode: '',
-};
+import type { Draft } from '@typeDefs/components/Pr/CompensationPanel.component.type';
 
 /**
  * Where PR puts someone ON payroll: set the CTC (which is what makes payslip
@@ -58,30 +27,21 @@ const EMPTY: Draft = {
  * pr.payroll.compensation door.
  */
 const CompensationPanel = () => {
-  const queryClient = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
 
-  const directory = useQuery({
-    queryKey: ['payroll-people'],
-    queryFn: payrollApi.people,
-  });
+  const { people: directory, isLoadingPeople, peopleError } = usePayrollPeople();
   // Who already has a CTC, the TDS list only contains people on payroll.
-  const onPayroll = useQuery({ queryKey: ['payroll-tds'], queryFn: payrollApi.tdsEstimates });
-  const salary = useQuery({
-    queryKey: ['employee-salary', selectedId],
-    queryFn: () => employeesApi.getSalary(selectedId!),
-    enabled: selectedId !== null,
-  });
+  const { tdsEstimates: onPayroll } = useTdsEstimates();
+  const { salary: record, isLoadingSalary, salaryError } = useEmployeeSalary(selectedId);
 
   const payrollIds = useMemo(
-    () => new Set((onPayroll.data ?? []).map((r) => r.employee.id)),
-    [onPayroll.data],
+    () => new Set((onPayroll ?? []).map((r) => r.employee.id)),
+    [onPayroll],
   );
 
   // Hydrate the form whenever a fresh salary record arrives.
-  const record = salary.data;
   const hydrated = useMemo<Draft | null>(() => {
     if (!record) return null;
     return {
@@ -103,47 +63,43 @@ const CompensationPanel = () => {
       ifscCode: record.ifscCode ?? '',
     };
   }, [record]);
-  const form = draft ?? hydrated ?? EMPTY;
+  const form = draft ?? hydrated ?? EMPTY_DRAFT;
   // Without pr.payroll.bank_details the server hides the bank fields; never
   // send them back (it would refuse the whole save).
   const bankHidden = record?.bankDetailsHidden === true;
   const set = <K extends keyof Draft>(key: K, value: string) => setDraft({ ...form, [key]: value });
 
-  const save = useMutation({
-    mutationFn: () => {
-      const v = (s: string): string | null => (s.trim() === '' ? null : s.trim());
-      const input: UpdateEmployeeSalaryInput = {
-        ctc: v(form.ctc),
-        basicPercent: v(form.basicPercent),
-        hraPercent: v(form.hraPercent),
-        tdsAmount: v(form.tdsAmount),
-        otherDeductionAmount: v(form.otherDeductionAmount),
-        cnpsPercent: v(form.cnpsPercent),
-        variablePay: v(form.variablePay),
-        salaryMode: v(form.salaryMode),
-        panNumber: v(form.panNumber),
-        uanNumber: v(form.uanNumber.replace(/\s/g, '')),
-        esicIpNumber: v(form.esicIpNumber.replace(/\s/g, '')),
-        providentFundAccount: v(form.providentFundAccount),
-        payrollCostCenter: v(form.payrollCostCenter),
-        ...(bankHidden
-          ? {}
-          : {
-              bankName: v(form.bankName),
-              bankAccountNo: v(form.bankAccountNo),
-              ifscCode: v(form.ifscCode),
-            }),
-      };
-      return employeesApi.updateSalary(selectedId!, input);
-    },
-    onSuccess: () => {
-      setDraft(null);
-      queryClient.invalidateQueries({ queryKey: ['employee-salary', selectedId] });
-      queryClient.invalidateQueries({ queryKey: ['payroll-tds'] });
-    },
+  const { saveSalary, isSavingSalary, saveSalaryError } = useSaveEmployeeSalary({
+    onSuccess: () => setDraft(null),
   });
+  const save = () => {
+    const v = (s: string): string | null => (s.trim() === '' ? null : s.trim());
+    const input: UpdateEmployeeSalaryInput = {
+      ctc: v(form.ctc),
+      basicPercent: v(form.basicPercent),
+      hraPercent: v(form.hraPercent),
+      tdsAmount: v(form.tdsAmount),
+      otherDeductionAmount: v(form.otherDeductionAmount),
+      cnpsPercent: v(form.cnpsPercent),
+      variablePay: v(form.variablePay),
+      salaryMode: v(form.salaryMode),
+      panNumber: v(form.panNumber),
+      uanNumber: v(form.uanNumber.replace(/\s/g, '')),
+      esicIpNumber: v(form.esicIpNumber.replace(/\s/g, '')),
+      providentFundAccount: v(form.providentFundAccount),
+      payrollCostCenter: v(form.payrollCostCenter),
+      ...(bankHidden
+        ? {}
+        : {
+            bankName: v(form.bankName),
+            bankAccountNo: v(form.bankAccountNo),
+            ifscCode: v(form.ifscCode),
+          }),
+    };
+    saveSalary({ employeeId: selectedId!, input });
+  };
 
-  const people = (directory.data ?? []).filter((p) =>
+  const people = (directory ?? []).filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase()),
   );
 
@@ -181,61 +137,25 @@ const CompensationPanel = () => {
     );
     return () => clearTimeout(timer);
   }, [selectedId, ctcNum, cnpsNum, variableNum, basicNum, hraNum, effectiveState, healthIns]);
-  const breakup = useQuery({
-    queryKey: ['payroll-annexure', preview],
-    queryFn: () => payrollApi.annexure(preview!),
-    enabled: preview !== null,
-    placeholderData: (prev) => prev,
+  const { annexure: breakup, annexureError: breakupError } = useSalaryAnnexure(preview, {
+    keepPrevious: true,
   });
 
   return (
     <div className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
-      <div className='rounded-xl border border-slate-200 bg-white p-4'>
-        <input
-          aria-label='Search people'
-          placeholder='Search people…'
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className={`${inputClass} mb-3`}
-        />
-        {directory.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-        {directory.error && (
-          <p className='text-sm text-red-600'>{apiErrorMessage(directory.error)}</p>
-        )}
-        <div className='max-h-[26rem] space-y-1 overflow-y-auto'>
-          {people.map((p) => (
-            <button
-              key={p.id}
-              type='button'
-              onClick={() => {
-                setSelectedId(p.id);
-                setDraft(null);
-              }}
-              className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm ${
-                selectedId === p.id ? 'bg-brand-50 text-brand-700' : 'hover:bg-slate-50'
-              }`}
-            >
-              <span className='truncate'>
-                {p.name}
-                <span className='ml-1 font-mono text-xs text-slate-500'>{p.employeeCode}</span>
-              </span>
-              {p.status === 'invited' ? (
-                <span className='shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-700'>
-                  joining
-                </span>
-              ) : payrollIds.has(p.id) ? (
-                <span className='shrink-0 rounded-full bg-green-50 px-2 py-0.5 text-xs text-green-700'>
-                  on payroll
-                </span>
-              ) : (
-                <span className='shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700'>
-                  no CTC
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
+      <CompensationPeopleList
+        people={people}
+        isLoading={isLoadingPeople}
+        error={peopleError}
+        search={search}
+        onSearch={setSearch}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          setSelectedId(id);
+          setDraft(null);
+        }}
+        payrollIds={payrollIds}
+      />
 
       {!selectedId ? (
         <div className='space-y-4 lg:col-span-2'>
@@ -249,9 +169,9 @@ const CompensationPanel = () => {
         </div>
       ) : (
         <div className='rounded-xl border border-slate-200 bg-white p-5 lg:col-span-2'>
-          {selectedId && salary.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-          {selectedId && salary.error && (
-            <p className='text-sm text-red-600'>{apiErrorMessage(salary.error)}</p>
+          {selectedId && isLoadingSalary && <FormSkeleton fields={6} label='Loading salary' />}
+          {selectedId && salaryError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(salaryError)}</p>
           )}
           {selectedId && record && (
             <div className='space-y-4'>
@@ -260,273 +180,34 @@ const CompensationPanel = () => {
                 structure from the CTC, only the entries below are typed in. Monthly TDS usually
                 comes from the TDS calculator's Apply button.
               </p>
-              <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
-                <div className='space-y-1'>
-                  <label className={labelClass}>Annual CTC (₹)</label>
-                  <input
-                    aria-label='Annual CTC (₹)'
-                    value={form.ctc}
-                    onChange={(e) => set('ctc', e.target.value)}
-                    className={inputClass}
-                    placeholder='e.g. 1200000'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>TDS / month (₹)</label>
-                  <input
-                    aria-label='TDS / month (₹)'
-                    value={form.tdsAmount}
-                    onChange={(e) => set('tdsAmount', e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>Other deduction (₹/mo)</label>
-                  <input
-                    aria-label='Other deduction (₹/mo)'
-                    value={form.otherDeductionAmount}
-                    onChange={(e) => set('otherDeductionAmount', e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label
-                    className={labelClass}
-                    title='Blank = 50%. Basic + HRA + LTA (10%) must stay within 100%.'
-                  >
-                    Basic % of monthly CTC
-                  </label>
-                  <input
-                    aria-label='Basic % of monthly CTC'
-                    value={form.basicPercent}
-                    onChange={(e) => set('basicPercent', e.target.value)}
-                    className={inputClass}
-                    placeholder='50'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass} title='Blank = 25%.'>
-                    HRA % of monthly CTC
-                  </label>
-                  <input
-                    aria-label='HRA % of monthly CTC'
-                    value={form.hraPercent}
-                    onChange={(e) => set('hraPercent', e.target.value)}
-                    className={inputClass}
-                    placeholder='25'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>CNPS %</label>
-                  <input
-                    aria-label='CNPS %'
-                    value={form.cnpsPercent}
-                    onChange={(e) => set('cnpsPercent', e.target.value)}
-                    className={inputClass}
-                    placeholder='0'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label
-                    className={labelClass}
-                    title='Annual target; joins taxable income in the TDS projection. Pay it on a payslip as "Other +".'
-                  >
-                    Variable pay (₹/yr)
-                  </label>
-                  <input
-                    aria-label='Variable pay (₹/yr)'
-                    value={form.variablePay}
-                    onChange={(e) => set('variablePay', e.target.value)}
-                    className={inputClass}
-                    placeholder='0'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>Salary mode</label>
-                  <input
-                    aria-label='Salary mode'
-                    value={form.salaryMode}
-                    onChange={(e) => set('salaryMode', e.target.value)}
-                    className={inputClass}
-                    placeholder='Bank / Cash / Cheque'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>Cost center</label>
-                  <input
-                    aria-label='Cost center'
-                    value={form.payrollCostCenter}
-                    onChange={(e) => set('payrollCostCenter', e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>PAN</label>
-                  <input
-                    aria-label='PAN'
-                    value={form.panNumber}
-                    onChange={(e) => set('panNumber', e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>UAN</label>
-                  <input
-                    aria-label='UAN'
-                    value={form.uanNumber}
-                    onChange={(e) => set('uanNumber', e.target.value)}
-                    className={inputClass}
-                    inputMode='numeric'
-                    maxLength={14}
-                    placeholder='12 digits'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>ESIC IP number</label>
-                  <input
-                    aria-label='ESIC IP number'
-                    value={form.esicIpNumber}
-                    onChange={(e) => set('esicIpNumber', e.target.value)}
-                    className={inputClass}
-                    inputMode='numeric'
-                    maxLength={12}
-                    placeholder='10 digits, if covered'
-                  />
-                </div>
-                <div className='space-y-1'>
-                  <label className={labelClass}>PF account number</label>
-                  <input
-                    aria-label='PF account number'
-                    value={form.providentFundAccount}
-                    onChange={(e) => set('providentFundAccount', e.target.value)}
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-              <div>
-                <p className='mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500'>
-                  Bank details
-                </p>
-                {bankHidden ? (
-                  <p className='rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500'>
-                    Hidden, bank details need the separate bank-details access
-                    (pr.payroll.bank_details).
-                  </p>
-                ) : (
-                  <div className='grid grid-cols-2 gap-3 sm:grid-cols-3'>
-                    <div className='space-y-1'>
-                      <label className={labelClass}>Bank</label>
-                      <input
-                        aria-label='Bank'
-                        value={form.bankName}
-                        onChange={(e) => set('bankName', e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div className='space-y-1'>
-                      <label className={labelClass}>Account no</label>
-                      <input
-                        aria-label='Account no'
-                        value={form.bankAccountNo}
-                        onChange={(e) => set('bankAccountNo', e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                    <div className='space-y-1'>
-                      <label className={labelClass}>IFSC</label>
-                      <input
-                        aria-label='IFSC'
-                        value={form.ifscCode}
-                        onChange={(e) => set('ifscCode', e.target.value)}
-                        className={inputClass}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className='border-t border-slate-100 pt-4'>
-                <div className='flex flex-wrap items-center justify-between gap-3'>
-                  <p className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
-                    Live breakup, what month one pays
-                  </p>
-                  <div className='flex items-center gap-3 text-xs text-slate-500'>
-                    <label className='flex items-center gap-1.5'>
-                      PT state
-                      <select
-                        value={effectiveState}
-                        onChange={(e) => setPtState(e.target.value)}
-                        className='rounded-md border border-slate-300 px-1.5 py-0.5 text-xs'
-                      >
-                        {ptStates.map((st) => (
-                          <option key={st} value={st}>
-                            {st}
-                          </option>
-                        ))}
-                        <option value=''>None</option>
-                      </select>
-                    </label>
-                    <label className='flex items-center gap-1.5'>
-                      Health ins./mo
-                      <input
-                        type='number'
-                        min={0}
-                        value={healthIns}
-                        onChange={(e) => setHealthIns(e.target.value)}
-                        className='w-20 rounded-md border border-slate-300 px-2 py-1 text-right text-xs'
-                      />
-                    </label>
-                  </div>
-                </div>
-                {(!ctcNum || ctcNum <= 0) && (
-                  <p className='mt-2 text-sm text-slate-500'>
-                    Type an annual CTC above and the breakup appears here, saving the CTC is what
-                    puts them on payroll.
-                  </p>
-                )}
-                {breakup.error && (
-                  <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(breakup.error)}</p>
-                )}
-                {breakup.data && ctcNum > 0 && (
-                  <div className='mt-3 space-y-3'>
-                    <BreakdownTable data={breakup.data} />
-                    {Number(form.tdsAmount || 0) !== breakup.data.tdsPerMonth && (
-                      <button
-                        type='button'
-                        onClick={() =>
-                          breakup.data && set('tdsAmount', String(breakup.data.tdsPerMonth))
-                        }
-                        className='rounded-md border border-brand-200 bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 hover:bg-brand-100'
-                        title='Copies the full-year projection into the TDS/month field above, saved with the record'
-                      >
-                        Use estimated TDS, ₹
-                        {breakup.data.tdsPerMonth.toLocaleString('en-IN', {
-                          maximumFractionDigits: 2,
-                        })}
-                        /month
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-              {save.error && <p className='text-sm text-red-600'>{apiErrorMessage(save.error)}</p>}
+              <CompensationFields form={form} set={set} bankHidden={bankHidden} />
+              <CompensationBreakup
+                ptStates={ptStates}
+                ptState={effectiveState}
+                onPtState={setPtState}
+                healthIns={healthIns}
+                onHealthIns={setHealthIns}
+                ctcNum={ctcNum}
+                breakup={breakup}
+                breakupError={breakupError}
+                tdsAmount={form.tdsAmount}
+                onUseTds={(value) => set('tdsAmount', value)}
+              />
+              {saveSalaryError && (
+                <p className='text-sm text-red-600'>{apiErrorMessage(saveSalaryError)}</p>
+              )}
               <div className='flex justify-end gap-2'>
                 {draft && (
-                  <button
-                    type='button'
-                    onClick={() => setDraft(null)}
-                    className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-                  >
-                    Discard changes
-                  </button>
+                  <SecondaryButton onClick={() => setDraft(null)}>Discard changes</SecondaryButton>
                 )}
-                <button
-                  type='button'
-                  disabled={save.isPending || !draft}
-                  onClick={() => save.mutate()}
-                  className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+                <PrimaryButton
+                  disabled={!draft}
+                  loading={isSavingSalary}
+                  loadingLabel='Saving…'
+                  onClick={save}
                 >
-                  {save.isPending ? 'Saving…' : 'Save compensation'}
-                </button>
+                  Save compensation
+                </PrimaryButton>
               </div>
             </div>
           )}

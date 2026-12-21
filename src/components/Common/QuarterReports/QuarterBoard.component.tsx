@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import {
+  PrimaryButton,
+  SecondaryButton,
+  TabButton,
+} from '@components/Common/Buttons/Buttons.component';
 import { BAND_LOOK } from '@constants/Common/quarter.constants';
-import { quarterReportsApi } from '@services/api/quarterReports.api';
+import { useCloseQuarter } from '@hooks/Common/QuarterReports/mutation/useCloseQuarter.hook';
+import { useQuarterCycles } from '@hooks/Common/QuarterReports/query/useQuarterCycles.hook';
+import { useQuarterView } from '@hooks/Common/QuarterReports/query/useQuarterView.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 import QuarterReportCard from './QuarterReportCard.component';
@@ -20,71 +26,58 @@ const QuarterBoard = ({
   canClose?: boolean;
   scope?: 'rm' | 'hr';
 }) => {
-  const queryClient = useQueryClient();
-  const cycles = useQuery({ queryKey: ['quarter-cycles'], queryFn: quarterReportsApi.cycles });
+  const { quarterCycles } = useQuarterCycles();
   const [picked, setPicked] = useState<string | null>(null);
   const [confirmEarly, setConfirmEarly] = useState(false);
   const name =
-    picked ?? cycles.data?.find((c) => c.closedAt)?.name ?? cycles.data?.[0]?.name ?? null;
-  const cycle = cycles.data?.find((c) => c.name === name) ?? null;
+    picked ?? quarterCycles?.find((c) => c.closedAt)?.name ?? quarterCycles?.[0]?.name ?? null;
+  const cycle = quarterCycles?.find((c) => c.name === name) ?? null;
 
-  const view = useQuery({
-    queryKey: ['quarter-view', name, scope],
-    queryFn: () => quarterReportsApi.view(name!, scope === 'rm' ? { as: 'rm' } : undefined),
-    enabled: name !== null && cycle?.closedAt !== null,
-  });
-  const close = useMutation({
-    mutationFn: () => quarterReportsApi.close(name!, cycle?.current === true),
-    onSuccess: () => {
-      setConfirmEarly(false);
-      queryClient.invalidateQueries({ queryKey: ['quarter-cycles'] });
-      queryClient.invalidateQueries({ queryKey: ['quarter-view'] });
-      queryClient.invalidateQueries({ queryKey: ['my-goals'] });
-    },
-  });
+  const { quarterView: view, quarterViewError } = useQuarterView(
+    name,
+    scope,
+    name !== null && cycle?.closedAt !== null,
+  );
+  const { closeQuarter, isClosingQuarter, closeQuarterError } = useCloseQuarter(
+    name,
+    cycle?.current === true,
+  );
 
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center gap-2'>
-        {(cycles.data ?? []).map((c) => (
-          <button
+        {(quarterCycles ?? []).map((c) => (
+          <TabButton
             key={c.name}
-            type='button'
+            size='sm'
+            active={c.name === name}
             onClick={() => {
               setPicked(c.name);
               setConfirmEarly(false);
             }}
-            className={`rounded-full px-3 py-1 text-xs ${
-              c.name === name
-                ? 'bg-brand-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
+            className='rounded-full font-normal'
           >
             {c.name}
             {c.closedAt ? ' · closed' : c.current ? ' · running' : ''}
-          </button>
+          </TabButton>
         ))}
       </div>
 
       {cycle && !cycle.closedAt && (
         <div className='rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600'>
           <p>
-            {cycle.name} ({cycle.startDate} → {cycle.endDate}) is still open, goals can still
-            change and no reports exist yet.
+            {cycle.name} ({cycle.startDate} → {cycle.endDate}) is still open, goals can still change
+            and no reports exist yet.
           </p>
           {canClose && (
             <div className='mt-3'>
-              {close.error && (
-                <p className='mb-2 text-sm text-red-600'>{apiErrorMessage(close.error)}</p>
+              {closeQuarterError && (
+                <p className='mb-2 text-sm text-red-600'>{apiErrorMessage(closeQuarterError)}</p>
               )}
               {cycle.current && !confirmEarly ? (
-                <button
-                  type='button'
-                  onClick={() => setConfirmEarly(true)}
-                  className='rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50'
-                >
+                <SecondaryButton onClick={() => setConfirmEarly(true)}>
                   Close {cycle.name} early…
-                </button>
+                </SecondaryButton>
               ) : (
                 <span className='flex flex-wrap items-center gap-2'>
                   {cycle.current && (
@@ -93,14 +86,15 @@ const QuarterBoard = ({
                       reports from today&rsquo;s record. This cannot be undone.
                     </span>
                   )}
-                  <button
-                    type='button'
-                    disabled={close.isPending}
-                    onClick={() => close.mutate()}
-                    className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+                  <PrimaryButton
+                    loading={isClosingQuarter}
+                    loadingLabel='Closing…'
+                    onClick={() =>
+                      closeQuarter(undefined, { onSuccess: () => setConfirmEarly(false) })
+                    }
                   >
-                    {close.isPending ? 'Closing…' : `Close ${cycle.name} and write the reports`}
-                  </button>
+                    {`Close ${cycle.name} and write the reports`}
+                  </PrimaryButton>
                 </span>
               )}
             </div>
@@ -108,16 +102,17 @@ const QuarterBoard = ({
         </div>
       )}
 
-      {view.error && <p className='text-sm text-red-600'>{apiErrorMessage(view.error)}</p>}
-      {view.data && (
+      {quarterViewError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(quarterViewError)}</p>
+      )}
+      {view && (
         <>
           <p className='text-xs text-slate-500'>
-            Closed {view.data.cycle.closedAt!.slice(0, 10)}
-            {view.data.cycle.closedByName ? ` by ${view.data.cycle.closedByName}` : ''} ·{' '}
-            {view.data.reports.length} report{view.data.reports.length === 1 ? '' : 's'} you can
-            see.
+            Closed {view.cycle.closedAt!.slice(0, 10)}
+            {view.cycle.closedByName ? ` by ${view.cycle.closedByName}` : ''} ·{' '}
+            {view.reports.length} report{view.reports.length === 1 ? '' : 's'} you can see.
           </p>
-          {view.data.teams.length > 0 && (
+          {view.teams.length > 0 && (
             <div className='overflow-x-auto rounded-xl border border-slate-200 bg-white p-4'>
               <table className='w-full text-sm'>
                 <thead>
@@ -134,7 +129,7 @@ const QuarterBoard = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {view.data.teams.map((t) => (
+                  {view.teams.map((t) => (
                     <tr key={t.rm?.id ?? 'none'} className='border-t border-slate-100'>
                       <td className='py-1.5 pr-3 text-slate-700'>{t.rm?.name ?? 'No manager'}</td>
                       <td className='py-1.5 pr-3 text-right tabular-nums'>{t.people}</td>
@@ -157,7 +152,7 @@ const QuarterBoard = ({
             </div>
           )}
           <ul className='space-y-2'>
-            {view.data.reports.map((r) => (
+            {view.reports.map((r) => (
               <QuarterReportCard key={r.id} report={r} canAdjust showPerson />
             ))}
           </ul>

@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { GoalCategory, QuarterReport } from '@app-types/api.types';
+import {
+  LinkButton,
+  PrimaryButton,
+  RowButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { useAdjustQuarterScore } from '@hooks/Common/QuarterReports/mutation/useAdjustQuarterScore.hook';
+import type { GoalCategory } from '@typeDefs/services/api/performance.api.service.type';
+import type { QuarterReport } from '@typeDefs/services/api/quarterReports.api.service.type';
 import { BAND_LOOK, GOAL_CATEGORY_LABELS } from '@constants/Common/quarter.constants';
-import { quarterReportsApi } from '@services/api/quarterReports.api';
 import { apiErrorMessage } from '@utils/apiError';
 
 const Stat = ({ n, label, tone }: { n: string; label: string; tone?: string }) => (
@@ -26,30 +33,31 @@ const QuarterReportCard = ({
   canAdjust?: boolean;
   showPerson?: boolean;
 }) => {
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(!showPerson);
   const [adjusting, setAdjusting] = useState(false);
   const [score, setScore] = useState(String(report.finalScore ?? report.computedScore ?? ''));
   const [reason, setReason] = useState('');
-  const adjust = useMutation({
-    mutationFn: () => quarterReportsApi.adjust(report.id, Number(score), reason.trim()),
-    onSuccess: () => {
-      setAdjusting(false);
-      setReason('');
-      queryClient.invalidateQueries({ queryKey: ['quarter-view'] });
-      queryClient.invalidateQueries({ queryKey: ['my-quarter-reports'] });
-    },
-  });
+  const { adjustQuarterScore, isAdjustingQuarterScore, adjustQuarterScoreError } =
+    useAdjustQuarterScore(report.id);
+  const saveScore = () =>
+    adjustQuarterScore(
+      { score: Number(score), reason: reason.trim() },
+      {
+        onSuccess: () => {
+          setAdjusting(false);
+          setReason('');
+        },
+      },
+    );
   const band = report.finalBand ? BAND_LOOK[report.finalBand] : null;
   const adjusted = report.adjustedAt !== null;
   const validScore = score !== '' && Number(score) >= 0 && Number(score) <= 100;
 
   return (
     <li className='rounded-lg border border-slate-200 bg-white'>
-      <button
-        type='button'
+      <RowButton
         onClick={() => setOpen(!open)}
-        className='flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left'
+        className='flex w-full flex-wrap items-center justify-between gap-2 whitespace-normal px-4 py-3 text-left'
       >
         <span className='font-medium text-slate-800'>
           {showPerson ? report.employee.name : report.cycleName}
@@ -70,7 +78,7 @@ const QuarterReportCard = ({
           </span>
           <span className='text-xs text-slate-500'>{open ? '▴' : '▾'}</span>
         </span>
-      </button>
+      </RowButton>
       {open && (
         <div className='space-y-4 border-t border-slate-100 px-4 py-3'>
           <div className='flex flex-wrap gap-6'>
@@ -161,57 +169,53 @@ const QuarterReportCard = ({
           </p>
 
           {canAdjust && !adjusting && (
-            <button
-              type='button'
+            <LinkButton
               onClick={() => setAdjusting(true)}
-              className='text-xs font-medium text-brand-600 hover:underline'
+              className='text-xs font-medium hover:text-brand-600 hover:underline'
             >
               {adjusted ? 'Change the final score' : 'Set the final score'}
-            </button>
+            </LinkButton>
           )}
           {canAdjust && adjusting && (
             <div className='space-y-2 rounded-lg border border-brand-100 bg-brand-50/40 p-3'>
               <div className='flex flex-wrap items-end gap-2'>
-                <label className='text-xs text-slate-500'>
-                  Final score (0–100)
-                  <input
-                    type='number'
-                    min={0}
-                    max={100}
-                    value={score}
-                    onChange={(e) => setScore(e.target.value)}
-                    className='mt-1 block w-24 rounded-md border border-slate-300 px-2 py-1.5 text-sm'
-                  />
-                </label>
-                <label className='min-w-[16rem] flex-1 text-xs text-slate-500'>
-                  Reason (they see it)
-                  <input
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                    maxLength={1000}
-                    className='mt-1 block w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm'
-                  />
-                </label>
+                <InputField
+                  label='Final score (0–100)'
+                  type='number'
+                  min={0}
+                  max={100}
+                  value={score}
+                  onChange={(e) => setScore(e.target.value)}
+                  inputClassName='block w-24 px-2 py-1.5'
+                />
+                <InputField
+                  label='Reason (they see it)'
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  maxLength={1000}
+                  className='min-w-[16rem] flex-1'
+                  inputClassName='px-2 py-1.5'
+                />
               </div>
-              {adjust.error && (
-                <p className='text-xs text-red-600'>{apiErrorMessage(adjust.error)}</p>
+              {adjustQuarterScoreError && (
+                <p className='text-xs text-red-600'>{apiErrorMessage(adjustQuarterScoreError)}</p>
               )}
               <div className='flex gap-2'>
-                <button
-                  type='button'
-                  disabled={!validScore || reason.trim().length < 10 || adjust.isPending}
-                  onClick={() => adjust.mutate()}
-                  className='rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+                <PrimaryButton
+                  size='sm'
+                  className='py-1.5'
+                  disabled={!validScore || reason.trim().length < 10}
+                  loading={isAdjustingQuarterScore}
+                  onClick={saveScore}
                 >
                   Save final score
-                </button>
-                <button
-                  type='button'
+                </PrimaryButton>
+                <SubtleLinkButton
                   onClick={() => setAdjusting(false)}
-                  className='text-xs text-slate-500 hover:text-slate-600'
+                  className='text-xs hover:text-slate-600'
                 >
                   Cancel
-                </button>
+                </SubtleLinkButton>
               </div>
             </div>
           )}

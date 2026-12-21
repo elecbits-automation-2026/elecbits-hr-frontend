@@ -1,10 +1,26 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import MonthCalendar from '@components/Common/Attendance/MonthCalendar.component';
-import { attendanceApi } from '@services/api/attendance.api';
-import { LOCATIONS_QUERY_KEY, locationsApi } from '@services/api/locations.api';
-import { departmentsApi, homeUnits } from '@services/api/departments.api';
+import {
+  DangerButton,
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useAddHoliday } from '@hooks/Hrbp/Attendance/mutation/useAddHoliday.hook';
+import { useExportAttendanceCsv } from '@hooks/Hrbp/Attendance/mutation/useExportAttendanceCsv.hook';
+import { useHrMarkAttendance } from '@hooks/Hrbp/Attendance/mutation/useHrMarkAttendance.hook';
+import { useRemoveHoliday } from '@hooks/Hrbp/Attendance/mutation/useRemoveHoliday.hook';
+import { useHolidays } from '@hooks/Hrbp/Attendance/query/useHolidays.hook';
+import { useOrgAttendance } from '@hooks/Hrbp/Attendance/query/useOrgAttendance.hook';
+import { useWfhQueue } from '@hooks/Hrbp/Attendance/query/useWfhQueue.hook';
+import { useDepartments } from '@hooks/Hrbp/Departments/query/useDepartments.hook';
+import { useLocations } from '@hooks/Hrbp/Locations/query/useLocations.hook';
+import { homeUnits } from '@utils/departments';
 import { apiErrorMessage } from '@utils/apiError';
 import { downloadText } from '@utils/csv';
 import { wfhSlots } from '@utils/approvals';
@@ -13,7 +29,6 @@ const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
 /** The HR attendance surface: org-wide month summaries + holiday management. */
 const AttendancePage = () => {
-  const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
   const [holidayDate, setHolidayDate] = useState('');
   const [holidayName, setHolidayName] = useState('');
@@ -22,12 +37,13 @@ const AttendancePage = () => {
   const [zoneFilter, setZoneFilter] = useState('');
 
   const year = Number(month.slice(0, 4));
-  const org = useQuery({
-    queryKey: ['org-attendance', month, zoneFilter, deptFilter],
-    queryFn: () => attendanceApi.org(month, zoneFilter || undefined, deptFilter || undefined),
-  });
-  const locations = useQuery({ queryKey: LOCATIONS_QUERY_KEY, queryFn: locationsApi.list });
-  const remoteQueue = useQuery({ queryKey: ['wfh-queue'], queryFn: attendanceApi.wfhQueue });
+  const {
+    orgAttendance: orgData,
+    isLoadingOrgAttendance,
+    orgAttendanceError,
+  } = useOrgAttendance(month, zoneFilter, deptFilter);
+  const { locations } = useLocations();
+  const { wfhQueue } = useWfhQueue();
 
   const [markEmployee, setMarkEmployee] = useState('');
   const [markDate, setMarkDate] = useState('');
@@ -37,60 +53,48 @@ const AttendancePage = () => {
 
   // HR marks a missed day directly, recorded as `regularized`; a single-day
   // approved leave on that date is revoked and refunded by the backend.
-  const hrMark = useMutation({
-    mutationFn: () =>
-      attendanceApi.hrMark({
+  const { hrMark, isMarking, hrMarkError } = useHrMarkAttendance();
+  const submitMark = () =>
+    hrMark(
+      {
         employeeId: markEmployee,
         date: markDate,
         checkInAt: new Date(`${markDate}T${markIn}:00`).toISOString(),
         checkOutAt: new Date(`${markDate}T${markOut}:00`).toISOString(),
         reason: markReason.trim(),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['org-attendance'] });
-      setMarkDate('');
-      setMarkReason('');
-    },
-  });
+      },
+      {
+        onSuccess: () => {
+          setMarkDate('');
+          setMarkReason('');
+        },
+      },
+    );
 
-  const holidays = useQuery({
-    queryKey: ['holidays', year],
-    queryFn: () => attendanceApi.holidays(year),
-  });
-  const departments = useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list });
+  const { holidays } = useHolidays(year);
+  const { departments } = useDepartments();
 
   // CSV lands as a browser download (HRBP or PR access, enforced server-side),
   // with the same location + department filters as the table.
-  const exportCsv = useMutation({
-    mutationFn: () =>
-      attendanceApi.exportCsv(month, deptFilter || undefined, zoneFilter || undefined),
-    onSuccess: (csv) => downloadText(`attendance-${month}.csv`, csv),
-  });
+  const { exportCsv, isExportingCsv, exportCsvError } = useExportAttendanceCsv();
 
-  const addHoliday = useMutation({
-    mutationFn: attendanceApi.addHoliday,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
-      queryClient.invalidateQueries({ queryKey: ['org-attendance'] });
-      setHolidayDate('');
-      setHolidayName('');
-    },
-  });
+  const { addHoliday, isAddingHoliday, addHolidayError } = useAddHoliday();
   // Removing a holiday is two-step (user decision): first click arms the
   // inline confirmation, only "Yes" fires the mutation.
   const [confirmingHolidayId, setConfirmingHolidayId] = useState<string | null>(null);
-  const removeHoliday = useMutation({
-    mutationFn: attendanceApi.removeHoliday,
-    onSettled: () => setConfirmingHolidayId(null),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['holidays'] });
-      queryClient.invalidateQueries({ queryKey: ['org-attendance'] });
-    },
-  });
+  const { removeHoliday, isRemovingHoliday } = useRemoveHoliday();
 
   const submitHoliday = (e: FormEvent) => {
     e.preventDefault();
-    addHoliday.mutate({ date: holidayDate, name: holidayName.trim() });
+    addHoliday(
+      { date: holidayDate, name: holidayName.trim() },
+      {
+        onSuccess: () => {
+          setHolidayDate('');
+          setHolidayName('');
+        },
+      },
+    );
   };
 
   return (
@@ -99,57 +103,59 @@ const AttendancePage = () => {
       <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
         <h1 className='text-2xl font-semibold text-slate-800'>Attendance</h1>
         <div className='grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center'>
-          <input
+          <InputField
             aria-label='Month'
             type='month'
             value={month}
             onChange={(e) => setMonth(e.target.value || currentMonth())}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           />
-          <select
+          <SelectField
             aria-label='Location'
             value={zoneFilter}
             onChange={(e) => setZoneFilter(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           >
             <option value=''>All locations</option>
-            {(locations.data ?? []).map((z) => (
+            {(locations ?? []).map((z) => (
               <option key={z.id} value={z.id}>
                 {z.name}
               </option>
             ))}
-          </select>
-          <select
+          </SelectField>
+          <SelectField
             aria-label='Department'
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           >
             <option value=''>All departments</option>
-            {homeUnits(departments.data).map((d) => (
+            {homeUnits(departments).map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
               </option>
             ))}
-          </select>
-          <button
-            type='button'
-            disabled={exportCsv.isPending}
-            onClick={() => exportCsv.mutate()}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+          </SelectField>
+          <SecondaryButton
+            className='px-3'
+            loading={isExportingCsv}
+            loadingLabel='Exporting…'
+            onClick={() =>
+              exportCsv(
+                { month, dept: deptFilter || undefined, zone: zoneFilter || undefined },
+                { onSuccess: (csv) => downloadText(`attendance-${month}.csv`, csv) },
+              )
+            }
           >
-            {exportCsv.isPending ? 'Exporting…' : 'Export CSV'}
-          </button>
+            Export CSV
+          </SecondaryButton>
         </div>
       </div>
-      {exportCsv.error && (
-        <p className='text-sm text-red-600'>{apiErrorMessage(exportCsv.error)}</p>
-      )}
+      {exportCsvError && <p className='text-sm text-red-600'>{apiErrorMessage(exportCsvError)}</p>}
 
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
-        {org.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-        {org.error && <p className='text-sm text-red-600'>{apiErrorMessage(org.error)}</p>}
-        {org.data && (
+        {isLoadingOrgAttendance && <TableSkeleton columns={9} label='Loading attendance' />}
+        {orgAttendanceError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(orgAttendanceError)}</p>
+        )}
+        {orgData && (
           <div className='overflow-x-auto'>
             <table className='w-full min-w-[640px] text-left text-sm'>
               <thead>
@@ -166,7 +172,7 @@ const AttendancePage = () => {
                 </tr>
               </thead>
               <tbody>
-                {org.data.map((t) => (
+                {orgData.map((t) => (
                   <tr key={t.employee.id} className='border-b border-slate-100'>
                     <td className='sticky left-0 z-10 bg-white py-2 pr-3'>
                       {t.employee.name}
@@ -191,15 +197,14 @@ const AttendancePage = () => {
                       {t.summary.regularized}
                     </td>
                     <td className='py-2'>
-                      <button
-                        type='button'
+                      <LinkButton
                         onClick={() =>
                           setExpandedId(expandedId === t.employee.id ? null : t.employee.id)
                         }
-                        className='text-xs text-brand-600 hover:underline'
+                        className='text-xs hover:underline'
                       >
                         {expandedId === t.employee.id ? 'Hide' : 'Calendar'}
-                      </button>
+                      </LinkButton>
                     </td>
                   </tr>
                 ))}
@@ -207,12 +212,12 @@ const AttendancePage = () => {
             </table>
           </div>
         )}
-        {expandedId && org.data && (
+        {expandedId && orgData && (
           <div className='mt-4 border-t border-slate-100 pt-4'>
             <h3 className='mb-3 text-sm font-semibold text-slate-700'>
-              {org.data.find((t) => t.employee.id === expandedId)?.employee.name}, {month}
+              {orgData.find((t) => t.employee.id === expandedId)?.employee.name}, {month}
             </h3>
-            <MonthCalendar days={org.data.find((t) => t.employee.id === expandedId)?.days ?? []} />
+            <MonthCalendar days={orgData.find((t) => t.employee.id === expandedId)?.days ?? []} />
           </div>
         )}
       </div>
@@ -227,49 +232,45 @@ const AttendancePage = () => {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            hrMark.mutate();
+            submitMark();
           }}
           className='flex flex-wrap items-end gap-2'
         >
-          <select
+          <SelectField
             aria-label='Employee'
             required
             value={markEmployee}
             onChange={(e) => setMarkEmployee(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           >
             <option value=''>Select employee…</option>
-            {(org.data ?? []).map((t) => (
+            {(orgData ?? []).map((t) => (
               <option key={t.employee.id} value={t.employee.id}>
                 {t.employee.name}, {t.employee.employeeCode}
               </option>
             ))}
-          </select>
-          <input
+          </SelectField>
+          <InputField
             aria-label='Date'
             type='date'
             required
             value={markDate}
             onChange={(e) => setMarkDate(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           />
-          <input
+          <InputField
             aria-label='Check-in time'
             type='time'
             required
             value={markIn}
             onChange={(e) => setMarkIn(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           />
-          <input
+          <InputField
             aria-label='Check-out time'
             type='time'
             required
             value={markOut}
             onChange={(e) => setMarkOut(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           />
-          <input
+          <InputField
             aria-label='Reason'
             required
             minLength={3}
@@ -277,33 +278,27 @@ const AttendancePage = () => {
             placeholder='Reason (e.g. forgot to punch, phone died)'
             value={markReason}
             onChange={(e) => setMarkReason(e.target.value)}
-            className='min-w-64 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm'
+            className='min-w-64 flex-1'
           />
-          <button
-            type='submit'
-            disabled={hrMark.isPending}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-          >
-            {hrMark.isPending ? 'Marking…' : 'Mark'}
-          </button>
+          <PrimaryButton type='submit' loading={isMarking} loadingLabel='Marking…'>
+            Mark
+          </PrimaryButton>
         </form>
-        {hrMark.error && (
-          <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(hrMark.error)}</p>
-        )}
+        {hrMarkError && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(hrMarkError)}</p>}
       </div>
 
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
         <h2 className='text-sm font-semibold text-slate-700'>
-          Pending remote-work requests ({(remoteQueue.data ?? []).length})
+          Pending remote-work requests ({(wfhQueue ?? []).length})
         </h2>
         <p className='mb-3 text-xs text-slate-500'>
           For your information, each person&rsquo;s RM approves remote work. They can clock in from
           anywhere while it waits; if the RM declines, those days count as absent.
         </p>
-        {remoteQueue.data && remoteQueue.data.length === 0 && (
+        {wfhQueue && wfhQueue.length === 0 && (
           <p className='text-sm text-slate-500'>Nothing pending.</p>
         )}
-        {remoteQueue.data?.map((w) => (
+        {wfhQueue?.map((w) => (
           <div
             key={w.id}
             className='flex items-center justify-between gap-3 border-b border-slate-100 py-2 text-sm'
@@ -322,37 +317,31 @@ const AttendancePage = () => {
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
         <h2 className='mb-3 text-sm font-semibold text-slate-700'>Holidays {year}</h2>
         <form onSubmit={submitHoliday} className='mb-3 flex flex-wrap items-end gap-2'>
-          <input
+          <InputField
             aria-label='Holiday date'
             type='date'
             required
             value={holidayDate}
             onChange={(e) => setHolidayDate(e.target.value)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           />
-          <input
+          <InputField
             aria-label='Holiday name'
             required
             value={holidayName}
             onChange={(e) => setHolidayName(e.target.value)}
             placeholder='Holiday name'
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
           />
-          <button
-            type='submit'
-            disabled={addHoliday.isPending}
-            className='rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-          >
+          <PrimaryButton type='submit' className='px-3' loading={isAddingHoliday}>
             Add holiday
-          </button>
+          </PrimaryButton>
         </form>
-        {addHoliday.error && (
-          <p className='mb-2 text-sm text-red-600'>{apiErrorMessage(addHoliday.error)}</p>
+        {addHolidayError && (
+          <p className='mb-2 text-sm text-red-600'>{apiErrorMessage(addHolidayError)}</p>
         )}
-        {holidays.data && holidays.data.length === 0 && (
+        {holidays && holidays.length === 0 && (
           <p className='text-sm text-slate-500'>No holidays recorded for {year}.</p>
         )}
-        {holidays.data?.map((h) => (
+        {holidays?.map((h) => (
           <div
             key={h.id}
             className='flex items-center justify-between border-b border-slate-100 py-2 text-sm'
@@ -363,31 +352,31 @@ const AttendancePage = () => {
             {confirmingHolidayId === h.id ? (
               <span className='flex items-center gap-2 text-xs whitespace-nowrap'>
                 <span className='text-slate-500'>Remove this holiday?</span>
-                <button
-                  type='button'
-                  disabled={removeHoliday.isPending}
-                  onClick={() => removeHoliday.mutate(h.id)}
-                  className='rounded-md bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-500 disabled:opacity-50'
+                <DangerButton
+                  size='sm'
+                  className='px-2'
+                  loading={isRemovingHoliday}
+                  onClick={() =>
+                    removeHoliday(h.id, { onSettled: () => setConfirmingHolidayId(null) })
+                  }
                 >
                   Yes
-                </button>
-                <button
-                  type='button'
+                </DangerButton>
+                <SubtleLinkButton
                   onClick={() => setConfirmingHolidayId(null)}
-                  className='text-slate-500 hover:text-slate-600'
+                  className='text-xs hover:text-slate-600'
                 >
                   Keep it
-                </button>
+                </SubtleLinkButton>
               </span>
             ) : (
-              <button
-                type='button'
-                disabled={removeHoliday.isPending}
+              <SubtleLinkButton
+                disabled={isRemovingHoliday}
                 onClick={() => setConfirmingHolidayId(h.id)}
-                className='text-xs text-slate-500 hover:text-red-600'
+                className='text-xs hover:text-red-600'
               >
                 Remove
-              </button>
+              </SubtleLinkButton>
             )}
           </div>
         ))}

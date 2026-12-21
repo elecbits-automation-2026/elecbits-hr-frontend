@@ -1,42 +1,23 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import type { Employee } from '@app-types/api.types';
-import FeedbackModal, {
-  type FeedbackDraft,
-} from '@components/Employee/Home/FeedbackModal.component';
-import PersonSheet, { type SheetPerson } from '@components/Employee/MyTeam/PersonSheet.component';
-import { attendanceApi } from '@services/api/attendance.api';
-import { departmentsApi } from '@services/api/departments.api';
-import { employeesApi } from '@services/api/employees.api';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
+import FeedbackModal from '@components/Employee/Home/FeedbackModal.component';
+import type { FeedbackDraft } from '@typeDefs/components/Employee/Home/FeedbackModal.component.type';
+import PersonSheet from '@components/Employee/MyTeam/PersonSheet.component';
+import type { SheetPerson } from '@typeDefs/components/Employee/MyTeam/PersonSheet.component.type';
+import {
+  IconButton,
+  RowButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+import { useOrgMonthAttendance } from '@hooks/Hrbp/Attendance/query/useOrgMonthAttendance.hook';
+import { useDepartments } from '@hooks/Hrbp/Departments/query/useDepartments.hook';
+import { useEmployees } from '@hooks/Hrbp/People/query/useEmployees.hook';
+import type { TreeNode, OrgModel } from '@typeDefs/pages/Hrbp/OrgStructure/OrgStructure.page.type';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
-
-interface TreeNode {
-  person: Employee;
-  children: TreeNode[];
-  /** Everyone under this person, at every depth, not just direct reports. */
-  below: number;
-}
-
-interface OrgModel {
-  roots: TreeNode[];
-  /**
-   * One tree per reporting loop, drawn from a loop member so the people in it
-   * can be seen (and marked) on the chart instead of only named in the banner.
-   */
-  loopRoots: TreeNode[];
-  /** Person id -> the names around their loop, in reporting order. */
-  loopOf: Map<string, string[]>;
-  headcount: number;
-  managers: number;
-  depth: number;
-  avgSpan: number;
-  noManager: Employee[];
-  dangling: Employee[]; // reports_to points at nobody on the roster
-  looped: Employee[]; // unreachable from any root, reporting cycle members
-}
 
 /**
  * Build the tree from reports_to, cycle-safe (adopted from the hr-tool
@@ -160,25 +141,23 @@ const Node = ({
     <div>
       <div className='flex min-w-0 flex-wrap items-center gap-2 py-1'>
         {node.children.length > 0 ? (
-          <button
-            type='button'
+          <IconButton
             onClick={() => onToggle(node.person.id)}
             className='flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-300 text-xs text-slate-500 hover:bg-slate-50'
             aria-label={open ? 'Collapse' : 'Expand'}
           >
             {open ? '−' : '+'}
-          </button>
+          </IconButton>
         ) : (
           <span className='h-5 w-5 shrink-0' />
         )}
-        <button
-          type='button'
+        <RowButton
           onClick={() => onOpen(node.person)}
           title={`Open ${node.person.name}'s sheet`}
-          className='min-w-0 text-left font-medium [overflow-wrap:anywhere] text-slate-800 hover:text-brand-600 hover:underline'
+          className='min-w-0 justify-start text-left font-medium whitespace-normal [overflow-wrap:anywhere] text-slate-800 hover:text-brand-600 hover:underline'
         >
           {node.person.name}
-        </button>
+        </RowButton>
         {statusChip(node.person)}
         {parentIsApex && (
           <span
@@ -229,19 +208,16 @@ const Node = ({
 /** The reporting line, drawn live from reports_to, data gaps shown, not hidden. */
 const OrgStructurePage = () => {
   const month = currentMonth();
-  const employees = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  const departments = useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list });
+  const { employees, isLoadingEmployees, employeesError } = useEmployees();
+  const { departments } = useDepartments();
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [initialized, setInitialized] = useState(false);
   const [person, setPerson] = useState<SheetPerson | null>(null);
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
   // Same key as the HR Attendance page (zone filter ''), the cache is shared.
-  const orgAttendance = useQuery({
-    queryKey: ['org-attendance', month, ''],
-    queryFn: () => attendanceApi.org(month),
-  });
+  const { orgAttendance } = useOrgMonthAttendance(month);
 
-  const model = useMemo(() => (employees.data ? buildOrg(employees.data) : null), [employees.data]);
+  const model = useMemo(() => (employees ? buildOrg(employees) : null), [employees]);
 
   // First render: open the top two levels so the chart reads at a glance.
   if (model && !initialized) {
@@ -262,7 +238,7 @@ const OrgStructurePage = () => {
   }
 
   const deptName = (id: string | null) =>
-    id ? (departments.data?.find((d) => d.id === id)?.name ?? null) : null;
+    id ? (departments?.find((d) => d.id === id)?.name ?? null) : null;
 
   const openSheet = (p: Employee) =>
     setPerson({
@@ -286,8 +262,8 @@ const OrgStructurePage = () => {
       return next;
     });
 
-  if (employees.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (employees.error) return <QueryError error={employees.error} />;
+  if (isLoadingEmployees) return <ListSkeleton rows={8} label='Loading org structure' />;
+  if (employeesError) return <QueryError error={employeesError} />;
   if (!model) return null;
 
   return (
@@ -295,20 +271,20 @@ const OrgStructurePage = () => {
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h1 className='text-2xl font-semibold text-slate-800'>Org structure</h1>
         <div className='flex gap-2'>
-          <button
-            type='button'
+          <SecondaryButton
+            size='sm'
+            className='py-1.5'
             onClick={() => setExpanded(new Set(allIds([...model.roots, ...model.loopRoots])))}
-            className='rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50'
           >
             Expand all
-          </button>
-          <button
-            type='button'
+          </SecondaryButton>
+          <SecondaryButton
+            size='sm'
+            className='py-1.5'
             onClick={() => setExpanded(new Set(model.roots.map((r) => r.person.id)))}
-            className='rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50'
           >
             Collapse all
-          </button>
+          </SecondaryButton>
         </div>
       </div>
 
@@ -345,9 +321,9 @@ const OrgStructurePage = () => {
           )}
           {model.looped.length > 0 && (
             <p>
-              Reporting loop, these people's chains circle back on themselves and never reach a
-              top: {model.looped.map((p) => p.name).join(', ')}. They&rsquo;re drawn below the
-              chart, marked &ldquo;loops back here&rdquo;. Fix their “reports to” in People.
+              Reporting loop, these people's chains circle back on themselves and never reach a top:{' '}
+              {model.looped.map((p) => p.name).join(', ')}. They&rsquo;re drawn below the chart,
+              marked &ldquo;loops back here&rdquo;. Fix their “reports to” in People.
             </p>
           )}
         </div>
@@ -391,7 +367,7 @@ const OrgStructurePage = () => {
       {person && (
         <PersonSheet
           member={person}
-          days={(orgAttendance.data ?? []).find((m) => m.employee.id === person.id)?.days ?? []}
+          days={(orgAttendance ?? []).find((m) => m.employee.id === person.id)?.days ?? []}
           onClose={() => setPerson(null)}
           onNote={(m) => {
             setPerson(null);

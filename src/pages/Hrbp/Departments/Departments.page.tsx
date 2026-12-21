@@ -1,29 +1,25 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Department, Employee } from '@app-types/api.types';
+import type { Department } from '@typeDefs/services/api/departments.api.service.type';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
+import { MembersModal, UnitModal } from '@components/Hrbp/Departments/UnitModals.component';
 import {
-  MembersModal,
-  UnitModal,
-} from '@components/Hrbp/Departments/UnitModals.component';
-import { departmentsApi, homeUnits, KIND_LABEL } from '@services/api/departments.api';
-import { employeesApi } from '@services/api/employees.api';
+  IconButton,
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { homeUnits } from '@utils/departments';
+import { KIND_LABEL } from '@constants/Common/departments.constants';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-
-type Tab = 'tree' | 'chapters';
-
-type Open =
-  | { kind: 'unit'; unit: Department | null }
-  | { kind: 'members'; unit: Department };
-
-interface UnitNode {
-  unit: Department;
-  children: UnitNode[];
-  /** Assigned members here and in every sub-unit. */
-  total: number;
-}
+import { usePlaceInDepartment } from '@hooks/Hrbp/Departments/mutation/usePlaceInDepartment.hook';
+import { useDepartments } from '@hooks/Hrbp/Departments/query/useDepartments.hook';
+import { useEmployees } from '@hooks/Hrbp/People/query/useEmployees.hook';
+import type { Tab, Open, UnitNode } from '@typeDefs/pages/Hrbp/Departments/Departments.page.type';
 
 /**
  * The tree from parent links (department_relationship), loop-safe like the org chart: walk from
@@ -69,7 +65,7 @@ const kindChip = (d: Department) => (
   </span>
 );
 
-const linkBtn = 'text-xs text-brand-600 hover:underline';
+const linkBtn = 'text-xs hover:underline';
 
 const UnitRow = ({
   node,
@@ -92,14 +88,13 @@ const UnitRow = ({
     <div>
       <div className='flex flex-wrap items-center gap-2 py-1.5'>
         {canOpen ? (
-          <button
-            type='button'
+          <IconButton
             onClick={() => onToggle(unit.id)}
             className='flex h-5 w-5 shrink-0 items-center justify-center rounded border border-slate-300 text-xs text-slate-500 hover:bg-slate-50'
             aria-label={open ? 'Collapse' : 'Expand'}
           >
             {open ? '−' : '+'}
-          </button>
+          </IconButton>
         ) : (
           <span className='h-5 w-5 shrink-0' />
         )}
@@ -110,16 +105,12 @@ const UnitRow = ({
           {node.total > unit.memberCount && ` · ${node.total} with sub-units`}
         </span>
         <span className='ml-auto flex gap-3'>
-          <button
-            type='button'
-            className={linkBtn}
-            onClick={() => onOpen({ kind: 'members', unit })}
-          >
+          <LinkButton className={linkBtn} onClick={() => onOpen({ kind: 'members', unit })}>
             Members
-          </button>
-          <button type='button' className={linkBtn} onClick={() => onOpen({ kind: 'unit', unit })}>
+          </LinkButton>
+          <LinkButton className={linkBtn} onClick={() => onOpen({ kind: 'unit', unit })}>
             Edit
-          </button>
+          </LinkButton>
         </span>
       </div>
       {open && (
@@ -145,24 +136,16 @@ const UnitRow = ({
 
 /** One unplaced person, with a one-click home picker. */
 const UnplacedRow = ({ person, units }: { person: Employee; units: Department[] }) => {
-  const queryClient = useQueryClient();
   const [departmentId, setDepartmentId] = useState('');
-  const place = useMutation({
-    mutationFn: () => employeesApi.update(person.id, { departmentId }),
-    onSuccess: () => {
-      for (const key of ['departments', 'employees', 'employees-incomplete']) {
-        queryClient.invalidateQueries({ queryKey: [key] });
-      }
-    },
-  });
+  const { placeInDepartment, isPlacing, placeError } = usePlaceInDepartment();
   return (
     <li className='flex flex-wrap items-center gap-2 py-1.5'>
       <span className='min-w-40 text-sm text-slate-800'>{person.name}</span>
       <span className='text-xs text-slate-500'>{person.designationName}</span>
       <span className='ml-auto flex gap-2'>
-        <select
+        <SelectField
           aria-label={`Department for ${person.name}`}
-          className='rounded-md border border-slate-300 px-2 py-1 text-sm'
+          selectClassName='px-2 py-1'
           value={departmentId}
           onChange={(e) => setDepartmentId(e.target.value)}
         >
@@ -172,18 +155,19 @@ const UnplacedRow = ({ person, units }: { person: Employee; units: Department[] 
               {d.name}
             </option>
           ))}
-        </select>
-        <button
-          type='button'
-          onClick={() => place.mutate()}
-          disabled={!departmentId || place.isPending}
-          className='rounded-md bg-brand-600 px-3 py-1 text-sm text-white hover:bg-brand-700 disabled:opacity-50'
+        </SelectField>
+        <PrimaryButton
+          size='sm'
+          className='text-sm font-normal hover:bg-brand-700'
+          onClick={() => placeInDepartment({ employeeId: person.id, departmentId })}
+          disabled={!departmentId}
+          loading={isPlacing}
         >
           Place
-        </button>
+        </PrimaryButton>
       </span>
-      {place.error && (
-        <span className='w-full text-xs text-red-600'>{apiErrorMessage(place.error)}</span>
+      {placeError && (
+        <span className='w-full text-xs text-red-600'>{apiErrorMessage(placeError)}</span>
       )}
     </li>
   );
@@ -198,14 +182,14 @@ const DepartmentsPage = () => {
   const [open, setOpen] = useState<Open | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
-  const departments = useQuery({ queryKey: ['departments'], queryFn: departmentsApi.list });
-  const employees = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
+  const { departments, isLoadingDepartments, departmentsError } = useDepartments();
+  const { employees, isLoadingEmployees, employeesError } = useEmployees();
 
-  const all = useMemo(() => departments.data ?? [], [departments.data]);
+  const all = useMemo(() => departments ?? [], [departments]);
   const tree = useMemo(() => buildTree(all), [all]);
   const people = useMemo(
-    () => (employees.data ?? []).filter((p) => p.status !== 'inactive'),
-    [employees.data],
+    () => (employees ?? []).filter((p) => p.status !== 'inactive'),
+    [employees],
   );
   const chapters = all.filter((d) => d.kind === 'chapter');
   const homes = homeUnits(all);
@@ -215,10 +199,10 @@ const DepartmentsPage = () => {
     (p) => p.reportsTo !== null && (!p.departmentId || !homeIds.has(p.departmentId)),
   );
 
-  if (departments.isLoading || employees.isLoading) {
-    return <p className='text-sm text-slate-500'>Loading…</p>;
+  if (isLoadingDepartments || isLoadingEmployees) {
+    return <ListSkeleton rows={8} label='Loading departments' />;
   }
-  const error = departments.error ?? employees.error;
+  const error = departmentsError ?? employeesError;
   if (error) return <QueryError error={error} />;
 
   const allIds = (nodes: UnitNode[]): string[] =>
@@ -234,13 +218,12 @@ const DepartmentsPage = () => {
             Where people sit, separate from who they report to (Org structure).
           </p>
         </div>
-        <button
-          type='button'
+        <PrimaryButton
+          className='hover:bg-brand-700'
           onClick={() => setOpen({ kind: 'unit', unit: null })}
-          className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700'
         >
           Add a unit
-        </button>
+        </PrimaryButton>
       </div>
 
       <div className='flex flex-wrap gap-4 text-sm text-slate-600'>
@@ -279,20 +262,16 @@ const DepartmentsPage = () => {
         <>
           <div className='rounded-xl border border-slate-200 bg-white p-5'>
             <div className='mb-2 flex justify-end gap-2'>
-              <button
-                type='button'
+              <SecondaryButton
+                size='sm'
+                className='py-1.5'
                 onClick={() => setExpanded(new Set(allIds(tree.roots)))}
-                className='rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50'
               >
                 Expand all
-              </button>
-              <button
-                type='button'
-                onClick={() => setExpanded(new Set())}
-                className='rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50'
-              >
+              </SecondaryButton>
+              <SecondaryButton size='sm' className='py-1.5' onClick={() => setExpanded(new Set())}>
                 Collapse all
-              </button>
+              </SecondaryButton>
             </div>
             {tree.roots.length === 0 ? (
               <p className='text-sm text-slate-500'>No departments yet, add the first one.</p>
@@ -354,13 +333,12 @@ const DepartmentsPage = () => {
                   className='flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-4'
                 >
                   <p className='font-medium text-slate-800'>{c.name}</p>
-                  <button
-                    type='button'
+                  <LinkButton
                     className={linkBtn}
                     onClick={() => setOpen({ kind: 'unit', unit: c })}
                   >
                     Edit
-                  </button>
+                  </LinkButton>
                 </div>
               ))}
             </div>
@@ -375,7 +353,7 @@ const DepartmentsPage = () => {
         <MembersModal
           unit={all.find((d) => d.id === open.unit.id) ?? open.unit}
           all={all}
-          people={employees.data ?? []}
+          people={employees ?? []}
           onClose={() => setOpen(null)}
         />
       )}

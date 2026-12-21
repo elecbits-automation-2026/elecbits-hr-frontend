@@ -1,10 +1,5 @@
-import type { EmployeeAttendance } from '@app-types/api.types';
-
-interface WeekBucket {
-  label: string;
-  late: number;
-  absent: number;
-}
+import type { EmployeeAttendance } from '@typeDefs/services/api/attendance.api.service.type';
+import type { WeekBucket } from '@typeDefs/components/Employee/Home/TeamTrendChart.component.type';
 
 /** Monday-aligned week index within the month for a YYYY-MM-DD string. */
 const weekOf = (date: string): number => Math.floor((Number(date.slice(8, 10)) - 1) / 7);

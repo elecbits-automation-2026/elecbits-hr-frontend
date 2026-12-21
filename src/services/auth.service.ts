@@ -1,6 +1,7 @@
-import type { Session } from '@app-types/api.types';
+import type { Session } from '@typeDefs/services/api/auth.api.service.type';
+import { AUTH_ENDPOINTS } from '@constants/Common/api/auth.api.constants';
 import { queryClient } from '@providers/queryClient';
-import { useAuthStore } from '@store/auth.store';
+import { sessionService } from '@services/session.service';
 import { api } from '@utils/axiosInstance';
 
 /**
@@ -12,17 +13,17 @@ import { api } from '@utils/axiosInstance';
  */
 export const authService = {
   login: async (email: string, password: string): Promise<Session> => {
-    const { data } = await api.post<Session>('/auth/login', { email, password });
+    const { data } = await api.post<Session>(AUTH_ENDPOINTS.login, { email, password });
     queryClient.clear();
-    useAuthStore.getState().setSession(data);
+    sessionService.save(data);
     return data;
   },
 
   claimRecord: async (email: string, password: string, token: string): Promise<Session> => {
     // `token` is the single-use invite token from the claim link HR shared.
-    const { data } = await api.post<Session>('/auth/claim', { email, password, token });
+    const { data } = await api.post<Session>(AUTH_ENDPOINTS.claim, { email, password, token });
     queryClient.clear();
-    useAuthStore.getState().setSession(data);
+    sessionService.save(data);
     return data;
   },
 
@@ -32,10 +33,10 @@ export const authService = {
    * immediately; a network failure still leaves the user signed out here.
    */
   logout: (): void => {
-    useAuthStore.getState().clearSession();
+    sessionService.clear();
     queryClient.clear();
-    void api.post('/auth/logout').catch(() => undefined);
+    void api.post(AUTH_ENDPOINTS.logout).catch(() => undefined);
   },
 
-  isSignedIn: (): boolean => useAuthStore.getState().accessToken !== null,
+  isSignedIn: (): boolean => sessionService.getAccessToken() !== null,
 };

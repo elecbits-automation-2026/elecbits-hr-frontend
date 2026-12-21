@@ -1,6 +1,13 @@
 import { useMemo, useState } from 'react';
 
-import type { AccessSelection, PermissionGroupNode, PermissionNode } from '@app-types/api.types';
+import { RowButton } from '@components/Common/Buttons/Buttons.component';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
+import InputField from '@components/Common/Form/InputField.component';
+import type {
+  AccessSelection,
+  PermissionGroupNode,
+  PermissionNode,
+} from '@typeDefs/services/api/access.api.service.type';
 
 /** Every permission under a group, sub-groups included. */
 const leavesOf = (g: PermissionGroupNode): PermissionNode[] =>
@@ -109,8 +116,7 @@ const AccessTree = ({
           className='flex items-center gap-2 px-3 py-2'
           style={{ paddingLeft: depth === 0 ? undefined : `${depth * 1.25 + 0.75}rem` }}
         >
-          <button
-            type='button'
+          <RowButton
             aria-label={expanded ? `Collapse ${g.name}` : `Expand ${g.name}`}
             onClick={() => {
               const next = new Set(open);
@@ -121,7 +127,7 @@ const AccessTree = ({
             className='w-4 text-xs text-slate-500'
           >
             {expanded ? '▾' : '▸'}
-          </button>
+          </RowButton>
           <input
             type='checkbox'
             aria-label={`Everything in ${g.name}`}
@@ -142,25 +148,25 @@ const AccessTree = ({
               c.type === 'group' ? (
                 renderGroup(c, depth + 1)
               ) : matches(c) ? (
-                <label
+                <div
                   key={c.id}
-                  className='flex items-start gap-2 py-1 pr-3 text-sm'
+                  className='py-1 pr-3'
                   style={{ paddingLeft: `${(depth + 1) * 1.25 + 1.75}rem` }}
                 >
-                  <input
-                    type='checkbox'
-                    className='mt-1'
+                  <CheckboxField
                     checked={coveredPerms.has(c.id)}
                     disabled={
                       readOnly || (coveredPerms.has(c.id) && !value.permissionIds.includes(c.id))
                     }
                     onChange={() => togglePerm(c)}
+                    label={
+                      <>
+                        {c.description ?? c.key}
+                        <span className='ml-2 font-mono text-xs text-slate-400'>{c.key}</span>
+                      </>
+                    }
                   />
-                  <span>
-                    <span className='text-slate-700'>{c.description ?? c.key}</span>
-                    <span className='ml-2 font-mono text-xs text-slate-400'>{c.key}</span>
-                  </span>
-                </label>
+                </div>
               ) : null,
             )}
           </div>
@@ -171,12 +177,11 @@ const AccessTree = ({
 
   return (
     <div className='space-y-2'>
-      <input
+      <InputField
         aria-label='Find a permission'
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder='Find a permission (e.g. payslip, leave:approve)'
-        className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
       />
       {groups.map((g) => renderGroup(g, 0))}
       <p className='text-xs text-slate-500'>

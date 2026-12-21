@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { AppNotification } from '@app-types/api.types';
-import { notificationsApi } from '@services/api/notifications.api';
+import { IconButton, LinkButton, RowButton } from '@components/Common/Buttons/Buttons.component';
+import { ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useMarkNotificationsRead } from '@hooks/Common/Navigation/mutation/useMarkNotificationsRead.hook';
+import {
+  useNotificationList,
+  useUnreadNotificationCount,
+} from '@hooks/Common/Navigation/query/useNotifications.hook';
+import type { AppNotification } from '@typeDefs/services/api/notifications.api.service.type';
 import { apiErrorMessage } from '@utils/apiError';
 import { cn } from '@utils/cn';
 
@@ -43,27 +48,13 @@ const BellIcon = () => (
  */
 const NotificationBell = () => {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const count = useQuery({
-    queryKey: ['notifications', 'count'],
-    queryFn: notificationsApi.unreadCount,
-    refetchInterval: 60_000,
-  });
-  const list = useQuery({
-    queryKey: ['notifications', 'list'],
-    queryFn: () => notificationsApi.list(20),
-    enabled: open,
-  });
-
-  const refresh = (unread: number) => {
-    queryClient.setQueryData(['notifications', 'count'], unread);
-    queryClient.invalidateQueries({ queryKey: ['notifications', 'list'] });
-  };
-  const markRead = useMutation({ mutationFn: notificationsApi.markRead, onSuccess: refresh });
-  const markAll = useMutation({ mutationFn: notificationsApi.markAllRead, onSuccess: refresh });
+  const { unreadCount } = useUnreadNotificationCount();
+  const { notifications, isLoadingNotifications, notificationsError } = useNotificationList(open);
+  const { markNotificationRead, markAllNotificationsRead, isMarkingAllRead } =
+    useMarkNotificationsRead();
 
   // Close on outside click / Escape.
   useEffect(() => {
@@ -81,22 +72,21 @@ const NotificationBell = () => {
   }, [open]);
 
   const openItem = (n: AppNotification) => {
-    if (!n.readAt) markRead.mutate(n.id);
+    if (!n.readAt) markNotificationRead(n.id);
     if (n.link) {
       setOpen(false);
       navigate(n.link);
     }
   };
 
-  const unread = count.data ?? 0;
+  const unread = unreadCount ?? 0;
 
   return (
     <div ref={rootRef} className='relative'>
-      <button
-        type='button'
+      <IconButton
         onClick={() => setOpen(!open)}
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className='relative rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700'
+        className='relative h-auto w-auto p-1.5 hover:text-slate-700'
       >
         <BellIcon />
         {unread > 0 && (
@@ -104,38 +94,42 @@ const NotificationBell = () => {
             {unread > 99 ? '99+' : unread}
           </span>
         )}
-      </button>
+      </IconButton>
 
       {open && (
         <div className='absolute left-full top-0 z-50 ml-3 w-80 rounded-xl border border-slate-200 bg-white shadow-lg'>
           <div className='flex items-center justify-between border-b border-slate-100 px-4 py-3'>
             <span className='text-sm font-semibold text-slate-800'>Notifications</span>
-            <button
-              type='button'
-              disabled={unread === 0 || markAll.isPending}
-              onClick={() => markAll.mutate()}
-              className='text-xs text-brand-600 hover:underline disabled:text-slate-300 disabled:no-underline'
+            <LinkButton
+              disabled={unread === 0 || isMarkingAllRead}
+              onClick={() => markAllNotificationsRead()}
+              className='text-xs hover:text-brand-600 hover:underline disabled:text-slate-300 disabled:no-underline disabled:opacity-100'
             >
               Mark all read
-            </button>
+            </LinkButton>
           </div>
           <div className='max-h-96 overflow-y-auto'>
-            {list.error && (
-              <p className='px-4 py-3 text-sm text-red-600'>{apiErrorMessage(list.error)}</p>
+            {notificationsError && (
+              <p className='px-4 py-3 text-sm text-red-600'>
+                {apiErrorMessage(notificationsError)}
+              </p>
             )}
-            {list.isLoading && <p className='px-4 py-3 text-sm text-slate-500'>Loading…</p>}
-            {list.data?.items.length === 0 && (
+            {isLoadingNotifications && (
+              <div className='px-4 py-3'>
+                <ListSkeleton rows={3} label='Loading notifications' />
+              </div>
+            )}
+            {notifications?.items.length === 0 && (
               <p className='px-4 py-6 text-center text-sm text-slate-500'>
                 You&rsquo;re all caught up.
               </p>
             )}
-            {list.data?.items.map((n) => (
-              <button
+            {notifications?.items.map((n) => (
+              <RowButton
                 key={n.id}
-                type='button'
                 onClick={() => openItem(n)}
                 className={cn(
-                  'flex w-full gap-2 border-b border-slate-50 px-4 py-3 text-left hover:bg-slate-50',
+                  'flex w-full items-stretch justify-start gap-2 whitespace-normal rounded-none border-b border-slate-50 px-4 py-3 text-left hover:bg-slate-50',
                   !n.readAt && 'bg-brand-50/40',
                 )}
               >
@@ -159,7 +153,7 @@ const NotificationBell = () => {
                   </span>
                   {n.body && <span className='mt-0.5 block text-xs text-slate-500'>{n.body}</span>}
                 </span>
-              </button>
+              </RowButton>
             ))}
           </div>
         </div>

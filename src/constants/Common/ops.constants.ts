@@ -6,7 +6,7 @@ import type {
   AssetStatus,
   GatePassStatus,
   StockMovementKind,
-} from '@app-types/api.types';
+} from '@typeDefs/services/api/ops.api.service.type';
 
 /** OPS asset manager labels, mirror the backend enums. */
 

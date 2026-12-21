@@ -9,7 +9,7 @@ argument-hint: '[full]'
 Finds what an attacker could actually do with this change, then fixes only what the user picks.
 The checks are in `references/checks.md`; accepted risks are in `references/baseline.md`.
 
-The access token is persisted in localStorage (`src/store/auth.store.ts`), so any script that
+The access token is persisted in localStorage (`src/utils/tokenStorage.ts`, via `session.service.ts`), so any script that
 runs on our origin can read it: **XSS here is session theft**, and is ranked that way. The
 refresh token is an httpOnly cookie that page scripts can't read.
 
@@ -87,7 +87,7 @@ AskUserQuestion, `multiSelect: true`, one option per finding (max 4 per question
 ## 6. Fix and verify
 
 - Fix in house style (CLAUDE.md): render text as text, not HTML; HTTP only through `api` and an
-  object in `src/services/api/`; the session only through `auth.store.ts` / `auth.service.ts`.
+  functions in `src/services/api/*.api.service.ts`; the session only through `session.service.ts` / `auth.service.ts`.
 - A missing server check is fixed in the backend (with a test there, per its `security-gate`),
   not by hiding the button.
 - This repo has no test runner: prove each fix with `yarn verify`, `yarn build` and a

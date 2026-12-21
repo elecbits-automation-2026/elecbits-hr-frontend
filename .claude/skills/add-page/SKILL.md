@@ -10,8 +10,11 @@ How a new URL gets into this React Router SPA, end to end, in one change.
 ## Read first
 
 - CLAUDE.md (house rules).
-- `src/routes/routes.index.tsx`: the whole route tree, the three shells (`EmployeeShell`,
-  `HrShell`, `AdminShell`) and how pages are loaded with `lazyRoute`.
+- `src/routes/`: `routes.index.tsx` puts the tree together; each shell's routes live in
+  `employee.routes.tsx` (`EmployeeShell`), `hr.routes.tsx` (`HrShell`) and `admin.routes.tsx`
+  (`AdminShell`); every page is declared once with `lazyRoute` in `pages.lazy.ts`.
+- `src/hooks/Common/useBreadcrumbs.hook.ts`: the trail is the shell's first step plus the page's
+  `me.navigation` label; `breadcrumbs.constants.ts` holds pages that aren't in the sidebar.
 - The backend's `src/features/me/me.navigation.ts`: the page catalogue. Every page, its tabs and
   the permission keys that open them. `GET /me` returns the slice a person may see as
   `me.navigation`.
@@ -33,8 +36,9 @@ How a new URL gets into this React Router SPA, end to end, in one change.
    object (see `wire-endpoint`). Larger pieces go in `src/components/<Section>/<Area>/`.
 4. **Add the title** to `ROUTE_TITLES` in
    `src/constants/Common/navigation/documentTitles.constants.ts`: `'<Page> · Elecbits HR'`.
-5. **Register the route** in `routes.index.tsx`: load the page at the top with
-   `lazyRoute(() => import('@pages/...'))`, then add it under its shell:
+5. **Register the route**: declare the page in `src/routes/pages.lazy.ts` with
+   `export const XPage = lazyRoute(() => import('@pages/...'))`, then add it in its shell's file
+   (`employee.routes.tsx`, `hr.routes.tsx` or `admin.routes.tsx`):
 
    ```tsx
    <Route
@@ -47,9 +51,10 @@ How a new URL gets into this React Router SPA, end to end, in one change.
    />
    ```
 
-   Don't add a Suspense boundary; `RouteScreen` holds it. Read a URL param with `useParams` in
-   the page only when the page is the detail of a list; prefer a query string or a drawer for
-   detail views like the neighbours do.
+   Don't add a Suspense boundary; `RouteScreen` holds it. A page with a path param (`org/employees/:employeeId`) never reads the router itself: a small
+   bridge element in the shell's routes file reads it with `useRouteParam` and passes it to the
+   page as a prop (see `OrgEmployeeRoute` in `employee.routes.tsx`). Prefer a query string
+   (`?tab=`) or a drawer for detail views when the page doesn't need its own URL.
 
 6. **Sidebar, if the page is a destination.** This is a backend change, which merges first.
    - Add the page to `NAV_CATALOGUE` in the backend's `src/features/me/me.navigation.ts`. Give it
@@ -74,6 +79,9 @@ How a new URL gets into this React Router SPA, end to end, in one change.
 ## Don't
 
 - Put markup or data fetching in `src/routes/*`.
+- Add a breadcrumb list per page: sidebar pages get theirs from `me.navigation`; only a page
+  outside the sidebar goes in `EXTRA_TRAILS` (matched by path prefix, written without the
+  portal prefix).
 - Import a page statically into the route file. Every page goes through `lazyRoute`.
 - Hide a page or tab by role name or a flag like `hasReports`. It belongs in the catalogue with
   `needs`; the server is the real gate.

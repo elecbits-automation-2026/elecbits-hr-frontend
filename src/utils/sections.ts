@@ -1,4 +1,4 @@
-import type { Me, NavPage, NavSection, NavTab } from '@app-types/api.types';
+import type { Me, NavPage, NavSection, NavTab } from '@typeDefs/services/api/me.api.service.type';
 import { APP_SECTION, type AppSection } from '@constants/Common/auth/portal.constants';
 import type { PermissionKey } from '@constants/Common/auth/permissions.generated';
 import {

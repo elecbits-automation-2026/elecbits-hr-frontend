@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { GatePass } from '@app-types/api.types';
+import type { GatePass } from '@typeDefs/services/api/ops.api.service.type';
 import {
   PASS_STATUS_CLASS,
   PASS_STATUS_LABELS,
@@ -9,28 +8,24 @@ import {
   fmtDay,
   fmtWhen,
   inputClass,
-  primaryBtn,
-  secondaryBtn,
 } from '@constants/Common/ops.constants';
-import { opsApi } from '@services/api/ops.api';
 import { apiErrorMessage } from '@utils/apiError';
+import type { Tab } from '@typeDefs/pages/Ops/GatePasses/GatePasses.page.type';
+import {
+  PrimaryButton,
+  RowButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useGatePasses } from '@hooks/Ops/GatePasses/query/useGatePasses.hook';
+import { useGatePassAction } from '@hooks/Ops/GatePasses/mutation/useGatePassAction.hook';
+import InputField from '@components/Common/Form/InputField.component';
 
-type Tab = 'requested' | 'out' | 'overdue' | 'closed';
-
-const PassCard = ({ p, onDone }: { p: GatePass; onDone: () => void }) => {
+const PassCard = ({ p }: { p: GatePass }) => {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
-  const act = useMutation({
-    mutationFn: (what: 'approve' | 'decline' | 'back') =>
-      what === 'approve'
-        ? opsApi.approvePass(p.id)
-        : what === 'decline'
-          ? opsApi.declinePass(p.id, reason)
-          : opsApi.markPassBack(p.id),
-    onSuccess: () => {
-      setDeclining(false);
-      onDone();
-    },
+  const { actOnGatePass, isActingOnGatePass, gatePassActionError } = useGatePassAction(p.id, {
+    onSuccess: () => setDeclining(false),
   });
   const extended = p.returnOn !== p.originalReturnOn;
 
@@ -63,54 +58,54 @@ const PassCard = ({ p, onDone }: { p: GatePass; onDone: () => void }) => {
 
       {p.status === 'requested' && !declining && (
         <div className='flex gap-2'>
-          <button
-            type='button'
-            disabled={act.isPending}
-            onClick={() => act.mutate('approve')}
-            className={primaryBtn}
+          <PrimaryButton
+            loading={isActingOnGatePass}
+            onClick={() => actOnGatePass({ what: 'approve', reason })}
+            className='px-3 py-1.5'
           >
             Approve, it may leave
-          </button>
-          <button type='button' onClick={() => setDeclining(true)} className={secondaryBtn}>
+          </PrimaryButton>
+          <SecondaryButton onClick={() => setDeclining(true)} className='px-3 py-1.5'>
             Decline
-          </button>
+          </SecondaryButton>
         </div>
       )}
       {declining && (
         <div className='space-y-2'>
-          <input
+          <InputField
             aria-label='Why (they see this)'
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder='Why (they see this)'
-            className={inputClass}
+            inputClassName={inputClass}
           />
           <div className='flex justify-end gap-2'>
-            <button type='button' onClick={() => setDeclining(false)} className={secondaryBtn}>
+            <SecondaryButton onClick={() => setDeclining(false)} className='px-3 py-1.5'>
               Back
-            </button>
-            <button
-              type='button'
-              disabled={reason.trim().length < 2 || act.isPending}
-              onClick={() => act.mutate('decline')}
-              className={primaryBtn}
+            </SecondaryButton>
+            <PrimaryButton
+              disabled={reason.trim().length < 2}
+              loading={isActingOnGatePass}
+              onClick={() => actOnGatePass({ what: 'decline', reason })}
+              className='px-3 py-1.5'
             >
               Decline
-            </button>
+            </PrimaryButton>
           </div>
         </div>
       )}
       {p.status === 'approved' && (
-        <button
-          type='button'
-          disabled={act.isPending}
-          onClick={() => act.mutate('back')}
-          className={secondaryBtn}
+        <SecondaryButton
+          loading={isActingOnGatePass}
+          onClick={() => actOnGatePass({ what: 'back', reason })}
+          className='px-3 py-1.5'
         >
           Mark back at {p.asset.zone.name}
-        </button>
+        </SecondaryButton>
       )}
-      {act.error && <p className='text-sm text-red-600'>{apiErrorMessage(act.error)}</p>}
+      {gatePassActionError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(gatePassActionError)}</p>
+      )}
     </li>
   );
 };
@@ -122,10 +117,9 @@ const PassCard = ({ p, onDone }: { p: GatePass; onDone: () => void }) => {
  * days, and after 5 OPS and their RM are told.
  */
 const GatePassesPage = () => {
-  const queryClient = useQueryClient();
   const [tab, setTab] = useState<Tab>('requested');
-  const passes = useQuery({ queryKey: ['ops-passes'], queryFn: opsApi.gatePasses });
-  const all = passes.data ?? [];
+  const { gatePasses, isLoadingGatePasses, gatePassesError } = useGatePasses();
+  const all = gatePasses ?? [];
   const groups: Record<Tab, GatePass[]> = {
     requested: all.filter((p) => p.status === 'requested'),
     out: all.filter((p) => p.status === 'approved' && !p.overdue),
@@ -138,10 +132,6 @@ const GatePassesPage = () => {
     overdue: 'Overdue',
     closed: 'Closed',
   };
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['ops-passes'] });
-    queryClient.invalidateQueries({ queryKey: ['ops-assets'] });
-  };
 
   return (
     <div className='w-full max-w-4xl space-y-4'>
@@ -153,11 +143,10 @@ const GatePassesPage = () => {
       </div>
       <div className='flex flex-wrap gap-1 border-b border-slate-200'>
         {(Object.keys(labels) as Tab[]).map((t) => (
-          <button
+          <RowButton
             key={t}
-            type='button'
             onClick={() => setTab(t)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm ${
+            className={`-mb-px gap-0 rounded-none border-b-2 px-3 py-2 text-sm ${
               tab === t
                 ? 'border-brand-600 font-medium text-brand-700'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
@@ -171,19 +160,21 @@ const GatePassesPage = () => {
                 {groups[t].length}
               </span>
             )}
-          </button>
+          </RowButton>
         ))}
       </div>
-      {passes.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-      {passes.error && <p className='text-sm text-red-600'>{apiErrorMessage(passes.error)}</p>}
-      {passes.data && groups[tab].length === 0 && (
+      {isLoadingGatePasses && <CardListSkeleton label='Loading gate passes' />}
+      {gatePassesError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(gatePassesError)}</p>
+      )}
+      {gatePasses && groups[tab].length === 0 && (
         <p className='rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500'>
           Nothing here.
         </p>
       )}
       <ul className='space-y-3'>
         {groups[tab].map((p) => (
-          <PassCard key={p.id} p={p} onDone={refresh} />
+          <PassCard key={p.id} p={p} />
         ))}
       </ul>
     </div>

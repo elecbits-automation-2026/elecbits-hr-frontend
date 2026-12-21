@@ -1,4 +1,5 @@
-import type { LeaveRequest, WfhRequest } from '@app-types/api.types';
+import type { WfhRequest } from '@typeDefs/services/api/attendance.api.service.type';
+import type { LeaveRequest } from '@typeDefs/services/api/leaves.api.service.type';
 
 /**
  * The approval-slot readout (user decision): show WHO approved, by name,

@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
-import type { DirectoryPersonLink } from '@app-types/api.types';
+import type { OrgEmployeePageProps } from '@typeDefs/pages/Employee/Org/OrgEmployee.page.type';
+import type { DirectoryPersonLink } from '@typeDefs/services/api/organizations.api.service.type';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
+import { DetailSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import PersonAvatar from '@components/Employee/Org/PersonAvatar.component';
 import { ORG_ROUTE, orgEmployeeRoute } from '@constants/Common/navigation/routes.constants';
-import { meApi } from '@services/api/me.api';
-import { organizationsApi } from '@services/api/organizations.api';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
+import { useOrgEmployee } from '@hooks/Employee/Org/query/useOrgEmployee.hook';
 import { inPortal } from '@utils/sections';
 import { tenureOf } from '@utils/tenure';
 
@@ -26,21 +28,16 @@ const Field = ({ label, children }: { label: string; children: ReactNode }) => (
 );
 
 /** One colleague: work details, who they report to and who reports to them. */
-const OrgEmployeePage = () => {
-  const { employeeId = '' } = useParams();
+const OrgEmployeePage = ({ employeeId }: OrgEmployeePageProps) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { data: me } = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  const { me } = useMe();
   const organizationId = me?.organizationId ?? '';
   const {
-    data: person,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['org-employee', organizationId, employeeId],
-    queryFn: () => organizationsApi.getEmployee(organizationId, employeeId),
-    enabled: Boolean(me),
-  });
+    employee: person,
+    isLoadingEmployee: isLoading,
+    employeeError: error,
+  } = useOrgEmployee(organizationId, employeeId, Boolean(me));
 
   if (!me) return null;
   // Back to the exact list or tree they came from; a shared link has nothing to go back to.
@@ -58,14 +55,10 @@ const OrgEmployeePage = () => {
 
   return (
     <div className='w-full space-y-4'>
-      <button
-        type='button'
-        onClick={back}
-        className='text-sm font-medium text-brand-600 hover:underline'
-      >
+      <LinkButton onClick={back} className='font-medium hover:underline'>
         ‹ Back
-      </button>
-      {isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
+      </LinkButton>
+      {isLoading && <DetailSkeleton label='Loading this person' />}
       {error && <QueryError error={error} />}
       {person && (
         <>

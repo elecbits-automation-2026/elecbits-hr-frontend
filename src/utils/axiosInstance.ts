@@ -1,10 +1,12 @@
 import axios, { type InternalAxiosRequestConfig } from 'axios';
 
-import type { Session } from '@app-types/api.types';
+import { API_BASE_URL } from '@constants/Common/api/general.constants';
+import { AUTH_ENDPOINTS } from '@constants/Common/api/auth.api.constants';
+import type { Session } from '@typeDefs/services/api/auth.api.service.type';
 import { queryClient } from '@providers/queryClient';
-import { useAuthStore } from '@store/auth.store';
+import { sessionService } from '@services/session.service';
 
-const baseURL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:4000'}/api/v1`;
+const baseURL = API_BASE_URL;
 
 /**
  * The single Axios instance every service uses. Base URL comes from the env
@@ -22,7 +24,7 @@ const baseURL = `${import.meta.env.VITE_API_URL ?? 'http://localhost:4000'}/api/
 export const api = axios.create({ baseURL, withCredentials: true });
 
 api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().accessToken;
+  const token = sessionService.getAccessToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -35,9 +37,9 @@ api.interceptors.request.use((config) => {
 let refreshing: Promise<string> | null = null;
 export const renewAccessToken = (): Promise<string> => {
   refreshing ??= axios
-    .post<Session>(`${baseURL}/auth/refresh`, null, { withCredentials: true })
+    .post<Session>(`${baseURL}${AUTH_ENDPOINTS.refresh}`, null, { withCredentials: true })
     .then(({ data }) => {
-      useAuthStore.getState().setSession(data);
+      sessionService.save(data);
       return data.accessToken;
     })
     .finally(() => {
@@ -47,7 +49,7 @@ export const renewAccessToken = (): Promise<string> => {
 };
 
 export const endSession = () => {
-  useAuthStore.getState().clearSession();
+  sessionService.clear();
   queryClient.clear();
   // The route guard reads the store non-reactively, so an expired session
   // would otherwise leave a dead page of failing queries (review finding

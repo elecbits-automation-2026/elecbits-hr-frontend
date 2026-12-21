@@ -1,28 +1,25 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { Department, Employee, UnitKind } from '@app-types/api.types';
-import { departmentsApi, homeUnits, KIND_LABEL } from '@services/api/departments.api';
-import { employeesApi } from '@services/api/employees.api';
+import type { Department, UnitKind } from '@typeDefs/services/api/departments.api.service.type';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
+import { homeUnits } from '@utils/departments';
+import { KIND_LABEL } from '@constants/Common/departments.constants';
 import { apiErrorMessage } from '@utils/apiError';
+import {
+  IconButton,
+  PrimaryButton,
+  SecondaryButton,
+  TabButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import { usePlaceInDepartment } from '@hooks/Hrbp/Departments/mutation/usePlaceInDepartment.hook';
+import { useSaveUnit } from '@hooks/Hrbp/Departments/mutation/useSaveUnit.hook';
 
-const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const labelClass = 'block text-xs font-medium text-slate-600';
-const primaryBtn =
-  'rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50';
-const secondaryBtn =
-  'rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50';
-
-/** Everything the page caches about units, refreshed after any change. */
-const useInvalidate = () => {
-  const queryClient = useQueryClient();
-  return () => {
-    for (const key of ['departments', 'employees', 'employees-incomplete']) {
-      queryClient.invalidateQueries({ queryKey: [key] });
-    }
-  };
-};
+/** The darker hover this page's primary buttons use. */
+const primaryHover = 'hover:bg-brand-700';
 
 const Shell = ({
   title,
@@ -37,14 +34,13 @@ const Shell = ({
     <div className='max-h-full w-full max-w-lg space-y-4 overflow-y-auto rounded-xl bg-white p-6 shadow-lg'>
       <div className='flex items-start justify-between gap-4'>
         <h2 className='text-lg font-semibold text-slate-800'>{title}</h2>
-        <button
-          type='button'
+        <IconButton
           onClick={onClose}
-          className='text-slate-500 hover:text-slate-600'
+          className='h-auto w-auto hover:bg-transparent hover:text-slate-600'
           aria-label='Close'
         >
           ✕
-        </button>
+        </IconButton>
       </div>
       {children}
     </div>
@@ -84,7 +80,6 @@ export const UnitModal = ({
   all: Department[];
   onClose: () => void;
 }) => {
-  const invalidate = useInvalidate();
   const [name, setName] = useState(unit?.name ?? '');
   const [kind, setKind] = useState<UnitKind>(unit?.kind ?? 'department');
   const [parentId, setParentId] = useState(unit?.parentId ?? '');
@@ -92,23 +87,7 @@ export const UnitModal = ({
   const blocked = unit ? subtreeIds(all, unit.id) : new Set<string>();
   const parents = homeUnits(all).filter((d) => !blocked.has(d.id));
 
-  const save = useMutation({
-    mutationFn: () => {
-      const parent = kind === 'chapter' ? null : parentId || null;
-      if (!unit) {
-        return departmentsApi.create({ name: name.trim(), kind, parentId: parent ?? undefined });
-      }
-      return departmentsApi.update(unit.id, {
-        ...(name.trim() !== unit.name ? { name: name.trim() } : {}),
-        ...(kind !== unit.kind ? { kind } : {}),
-        ...(parent !== unit.parentId ? { parentId: parent } : {}),
-      });
-    },
-    onSuccess: () => {
-      invalidate();
-      onClose();
-    },
-  });
+  const { saveUnit, isSavingUnit, saveUnitError } = useSaveUnit();
 
   const unchanged =
     unit !== null &&
@@ -118,39 +97,35 @@ export const UnitModal = ({
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!unchanged) save.mutate();
+    if (!unchanged) saveUnit({ unit, name, kind, parentId }, { onSuccess: () => onClose() });
   };
 
   return (
     <Shell title={unit ? `Edit ${unit.name}` : 'Add a unit'} onClose={onClose}>
       <form onSubmit={onSubmit} className='space-y-4'>
-        <label className='block space-y-1'>
-          <span className={labelClass}>Name</span>
-          <input
-            className={inputClass}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={80}
-            required
-            autoFocus
-          />
-        </label>
+        <InputField
+          label='Name'
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+          required
+        />
         <div className='space-y-1'>
           <span className={labelClass}>Kind</span>
           <div className='flex gap-2'>
             {(['division', 'department', 'chapter'] as const).map((k) => (
-              <button
+              <TabButton
                 key={k}
-                type='button'
+                active={kind === k}
                 onClick={() => setKind(k)}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
+                className={`border px-3 py-1.5 font-normal ${
                   kind === k
                     ? 'border-brand-600 bg-brand-50 text-brand-700'
-                    : 'border-slate-300 text-slate-600 hover:bg-slate-50'
+                    : 'border-slate-300 bg-transparent text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 {KIND_LABEL[k]}
-              </button>
+              </TabButton>
             ))}
           </div>
           <p className='text-xs text-slate-500'>
@@ -160,39 +135,36 @@ export const UnitModal = ({
           </p>
         </div>
         {kind !== 'chapter' && (
-          <label className='block space-y-1'>
-            <span className={labelClass}>Sits under</span>
-            <select
-              className={inputClass}
-              value={parentId}
-              onChange={(e) => setParentId(e.target.value)}
-            >
-              <option value=''>Top level</option>
-              {parents.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({KIND_LABEL[d.kind].toLowerCase()})
-                </option>
-              ))}
-            </select>
-            {unit && blocked.size > 1 && (
-              <p className='text-xs text-slate-500'>
-                Its own sub-units are left out, so the tree can’t loop.
-              </p>
-            )}
-          </label>
-        )}
-        <ErrorLine error={save.error} />
-        <div className='flex justify-end gap-2'>
-          <button type='button' onClick={onClose} className={secondaryBtn}>
-            Cancel
-          </button>
-          <button
-            type='submit'
-            disabled={save.isPending || unchanged || !name.trim()}
-            className={primaryBtn}
+          <SelectField
+            label='Sits under'
+            value={parentId}
+            onChange={(e) => setParentId(e.target.value)}
+            placeholder='Top level'
+            hint={
+              unit && blocked.size > 1
+                ? 'Its own sub-units are left out, so the tree can’t loop.'
+                : undefined
+            }
           >
-            {save.isPending ? 'Saving…' : unit ? 'Save changes' : 'Add unit'}
-          </button>
+            {parents.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name} ({KIND_LABEL[d.kind].toLowerCase()})
+              </option>
+            ))}
+          </SelectField>
+        )}
+        <ErrorLine error={saveUnitError} />
+        <div className='flex justify-end gap-2'>
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <PrimaryButton
+            type='submit'
+            disabled={unchanged || !name.trim()}
+            loading={isSavingUnit}
+            loadingLabel='Saving…'
+            className={primaryHover}
+          >
+            {unit ? 'Save changes' : 'Add unit'}
+          </PrimaryButton>
         </div>
       </form>
     </Shell>
@@ -215,20 +187,13 @@ export const MembersModal = ({
   people: Employee[];
   onClose: () => void;
 }) => {
-  const invalidate = useInvalidate();
   const [homeId, setHomeId] = useState('');
   const isChapter = unit.kind === 'chapter';
   const current = people.filter((p) => p.status !== 'inactive');
   const home = current.filter((p) => p.departmentId === unit.id);
   const nameOf = (id: string | null) => (id ? (all.find((d) => d.id === id)?.name ?? null) : null);
 
-  const moveHere = useMutation({
-    mutationFn: () => employeesApi.update(homeId, { departmentId: unit.id }),
-    onSuccess: () => {
-      setHomeId('');
-      invalidate();
-    },
-  });
+  const { placeInDepartment, isPlacing: isMoving, placeError: moveError } = usePlaceInDepartment();
 
   const moving = current.find((p) => p.id === homeId);
 
@@ -258,17 +223,20 @@ export const MembersModal = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              moveHere.mutate();
+              placeInDepartment(
+                { employeeId: homeId, departmentId: unit.id },
+                { onSuccess: () => setHomeId('') },
+              );
             }}
             className='flex gap-2'
           >
-            <select
+            <SelectField
               aria-label='Move someone here'
-              className={inputClass}
+              className='flex-1'
               value={homeId}
               onChange={(e) => setHomeId(e.target.value)}
+              placeholder='Move someone here…'
             >
-              <option value=''>Move someone here…</option>
               {current
                 .filter((p) => p.departmentId !== unit.id)
                 .map((p) => (
@@ -276,10 +244,15 @@ export const MembersModal = ({
                     {p.name}, {nameOf(p.departmentId) ?? 'no department'}
                   </option>
                 ))}
-            </select>
-            <button type='submit' disabled={!homeId || moveHere.isPending} className={primaryBtn}>
+            </SelectField>
+            <PrimaryButton
+              type='submit'
+              disabled={!homeId}
+              loading={isMoving}
+              className={primaryHover}
+            >
               Move
-            </button>
+            </PrimaryButton>
           </form>
           {moving && (
             <p className='text-xs text-amber-700'>
@@ -287,14 +260,12 @@ export const MembersModal = ({
               {unit.name}. Anyone with department-wide access now sees them in {unit.name} instead.
             </p>
           )}
-          <ErrorLine error={moveHere.error} />
+          <ErrorLine error={moveError} />
         </section>
       )}
 
       <div className='flex justify-end'>
-        <button type='button' onClick={onClose} className={secondaryBtn}>
-          Done
-        </button>
+        <SecondaryButton onClick={onClose}>Done</SecondaryButton>
       </div>
     </Shell>
   );

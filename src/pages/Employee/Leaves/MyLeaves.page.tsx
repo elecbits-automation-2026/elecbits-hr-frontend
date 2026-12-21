@@ -1,12 +1,19 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { LeaveBalance, LeaveRequest } from '@app-types/api.types';
+import type { LeaveBalance, LeaveRequest } from '@typeDefs/services/api/leaves.api.service.type';
 import { leaveTypeLabel } from '@constants/Common/leaves/leave.constants';
 import LeaveStatusBadge from '@components/Common/Leaves/LeaveStatusBadge.component';
 import RaiseLeaveModal from '@components/Employee/Leaves/RaiseLeaveModal.component';
 import LeaveCertificate from '@components/Employee/Leaves/LeaveCertificate.component';
-import { leavesApi } from '@services/api/leaves.api';
+import {
+  PrimaryButton,
+  DangerButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useCancelLeave } from '@hooks/Employee/Leaves/mutation/useCancelLeave.hook';
+import { useLeaveBalances } from '@hooks/Employee/Leaves/query/useLeaveBalances.hook';
+import { useMyLeaves } from '@hooks/Employee/Leaves/query/useMyLeaves.hook';
 import { apiErrorMessage } from '@utils/apiError';
 import { leaveSlots } from '@utils/approvals';
 
@@ -62,23 +69,14 @@ const dateRange = (l: LeaveRequest) =>
  * the Approvals column shows which half is in.
  */
 const MyLeavesPage = () => {
-  const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   // Cancelling/revoking is two-step (user decision): first click arms the
   // confirmation inline, only "Yes" fires the mutation.
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
 
-  const balances = useQuery({ queryKey: ['leave-balances'], queryFn: () => leavesApi.balances() });
-  const leaves = useQuery({ queryKey: ['my-leaves'], queryFn: leavesApi.listMine });
-
-  const cancel = useMutation({
-    mutationFn: leavesApi.cancel,
-    onSettled: () => setConfirmingId(null),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-leaves'] });
-      queryClient.invalidateQueries({ queryKey: ['leave-balances'] });
-    },
-  });
+  const { balances } = useLeaveBalances();
+  const { myLeaves: leaves, isLoadingMyLeaves, myLeavesError } = useMyLeaves();
+  const { cancelLeave, isCancellingLeave, cancelLeaveError } = useCancelLeave();
 
   /** Cancel / Revoke, armed in two steps (first click asks, "Yes" fires). */
   const renderCancel = (l: LeaveRequest) => {
@@ -88,33 +86,31 @@ const MyLeavesPage = () => {
       return (
         <span className='flex items-center gap-2 text-xs whitespace-nowrap'>
           <span className='text-slate-600'>{c.label} this leave?</span>
-          <button
-            type='button'
-            disabled={cancel.isPending}
-            onClick={() => cancel.mutate(l.id)}
-            className='rounded-md bg-red-600 px-2 py-1 font-medium text-white hover:bg-red-500 disabled:opacity-50'
+          <DangerButton
+            size='sm'
+            className='px-2'
+            loading={isCancellingLeave}
+            onClick={() => cancelLeave(l.id, { onSettled: () => setConfirmingId(null) })}
           >
             Yes
-          </button>
-          <button
-            type='button'
+          </DangerButton>
+          <SubtleLinkButton
             onClick={() => setConfirmingId(null)}
-            className='text-slate-600 hover:text-slate-800'
+            className='text-xs text-slate-600'
           >
             Keep it
-          </button>
+          </SubtleLinkButton>
         </span>
       );
     }
     return (
-      <button
-        type='button'
-        disabled={cancel.isPending}
+      <SubtleLinkButton
+        disabled={isCancellingLeave}
         onClick={() => setConfirmingId(l.id)}
-        className='rounded-md px-2 py-1 text-xs text-slate-600 hover:text-red-600 disabled:opacity-50'
+        className='px-2 py-1 text-xs text-slate-600 hover:text-red-600'
       >
         {c.label}
-      </button>
+      </SubtleLinkButton>
     );
   };
 
@@ -122,18 +118,12 @@ const MyLeavesPage = () => {
     <div className='w-full space-y-4'>
       <div className='flex items-center justify-between'>
         <h1 className='text-2xl font-semibold text-slate-800'>Leave</h1>
-        <button
-          type='button'
-          onClick={() => setShowModal(true)}
-          className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
-        >
-          Request leave
-        </button>
+        <PrimaryButton onClick={() => setShowModal(true)}>Request leave</PrimaryButton>
       </div>
 
-      {balances.data && (
+      {balances && (
         <div className='grid grid-cols-2 gap-3 lg:grid-cols-4'>
-          {balances.data.map((b) => (
+          {balances.map((b) => (
             <BalanceCard key={b.type} b={b} />
           ))}
         </div>
@@ -142,28 +132,30 @@ const MyLeavesPage = () => {
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
         <div className='mb-3 flex items-center gap-2'>
           <h2 className='text-sm font-semibold text-slate-700'>Your requests</h2>
-          {leaves.data && (
+          {leaves && (
             <span className='rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500'>
-              {leaves.data.length}
+              {leaves.length}
             </span>
           )}
-          {leaves.data && leaves.data.some((l) => LIVE.includes(l.status)) && (
+          {leaves && leaves.some((l) => LIVE.includes(l.status)) && (
             <span className='rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700'>
-              {leaves.data.filter((l) => LIVE.includes(l.status)).length} pending
+              {leaves.filter((l) => LIVE.includes(l.status)).length} pending
             </span>
           )}
         </div>
-        {leaves.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-        {leaves.error && <p className='text-sm text-red-600'>{apiErrorMessage(leaves.error)}</p>}
-        {cancel.error && <p className='text-sm text-red-600'>{apiErrorMessage(cancel.error)}</p>}
-        {leaves.data &&
-          (leaves.data.length === 0 ? (
+        {isLoadingMyLeaves && <TableSkeleton rows={4} columns={5} label='Loading your leaves' />}
+        {myLeavesError && <p className='text-sm text-red-600'>{apiErrorMessage(myLeavesError)}</p>}
+        {cancelLeaveError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(cancelLeaveError)}</p>
+        )}
+        {leaves &&
+          (leaves.length === 0 ? (
             <p className='text-sm text-slate-500'>You have not requested any leave yet.</p>
           ) : (
             <>
               {/* Phones: one card per request, so the Cancel action stays on screen. */}
               <ul className='space-y-3 sm:hidden'>
-                {leaves.data.map((l) => (
+                {leaves.map((l) => (
                   <li key={l.id} className='rounded-lg border border-slate-200 p-3 text-sm'>
                     <div className='flex items-start justify-between gap-2'>
                       <div>
@@ -211,7 +203,7 @@ const MyLeavesPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {leaves.data.map((l) => (
+                  {leaves.map((l) => (
                     <tr key={l.id} className='border-b border-slate-100'>
                       <td className='py-2 pr-3'>
                         {leaveTypeLabel(l.type)}
@@ -241,7 +233,7 @@ const MyLeavesPage = () => {
         <RaiseLeaveModal
           // What the balances say this person may raise, menstrual appears
           // only when the backend offered it.
-          types={(balances.data ?? []).map((b) => b.type)}
+          types={(balances ?? []).map((b) => b.type)}
           onClose={() => setShowModal(false)}
         />
       )}

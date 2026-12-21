@@ -1,8 +1,17 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
 
-import type { ReimbursementClaim } from '@app-types/api.types';
-import { reimbursementsApi } from '@services/api/reimbursements.api';
+import {
+  DangerButton,
+  DangerLinkButton,
+  LinkButton,
+  SubtleLinkButton,
+  SuccessButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { useClaimActions } from '@hooks/Common/Reimbursements/mutation/useClaimActions.hook';
+import type { ClaimInvalidate } from '@typeDefs/hooks/Common/Reimbursements/useClaimActions.hook.type';
+import type { ReimbursementClaim } from '@typeDefs/services/api/reimbursements.api.service.type';
 import { CATEGORY_LABELS, STATUS_LOOK, inr } from '@constants/Common/reimbursements.constants';
 import { apiErrorMessage } from '@utils/apiError';
 
@@ -30,36 +39,29 @@ const ClaimRow = ({
   claim: ReimbursementClaim;
   mode: 'mine' | 'approver' | 'view';
   showPerson?: boolean;
-  invalidate: string[][];
+  invalidate: ClaimInvalidate;
   selected?: boolean;
   onSelect?: (on: boolean) => void;
 }) => {
-  const queryClient = useQueryClient();
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
-  const refresh = () => invalidate.forEach((k) => queryClient.invalidateQueries({ queryKey: k }));
-
-  const decide = useMutation({
-    mutationFn: (decision: 'approve' | 'decline') =>
-      reimbursementsApi.decide(claim.id, {
-        decision,
-        ...(decision === 'decline' ? { reason: reason.trim() } : {}),
-      }),
-    onSuccess: refresh,
-  });
-  const cancel = useMutation({
-    mutationFn: () => reimbursementsApi.cancel(claim.id),
-    onSuccess: refresh,
-  });
+  const {
+    decideClaim,
+    isDecidingClaim,
+    decideClaimError,
+    withdrawClaim,
+    isWithdrawingClaim,
+    withdrawClaimError,
+    uploadReceipt,
+    isUploadingReceipt,
+    uploadReceiptError,
+    openReceipt,
+    openReceiptError,
+  } = useClaimActions(claim.id, invalidate);
   const file = useRef<HTMLInputElement>(null);
-  const upload = useMutation({
-    mutationFn: (f: File) => reimbursementsApi.uploadReceipt(claim.id, f),
-    onSuccess: refresh,
-  });
-  const openReceipt = useMutation({ mutationFn: () => reimbursementsApi.openReceipt(claim.id) });
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) upload.mutate(f);
+    if (f) uploadReceipt(f);
     e.target.value = '';
   };
   const look = STATUS_LOOK[claim.status];
@@ -71,12 +73,11 @@ const ClaimRow = ({
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
         <span className='flex items-baseline gap-2 font-medium text-slate-800'>
           {onSelect && (
-            <input
-              type='checkbox'
+            <CheckboxField
               checked={!!selected}
               onChange={(e) => onSelect(e.target.checked)}
               aria-label={`Select ${claim.employee.name}'s claim`}
-              className='h-4 w-4 self-center accent-brand-600'
+              className='self-center'
             />
           )}
           <span>
@@ -114,13 +115,12 @@ const ClaimRow = ({
             className='hidden'
           />
           {claim.receipt ? (
-            <button
-              type='button'
-              onClick={() => openReceipt.mutate()}
-              className='text-brand-700 hover:underline'
+            <LinkButton
+              onClick={() => openReceipt()}
+              className='whitespace-normal text-xs text-brand-700 hover:text-brand-700 hover:underline'
             >
               Receipt: {claim.receipt.fileName}
-            </button>
+            </LinkButton>
           ) : waiting ? (
             <span className='rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700'>
               {mode === 'approver'
@@ -131,82 +131,80 @@ const ClaimRow = ({
             <span className='text-slate-500'>No receipt file</span>
           )}
           {canAttach && (
-            <button
-              type='button'
-              disabled={upload.isPending}
+            <SubtleLinkButton
+              disabled={isUploadingReceipt}
               onClick={() => file.current?.click()}
-              className='text-slate-500 hover:text-slate-800 disabled:opacity-50'
+              className='text-xs'
             >
-              {upload.isPending ? 'Uploading…' : claim.receipt ? 'Replace' : 'Upload receipt'}
-            </button>
+              {isUploadingReceipt ? 'Uploading…' : claim.receipt ? 'Replace' : 'Upload receipt'}
+            </SubtleLinkButton>
           )}
         </div>
       )}
-      {(upload.error || openReceipt.error) && (
+      {(uploadReceiptError || openReceiptError) && (
         <p className='mt-1 text-xs text-red-600'>
-          {apiErrorMessage(upload.error ?? openReceipt.error)}
+          {apiErrorMessage(uploadReceiptError ?? openReceiptError)}
         </p>
       )}
       {claim.declineReason && (
         <p className='mt-1 text-xs text-red-600'>Declined: {claim.declineReason}</p>
       )}
-      {(decide.error || cancel.error) && (
-        <p className='mt-1 text-xs text-red-600'>{apiErrorMessage(decide.error ?? cancel.error)}</p>
+      {(decideClaimError || withdrawClaimError) && (
+        <p className='mt-1 text-xs text-red-600'>
+          {apiErrorMessage(decideClaimError ?? withdrawClaimError)}
+        </p>
       )}
       {mode === 'mine' && waiting && (
-        <button
-          type='button'
-          disabled={cancel.isPending}
-          onClick={() => cancel.mutate()}
-          className='mt-2 text-xs text-slate-500 hover:underline disabled:opacity-50'
+        <SubtleLinkButton
+          disabled={isWithdrawingClaim}
+          onClick={() => withdrawClaim()}
+          className='mt-2 text-xs hover:text-slate-500 hover:underline'
         >
           Withdraw
-        </button>
+        </SubtleLinkButton>
       )}
       {mode === 'approver' && waiting && !declining && (
         <div className='mt-2 flex gap-3'>
-          <button
-            type='button'
-            disabled={decide.isPending || !claim.receipt}
+          <SuccessButton
+            size='sm'
+            disabled={isDecidingClaim || !claim.receipt}
             title={claim.receipt ? undefined : 'Receipts are required, ask them to upload it'}
-            onClick={() => decide.mutate('approve')}
-            className='rounded-md bg-green-700 px-3 py-1 text-xs font-medium text-white hover:bg-green-600 disabled:opacity-50'
+            onClick={() => decideClaim({ decision: 'approve' })}
           >
             Approve
-          </button>
-          <button
-            type='button'
+          </SuccessButton>
+          <DangerLinkButton
             onClick={() => setDeclining(true)}
-            className='text-xs text-red-600 hover:underline'
+            className='text-xs hover:text-red-600 hover:underline'
           >
             Decline
-          </button>
+          </DangerLinkButton>
         </div>
       )}
       {mode === 'approver' && declining && (
         <div className='mt-2 flex flex-wrap items-center gap-2'>
-          <input
+          <InputField
             aria-label='Why? (they see this)'
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder='Why? (they see this)'
-            className='min-w-[14rem] flex-1 rounded-md border border-slate-300 px-2 py-1 text-xs focus:border-brand-500 focus:outline-none'
+            className='min-w-[14rem] flex-1'
+            inputClassName='px-2 py-1 text-xs focus:border-brand-500 focus:outline-none'
           />
-          <button
-            type='button'
-            disabled={decide.isPending || reason.trim().length < 5}
-            onClick={() => decide.mutate('decline')}
-            className='rounded-md bg-red-600 px-3 py-1 text-xs font-medium text-white hover:bg-red-500 disabled:opacity-40'
+          <DangerButton
+            size='sm'
+            disabled={reason.trim().length < 5}
+            loading={isDecidingClaim}
+            onClick={() => decideClaim({ decision: 'decline', reason: reason.trim() })}
           >
             Decline for good
-          </button>
-          <button
-            type='button'
+          </DangerButton>
+          <SubtleLinkButton
             onClick={() => setDeclining(false)}
-            className='text-xs text-slate-500 hover:text-slate-600'
+            className='text-xs hover:text-slate-600'
           >
             Back
-          </button>
+          </SubtleLinkButton>
         </div>
       )}
     </li>

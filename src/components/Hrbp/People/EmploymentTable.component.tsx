@@ -1,4 +1,5 @@
-import type { Employee } from '@app-types/api.types';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
 
 const TYPE_LABEL: Record<string, string> = {
   permanent: 'Permanent',
@@ -104,16 +105,15 @@ const EmploymentTable = ({
                   )}
                 </td>
                 <td className='px-4 py-3 text-right'>
-                  <button
-                    type='button'
+                  <LinkButton
                     onClick={(ev) => {
                       ev.stopPropagation();
                       onEdit(e);
                     }}
-                    className='text-xs text-brand-600 hover:text-brand-500'
+                    className='text-xs'
                   >
                     Edit
-                  </button>
+                  </LinkButton>
                 </td>
               </tr>
             );

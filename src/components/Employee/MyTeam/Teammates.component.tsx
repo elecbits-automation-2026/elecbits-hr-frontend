@@ -1,8 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
-
-import type { TeamPerson } from '@app-types/api.types';
+import type { TeamPerson } from '@typeDefs/services/api/access.api.service.type';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-import { meApi } from '@services/api/me.api';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useMyTeammates } from '@hooks/Employee/MyTeam/query/useMyTeammates.hook';
 
 const PersonCard = ({ person }: { person: TeamPerson }) => (
   <div className='rounded-xl border border-slate-200 bg-white p-4 text-sm'>
@@ -18,12 +17,12 @@ const PersonCard = ({ person }: { person: TeamPerson }) => (
 
 /** My team for everyone, view only: who I report to, and who else reports to them. */
 const Teammates = () => {
-  const team = useQuery({ queryKey: ['my-teammates'], queryFn: meApi.myTeam });
+  const { teammates: team, isLoadingTeammates, teammatesError } = useMyTeammates();
 
-  if (team.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (team.error) return <QueryError error={team.error} />;
-  if (!team.data) return null;
-  const { manager, teammates } = team.data;
+  if (isLoadingTeammates) return <CardListSkeleton label='Loading your team' />;
+  if (teammatesError) return <QueryError error={teammatesError} />;
+  if (!team) return null;
+  const { manager, teammates } = team;
 
   if (!manager) {
     return (

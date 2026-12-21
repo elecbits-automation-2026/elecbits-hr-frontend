@@ -1,22 +1,16 @@
 import { hierarchy, tree } from 'd3-hierarchy';
 
-import type { OrganizationTreePerson } from '@app-types/api.types';
+import type { OrganizationTreePerson } from '@typeDefs/services/api/organizations.api.service.type';
+import type {
+  TreeNode,
+  OrgModel,
+  PlacedPerson,
+} from '@typeDefs/components/Employee/Org/orgTree.type';
 
 export const CARD_WIDTH = 260;
 export const CARD_HEIGHT = 108;
 const GAP_X = 32;
 const GAP_Y = 64;
-
-export interface TreeNode {
-  person: OrganizationTreePerson;
-  children: TreeNode[];
-}
-
-export interface OrgModel {
-  roots: TreeNode[];
-  /** Person id -> the ids above them in this tree, nearest first. */
-  ancestors: Map<string, string[]>;
-}
 
 /**
  * Build the tree from each person's `managerId`. Cycle-safe: whoever no top reaches sits in
@@ -40,13 +34,6 @@ export const buildOrgModel = (people: OrganizationTreePerson[]): OrgModel => {
   for (const p of people) if (!ancestors.has(p.id)) roots.push(toNode(p, []));
   return { roots, ancestors };
 };
-
-export interface PlacedPerson {
-  node: TreeNode;
-  parentId: string | null;
-  x: number;
-  y: number;
-}
 
 /** Where every visible card goes: top-left corners, children only under expanded people. */
 export const layoutOrg = (roots: TreeNode[], expanded: ReadonlySet<string>): PlacedPerson[] => {

@@ -1,8 +1,15 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { Pip } from '@app-types/api.types';
-import { pipApi } from '@services/api/pip.api';
+import type { Pip } from '@typeDefs/services/api/pip.api.service.type';
+import {
+  DangerButton,
+  PrimaryButton,
+  SubtleLinkButton,
+  SuccessButton,
+} from '@components/Common/Buttons/Buttons.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import { usePipAction } from '@hooks/Common/Pip/mutation/usePipAction.hook';
+import * as pipApi from '@services/api/pip.api.service';
 import { apiErrorMessage } from '@utils/apiError';
 
 const PIP_STATUS: Record<Pip['status'], { label: string; cls: string }> = {
@@ -22,7 +29,8 @@ const day = (d: string) =>
 
 const inputClass =
   'w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none';
-const btn = 'rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40';
+/** The card's buttons are a touch taller than the default `sm` size. */
+const btn = 'py-1.5 disabled:opacity-40';
 
 /**
  * One PIP: why, targets, support, and whatever the viewer may do next (the
@@ -31,17 +39,13 @@ const btn = 'rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:opac
  * check-ins (learner, 2026-11-05).
  */
 const PipCard = ({ pip, showPerson = false }: { pip: Pip; showPerson?: boolean }) => {
-  const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const [panel, setPanel] = useState<'none' | 'outcome' | 'cancel'>('none');
-  const done = () => {
-    setNote('');
-    setPanel('none');
-    void queryClient.invalidateQueries({ queryKey: ['pips'] });
-  };
-  const act = useMutation({
-    mutationFn: (fn: () => Promise<Pip>) => fn(),
-    onSuccess: done,
+  const { runPipAction, isRunningPipAction, pipActionError } = usePipAction({
+    onSuccess: () => {
+      setNote('');
+      setPanel('none');
+    },
   });
   const look = PIP_STATUS[pip.status];
   const noteOk = note.trim().length >= 5;
@@ -82,34 +86,33 @@ const PipCard = ({ pip, showPerson = false }: { pip: Pip; showPerson?: boolean }
         </p>
       )}
 
-      {act.error && <p className='text-xs text-red-600'>{apiErrorMessage(act.error)}</p>}
+      {pipActionError && <p className='text-xs text-red-600'>{apiErrorMessage(pipActionError)}</p>}
 
       {panel === 'none' && (pip.can.outcome || pip.can.cancel) && (
         <div className='flex flex-wrap gap-2'>
           {pip.can.outcome && (
-            <button
-              type='button'
+            <PrimaryButton
+              size='sm'
               onClick={() => setPanel('outcome')}
               className={`${btn} bg-slate-700 hover:bg-slate-600`}
             >
               Record the outcome
-            </button>
+            </PrimaryButton>
           )}
           {pip.can.cancel && (
-            <button
-              type='button'
+            <SubtleLinkButton
               onClick={() => setPanel('cancel')}
-              className='text-xs text-slate-500 hover:underline'
+              className='text-xs hover:text-slate-500 hover:underline'
             >
               Withdraw
-            </button>
+            </SubtleLinkButton>
           )}
         </div>
       )}
 
       {panel !== 'none' && (
         <div className='space-y-2 rounded-md bg-slate-50 p-3'>
-          <textarea
+          <TextareaField
             aria-label='Note'
             rows={3}
             value={note}
@@ -119,68 +122,69 @@ const PipCard = ({ pip, showPerson = false }: { pip: Pip; showPerson?: boolean }
                 ? 'How the plan went (the employee sees this)'
                 : 'Why it is being withdrawn'
             }
-            className={inputClass}
+            textareaClassName={inputClass}
           />
           <div className='flex flex-wrap gap-2'>
             {panel === 'outcome' && (
               <>
-                <button
-                  type='button'
-                  disabled={!noteOk || act.isPending}
+                <SuccessButton
+                  size='sm'
+                  disabled={!noteOk || isRunningPipAction}
                   onClick={() =>
-                    act.mutate(() =>
+                    runPipAction(() =>
                       pipApi.outcome(pip.id, { outcome: 'passed', note: note.trim() }),
                     )
                   }
                   className={`${btn} bg-green-600 hover:bg-green-500`}
                 >
                   Passed
-                </button>
+                </SuccessButton>
                 {!pip.extended && (
-                  <button
-                    type='button'
-                    disabled={!noteOk || act.isPending}
+                  <PrimaryButton
+                    size='sm'
+                    disabled={!noteOk || isRunningPipAction}
                     onClick={() =>
-                      act.mutate(() =>
+                      runPipAction(() =>
                         pipApi.outcome(pip.id, { outcome: 'extend', note: note.trim() }),
                       )
                     }
                     className={`${btn} bg-amber-600 hover:bg-amber-500`}
                   >
                     Extend 30 days (once)
-                  </button>
+                  </PrimaryButton>
                 )}
-                <button
-                  type='button'
-                  disabled={!noteOk || act.isPending}
+                <DangerButton
+                  size='sm'
+                  loading={isRunningPipAction}
+                  disabled={!noteOk}
                   onClick={() =>
-                    act.mutate(() =>
+                    runPipAction(() =>
                       pipApi.outcome(pip.id, { outcome: 'not_passed', note: note.trim() }),
                     )
                   }
-                  className={`${btn} bg-red-600 hover:bg-red-500`}
+                  className='py-1.5'
                 >
                   Not passed
-                </button>
+                </DangerButton>
               </>
             )}
             {panel === 'cancel' && (
-              <button
-                type='button'
-                disabled={note.trim().length < 3 || act.isPending}
-                onClick={() => act.mutate(() => pipApi.cancel(pip.id, note.trim()))}
-                className={`${btn} bg-red-600 hover:bg-red-500`}
+              <DangerButton
+                size='sm'
+                loading={isRunningPipAction}
+                disabled={note.trim().length < 3}
+                onClick={() => runPipAction(() => pipApi.cancel(pip.id, note.trim()))}
+                className='py-1.5'
               >
                 Withdraw the PIP
-              </button>
+              </DangerButton>
             )}
-            <button
-              type='button'
+            <SubtleLinkButton
               onClick={() => setPanel('none')}
-              className='text-xs text-slate-500 hover:text-slate-600'
+              className='text-xs hover:text-slate-600'
             >
               Back
-            </button>
+            </SubtleLinkButton>
           </div>
         </div>
       )}

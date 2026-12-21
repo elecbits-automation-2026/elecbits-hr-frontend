@@ -50,6 +50,7 @@ export const HR_ORG_ROUTE = '/hr/org-structure';
 export const HR_DEPARTMENTS_ROUTE = '/hr/departments';
 export const HR_DESIGNATIONS_ROUTE = '/hr/designations';
 export const HR_LOCATIONS_ROUTE = '/hr/locations';
+export const HR_EMPLOYEE_DOCUMENTS_ROUTE = '/hr/employee-documents';
 export const HR_TRAININGS_ROUTE = '/hr/trainings';
 export const HR_EXITS_ROUTE = '/hr/exits';
 export const HR_LEAVES_ROUTE = '/hr/leaves';

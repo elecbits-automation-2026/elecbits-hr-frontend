@@ -1,18 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
-import type { NavGroupKey, NavPage } from '@app-types/api.types';
-import { NAV_GROUP_LABEL } from '@constants/Common/navigation/nav.constants';
+import type { NavGroupKey, NavPage } from '@typeDefs/services/api/me.api.service.type';
+import { NAV_GROUP_LABEL } from '@constants/Common/navigation/sidebar.constants';
 import { ADMIN_ROUTE, AUTH_ROUTE, HR_ROUTE } from '@constants/Common/navigation/routes.constants';
-import { meApi } from '@services/api/me.api';
 import { authService } from '@services/auth.service';
 import { pagesIn, portalPrefix } from '@utils/sections';
 import { cn } from '@utils/cn';
 import { toast } from '@utils/toast';
 
+import { BreadcrumbProvider } from '@providers/Breadcrumb.provider';
+import Breadcrumbs from './Breadcrumbs.component';
 import NotificationBell from './NotificationBell.component';
 import ThemeToggle from './ThemeToggle.component';
+import {
+  IconButton,
+  RowButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -82,14 +88,13 @@ const NavGroup = ({
 
   return (
     <div className='pt-2'>
-      <button
-        type='button'
+      <RowButton
         onClick={() => setOpen(!open)}
         className='flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 hover:bg-slate-100'
       >
         {label}
         <span className='text-xs'>{open ? '▾' : '▸'}</span>
-      </button>
+      </RowButton>
       {open && (
         <div className='mt-1 space-y-1 border-l border-slate-200 pl-2'>
           <NavLinks items={items} />
@@ -108,11 +113,7 @@ const NavGroup = ({
  */
 const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; children: ReactNode }) => {
   const navigate = useNavigate();
-  const { data: me } = useQuery({
-    queryKey: ['me'],
-    queryFn: meApi.get,
-    staleTime: 60_000,
-  });
+  const { me } = useMe();
 
   const signOut = () => {
     authService.logout();
@@ -152,20 +153,22 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
     <div className='flex min-h-screen'>
       {/* Phones: a top bar with a menu button; the sidebar slides in over the page. */}
       <header className='fixed inset-x-0 top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 md:hidden'>
-        <button
-          type='button'
+        <IconButton
           aria-label='Open the menu'
           onClick={() => setMenuOpen(true)}
-          className='rounded-md border border-slate-200 px-2.5 py-1.5 text-sm text-slate-600'
+          className='h-auto w-auto border border-slate-200 px-2.5 py-1.5 text-sm text-slate-600 hover:bg-transparent hover:text-slate-600'
         >
           ☰
-        </button>
+        </IconButton>
         <span className='text-base font-bold text-brand-600'>Elecbits HR</span>
         <NotificationBell />
       </header>
       {menuOpen && (
-        <div
-          className='fixed inset-0 z-40 bg-slate-900/40 md:hidden'
+        <button
+          type='button'
+          aria-label='Close the menu'
+          tabIndex={-1}
+          className='fixed inset-0 z-40 cursor-default bg-slate-900/40 md:hidden'
           onClick={() => setMenuOpen(false)}
         />
       )}
@@ -185,14 +188,13 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
           <span className='hidden md:block'>
             <NotificationBell />
           </span>
-          <button
-            type='button'
+          <IconButton
             aria-label='Close the menu'
             onClick={() => setMenuOpen(false)}
-            className='text-slate-500 hover:text-slate-600 md:hidden'
+            className='h-auto w-auto hover:bg-transparent hover:text-slate-600 md:hidden'
           >
             ✕
-          </button>
+          </IconButton>
         </div>
         <nav className='flex-1 space-y-1 overflow-y-auto p-3'>
           <GroupedLinks items={employeeItems} />
@@ -224,13 +226,9 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
           </div>
         )}
         <ThemeToggle />
-        <button
-          type='button'
-          onClick={signOut}
-          className='m-3 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-100'
-        >
+        <SecondaryButton onClick={signOut} className='m-3'>
           Sign out
-        </button>
+        </SecondaryButton>
       </aside>
       {/* min-w-0 lets wide page content wrap instead of overflowing the viewport. */}
       <main className='min-w-0 flex-1 p-4 pt-20 md:p-8'>
@@ -240,7 +238,10 @@ const PortalShell = ({ sectionLabel, children }: { sectionLabel: string; childre
             You are signed in to the system portal. There is nothing here yet.
           </div>
         ) : (
-          children
+          <BreadcrumbProvider>
+            <Breadcrumbs />
+            {children}
+          </BreadcrumbProvider>
         )}
       </main>
     </div>

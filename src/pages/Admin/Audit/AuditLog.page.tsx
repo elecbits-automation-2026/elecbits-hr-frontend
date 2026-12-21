@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { accessApi } from '@services/api/access.api';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useAuditLog } from '@hooks/Admin/Audit/query/useAuditLog.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
-const pagerBtn =
-  'rounded-md border border-slate-300 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40';
+const pagerBtn = 'px-2.5 disabled:opacity-40';
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -39,12 +41,11 @@ const AuditLogPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
-  const log = useQuery({
-    queryKey: ['audit-log', search, page, pageSize],
-    queryFn: () => accessApi.listAuditLog({ q: search || undefined, page, pageSize }),
-    // Keep the current page on screen while the next one loads.
-    placeholderData: keepPreviousData,
-  });
+  const { auditLog, isLoadingAuditLog, auditLogError, isAuditLogPlaceholder } = useAuditLog(
+    search,
+    page,
+    pageSize,
+  );
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -52,8 +53,8 @@ const AuditLogPage = () => {
     setPage(1);
   };
 
-  const rows = log.data?.entries ?? [];
-  const total = log.data?.total ?? 0;
+  const rows = auditLog?.entries ?? [];
+  const total = auditLog?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
@@ -69,37 +70,31 @@ const AuditLogPage = () => {
       </div>
 
       <form onSubmit={submit} className='flex flex-wrap gap-2'>
-        <input
+        <InputField
           aria-label='Search action, subject, detail or person (e.g. seat, settings, Rahul)'
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder='Search action, subject, detail or person (e.g. seat, settings, Rahul)'
-          className='min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm'
+          className='min-w-0 flex-1'
         />
-        <button
-          type='submit'
-          className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
-        >
-          Search
-        </button>
+        <PrimaryButton type='submit'>Search</PrimaryButton>
         {search && (
-          <button
-            type='button'
+          <SecondaryButton
             onClick={() => {
               setDraft('');
               setSearch('');
               setPage(1);
             }}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50'
+            className='px-3'
           >
             Clear
-          </button>
+          </SecondaryButton>
         )}
       </form>
 
-      {log.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-      {log.error && <p className='text-sm text-red-600'>{apiErrorMessage(log.error)}</p>}
-      {log.data && rows.length === 0 && (
+      {isLoadingAuditLog && <TableSkeleton columns={5} label='Loading the audit log' />}
+      {auditLogError && <p className='text-sm text-red-600'>{apiErrorMessage(auditLogError)}</p>}
+      {auditLog && rows.length === 0 && (
         <p className='text-sm text-slate-500'>
           {search ? `Nothing matches “${search}”.` : 'Nothing recorded yet.'}
         </p>
@@ -146,58 +141,55 @@ const AuditLogPage = () => {
             {first}–{last} of {total}
           </span>
           <div className='flex flex-wrap items-center gap-2'>
-            <label className='flex items-center gap-1 text-xs text-slate-500'>
-              Per page
-              <select
+            <span className='flex items-center gap-1 text-xs text-slate-500'>
+              <span aria-hidden='true'>Per page</span>
+              <SelectField
+                aria-label='Per page'
                 value={pageSize}
                 onChange={(e) => {
                   setPageSize(Number(e.target.value));
                   setPage(1);
                 }}
-                className='rounded-md border border-slate-300 px-2 py-1 text-sm'
-              >
-                {PAGE_SIZES.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type='button'
+                className='space-y-0'
+                selectClassName='w-auto px-2 py-1'
+                options={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
+              />
+            </span>
+            <SecondaryButton
               disabled={page <= 1}
               onClick={() => setPage(1)}
+              size='sm'
               className={pagerBtn}
             >
               « First
-            </button>
-            <button
-              type='button'
+            </SecondaryButton>
+            <SecondaryButton
               disabled={page <= 1}
               onClick={() => setPage(page - 1)}
+              size='sm'
               className={pagerBtn}
             >
               ‹ Previous
-            </button>
+            </SecondaryButton>
             <span className='px-1 text-xs text-slate-500'>
               Page {page} of {pages}
             </span>
-            <button
-              type='button'
-              disabled={page >= pages || log.isPlaceholderData}
+            <SecondaryButton
+              disabled={page >= pages || isAuditLogPlaceholder}
               onClick={() => setPage(page + 1)}
+              size='sm'
               className={pagerBtn}
             >
               Next ›
-            </button>
-            <button
-              type='button'
-              disabled={page >= pages || log.isPlaceholderData}
+            </SecondaryButton>
+            <SecondaryButton
+              disabled={page >= pages || isAuditLogPlaceholder}
               onClick={() => setPage(pages)}
+              size='sm'
               className={pagerBtn}
             >
               Last »
-            </button>
+            </SecondaryButton>
           </div>
         </div>
       )}

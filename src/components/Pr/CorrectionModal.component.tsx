@@ -1,8 +1,14 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { Payslip } from '@app-types/api.types';
-import { payrollApi } from '@services/api/payroll.api';
+import type { Payslip } from '@typeDefs/services/api/payroll.api.service.type';
+import { useAddPayslipCorrection } from '@hooks/Pr/Payroll/mutation/useAddPayslipCorrection.hook';
+import {
+  PrimaryButton,
+  RowButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
 import { apiErrorMessage } from '@utils/apiError';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 
@@ -19,26 +25,18 @@ const CorrectionModal = ({
   month: string;
   onClose: () => void;
 }) => {
-  const queryClient = useQueryClient();
   const [direction, setDirection] = useState<'pay' | 'recover'>('pay');
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const value = Number(amount);
   const valid = Number.isFinite(value) && value > 0 && reason.trim().length >= 10;
 
-  const save = useMutation({
-    mutationFn: () =>
-      payrollApi.addCorrection(slip.id, {
-        amount: direction === 'pay' ? value : -value,
-        reason: reason.trim(),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['payroll-corrections'] });
-      queryClient.invalidateQueries({ queryKey: ['payroll-run'] });
-      queryClient.invalidateQueries({ queryKey: ['payroll-runs'] });
-      onClose();
-    },
-  });
+  const { addCorrection, isAddingCorrection, addCorrectionError } = useAddPayslipCorrection(
+    slip.id,
+    { onSuccess: onClose },
+  );
+  const save = () =>
+    addCorrection({ amount: direction === 'pay' ? value : -value, reason: reason.trim() });
 
   return (
     <ModalShell onClose={onClose}>
@@ -58,9 +56,9 @@ const CorrectionModal = ({
               ['recover', 'Recover an overpayment'],
             ] as const
           ).map(([k, label]) => (
-            <button
+            <RowButton
               key={k}
-              type='button'
+              aria-pressed={direction === k}
               onClick={() => setDirection(k)}
               className={`flex-1 rounded-md border px-3 py-2 text-sm ${
                 direction === k
@@ -69,48 +67,40 @@ const CorrectionModal = ({
               }`}
             >
               {label}
-            </button>
+            </RowButton>
           ))}
         </div>
-        <label className='mt-3 block text-xs text-slate-500'>
-          Amount ({slip.currency})
-          <input
-            type='number'
-            min={0}
-            step={0.01}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className='mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='mt-3 block text-xs text-slate-500'>
-          Reason (the employee sees this)
-          <textarea
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            rows={3}
-            maxLength={500}
-            placeholder='e.g. October night-shift allowance was missed'
-            className='mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        {save.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(save.error)}</p>}
+        <InputField
+          label={`Amount (${slip.currency})`}
+          type='number'
+          min={0}
+          step={0.01}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className='mt-3'
+        />
+        <TextareaField
+          label='Reason (the employee sees this)'
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          rows={3}
+          maxLength={500}
+          placeholder='e.g. October night-shift allowance was missed'
+          className='mt-3'
+        />
+        {addCorrectionError && (
+          <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(addCorrectionError)}</p>
+        )}
         <div className='mt-4 flex justify-end gap-2'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <PrimaryButton
+            disabled={!valid}
+            loading={isAddingCorrection}
+            loadingLabel='Saving…'
+            onClick={save}
           >
-            Cancel
-          </button>
-          <button
-            type='button'
-            disabled={!valid || save.isPending}
-            onClick={() => save.mutate()}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
-          >
-            {save.isPending ? 'Saving…' : 'Record correction'}
-          </button>
+            Record correction
+          </PrimaryButton>
         </div>
       </div>
     </ModalShell>

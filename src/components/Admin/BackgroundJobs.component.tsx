@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import { jobsApi } from '@services/api/jobs.api';
+import { SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import { useRunJob } from '@hooks/Admin/Jobs/mutation/useRunJob.hook';
+import { useBackgroundJobs } from '@hooks/Admin/Jobs/query/useBackgroundJobs.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 const STATUS_LOOK = {
@@ -22,35 +22,31 @@ const summaryText = (summary: Record<string, unknown> | null): string =>
  * and when, the latest runs, and a Run now button.
  */
 const BackgroundJobs = () => {
-  const queryClient = useQueryClient();
-  const overview = useQuery({ queryKey: ['admin-jobs'], queryFn: jobsApi.overview });
-  const run = useMutation({
-    mutationFn: jobsApi.runNow,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['admin-jobs'] }),
-  });
+  const { backgroundJobs, backgroundJobsError } = useBackgroundJobs();
+  const { runJob, isRunningJob, runningJobName, runJobError } = useRunJob();
 
   return (
     <div className='rounded-xl border border-slate-200 bg-white p-5'>
       <div className='flex flex-wrap items-baseline justify-between gap-2'>
         <h2 className='text-sm font-semibold text-slate-700'>Background jobs</h2>
-        {overview.data && (
+        {backgroundJobs && (
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              overview.data.schedulerEnabled
+              backgroundJobs.schedulerEnabled
                 ? 'bg-green-50 text-green-700'
                 : 'bg-slate-100 text-slate-500'
             }`}
           >
-            scheduler {overview.data.schedulerEnabled ? 'on' : 'off on this server'}
+            scheduler {backgroundJobs.schedulerEnabled ? 'on' : 'off on this server'}
           </span>
         )}
       </div>
-      {overview.error && (
-        <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(overview.error)}</p>
+      {backgroundJobsError && (
+        <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(backgroundJobsError)}</p>
       )}
-      {run.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(run.error)}</p>}
+      {runJobError && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(runJobError)}</p>}
       <ul className='mt-3 space-y-2'>
-        {(overview.data?.jobs ?? []).map((j) => (
+        {(backgroundJobs?.jobs ?? []).map((j) => (
           <li
             key={j.name}
             className='flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2'
@@ -61,18 +57,18 @@ const BackgroundJobs = () => {
                 {j.description} {j.schedule}.
               </span>
             </span>
-            <button
-              type='button'
-              disabled={run.isPending}
-              onClick={() => run.mutate(j.name)}
-              className='rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-white disabled:opacity-50'
+            <SecondaryButton
+              size='sm'
+              disabled={isRunningJob}
+              onClick={() => runJob(j.name)}
+              className='font-medium hover:bg-white'
             >
-              {run.isPending && run.variables === j.name ? 'Running…' : 'Run now'}
-            </button>
+              {isRunningJob && runningJobName === j.name ? 'Running…' : 'Run now'}
+            </SecondaryButton>
           </li>
         ))}
       </ul>
-      {(overview.data?.runs.length ?? 0) > 0 && (
+      {(backgroundJobs?.runs.length ?? 0) > 0 && (
         <div className='overflow-x-auto'>
           <table className='mt-4 w-full text-left text-xs'>
             <thead>
@@ -85,7 +81,7 @@ const BackgroundJobs = () => {
               </tr>
             </thead>
             <tbody>
-              {overview.data!.runs.slice(0, 10).map((r) => (
+              {backgroundJobs!.runs.slice(0, 10).map((r) => (
                 <tr key={r.id} className='border-t border-slate-100 align-top'>
                   <td className='py-1.5 pr-3 tabular-nums text-slate-500'>
                     {new Date(r.startedAt).toLocaleString('en-IN', {

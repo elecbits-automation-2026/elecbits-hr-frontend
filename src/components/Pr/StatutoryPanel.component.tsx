@@ -1,23 +1,14 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
-
-import type { PayrollRun } from '@app-types/api.types';
-import { payrollApi } from '@services/api/payroll.api';
+import type { PayrollRun } from '@typeDefs/services/api/payroll.api.service.type';
+import { usePayrollRuns } from '@hooks/Pr/Payroll/query/usePayrollRuns.hook';
+import { usePayrollRunDetails } from '@hooks/Pr/Payroll/query/usePayrollRunDetails.hook';
+import { SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+import type { MonthTotals } from '@typeDefs/components/Pr/StatutoryPanel.component.type';
 
 const money = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 const monthLabel = (ym: string) =>
   new Date(`${ym}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-
-interface MonthTotals {
-  run: PayrollRun;
-  people: number;
-  pfEmployee: number;
-  pfEmployer: number;
-  esicEmployee: number;
-  esicEmployer: number;
-  pt: number;
-  tds: number;
-}
 
 const COLUMNS: Array<[keyof Omit<MonthTotals, 'run' | 'people'>, string]> = [
   ['pfEmployee', 'PF (employee)'],
@@ -45,25 +36,21 @@ const STATUS: Record<PayrollRun['status'], string> = {
  * shown but kept out of the totals. Filing status is not tracked here.
  */
 const StatutoryPanel = () => {
-  const runs = useQuery({ queryKey: ['payroll-runs'], queryFn: payrollApi.listRuns });
-  const last12 = [...(runs.data ?? [])].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 12);
-  const details = useQueries({
-    queries: last12.map((r) => ({
-      queryKey: ['payroll-run', r.id],
-      queryFn: () => payrollApi.getRun(r.id),
-      staleTime: 5 * 60_000,
-    })),
-  });
+  const { runs, isLoadingRuns, runsError } = usePayrollRuns();
+  const last12 = [...(runs ?? [])].sort((a, b) => b.month.localeCompare(a.month)).slice(0, 12);
+  const { runDetails, isLoadingRunDetails } = usePayrollRunDetails(last12);
 
-  if (runs.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (runs.error) return <QueryError error={runs.error} />;
+  if (isLoadingRuns) return <TableSkeleton columns={6} label='Loading statutory totals' />;
+  if (runsError) return <QueryError error={runsError} />;
   if (last12.length === 0) {
     return <p className='text-sm text-slate-500'>No payroll runs yet.</p>;
   }
-  if (details.some((d) => d.isLoading)) return <p className='text-sm text-slate-500'>Loading…</p>;
+  if (isLoadingRunDetails) {
+    return <TableSkeleton columns={6} label='Loading statutory totals' />;
+  }
 
   const months: MonthTotals[] = last12.map((run, i) => {
-    const slips = details[i]?.data?.payslips ?? [];
+    const slips = runDetails[i]?.payslips ?? [];
     return {
       run,
       people: slips.length,
@@ -130,13 +117,9 @@ const StatutoryPanel = () => {
           What each month&rsquo;s payslips hold back, the amounts the PF, ESIC, PT and TDS challans
           are filed for. Draft months are shown but left out of the totals.
         </p>
-        <button
-          type='button'
-          onClick={downloadCsv}
-          className='rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50'
-        >
+        <SecondaryButton onClick={downloadCsv} className='py-1.5 px-3'>
           Download CSV
-        </button>
+        </SecondaryButton>
       </div>
       <div className='overflow-x-auto rounded-xl border border-slate-200 bg-white'>
         <table className='w-full min-w-[64rem] text-left text-sm'>

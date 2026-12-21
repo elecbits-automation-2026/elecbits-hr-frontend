@@ -1,28 +1,40 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ReimbursementClaim, ReimbursementStatus } from '@app-types/api.types';
+import {
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+  SubtleLinkButton,
+  TabButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useDownloadBankFile } from '@hooks/Common/Reimbursements/mutation/useDownloadBankFile.hook';
+import { useMarkClaimsPaid } from '@hooks/Common/Reimbursements/mutation/useMarkClaimsPaid.hook';
+import {
+  useDeskSheetClaims,
+  useDeskToPayClaims,
+  useDeskWaitingClaims,
+} from '@hooks/Common/Reimbursements/query/useReimbursementDesk.hook';
+
+import type {
+  ReimbursementClaim,
+  ReimbursementStatus,
+} from '@typeDefs/services/api/reimbursements.api.service.type';
 import ClaimRow from '@components/Common/Reimbursements/ClaimRow.component';
+import { SHEET_VIEWS } from '@constants/Common/reimbursementDesk.constants';
 import { inr } from '@constants/Common/reimbursements.constants';
-import { reimbursementsApi } from '@services/api/reimbursements.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { queryKeys } from '@constants/Common/queryKeys.constants';
 
 const today = () => new Date().toLocaleDateString('en-CA');
 
-const tabBtn = (on: boolean) =>
-  `rounded-full px-3 py-1 text-xs ${
-    on ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-  }`;
-
-const SHEET_VIEWS: Record<string, { label: string; statuses: ReimbursementStatus[] }> = {
-  toPay: { label: 'To pay', statuses: ['approved'] },
-  paid: { label: 'Paid', statuses: ['paid'] },
-  closed: { label: 'Declined / withdrawn', statuses: ['declined', 'cancelled'] },
-};
+/** The desk's tabs are round pills in normal weight. */
+const tabBtn = 'rounded-full font-normal';
 
 const sum = (claims: ReimbursementClaim[]) => claims.reduce((acc, c) => acc + c.amount, 0);
 
-const INVALIDATE = [['reimbursement-desk']];
+const INVALIDATE = [queryKeys.reimbursementDesk()];
 
 /**
  * PR's and the Admin account's reimbursement desk (learner, 2026-11-05).
@@ -32,7 +44,6 @@ const INVALIDATE = [['reimbursement-desk']];
  * the bank reference. Claims are not on the payslip.
  */
 const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
-  const queryClient = useQueryClient();
   const [tab, setTab] = useState<'decide' | 'sheet'>('decide');
   const [sheetView, setSheetView] = useState<keyof typeof SHEET_VIEWS>('toPay');
   const [month, setMonth] = useState('');
@@ -42,45 +53,26 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
 
   const decideStatuses: ReimbursementStatus[] =
     role === 'admin' ? ['pending_admin', 'pending_payroll'] : ['pending_payroll'];
-  const waiting = useQuery({
-    queryKey: ['reimbursement-desk', 'decide', role],
-    queryFn: () => reimbursementsApi.queue({ statuses: decideStatuses }),
-  });
-  const sheet = useQuery({
-    queryKey: ['reimbursement-desk', 'sheet', sheetView, month],
-    queryFn: () =>
-      reimbursementsApi.queue({
-        statuses: SHEET_VIEWS[sheetView]!.statuses,
-        month: month || undefined,
-      }),
-    enabled: tab === 'sheet',
-  });
+  const { waitingClaims, isLoadingWaitingClaims, waitingClaimsError } = useDeskWaitingClaims(
+    role,
+    decideStatuses,
+  );
+  const { sheetClaims, isLoadingSheetClaims, sheetClaimsError } = useDeskSheetClaims(
+    sheetView,
+    month,
+    tab === 'sheet',
+  );
   // The totals strip always shows what is still to pay, whatever the view.
-  const toPay = useQuery({
-    queryKey: ['reimbursement-desk', 'sheet', 'toPay', month],
-    queryFn: () => reimbursementsApi.queue({ statuses: ['approved'], month: month || undefined }),
-  });
+  const { toPayClaims } = useDeskToPayClaims(month);
 
-  const download = useMutation({
-    mutationFn: () => reimbursementsApi.downloadBankFile(month || undefined),
-  });
-  const markPaid = useMutation({
-    mutationFn: () =>
-      reimbursementsApi.markPaid({
-        claimIds: [...selected],
-        paidOn,
-        reference: reference.trim(),
-      }),
-    onSuccess: () => {
-      setSelected(new Set());
-      setReference('');
-      INVALIDATE.forEach((k) => queryClient.invalidateQueries({ queryKey: k }));
-    },
-  });
+  const { downloadBankFile, isDownloadingBankFile, downloadBankFileError } =
+    useDownloadBankFile(month);
+  const { markClaimsPaid, isMarkingClaimsPaid, markClaimsPaidError, markedPaid } =
+    useMarkClaimsPaid();
 
-  const forAdmin = (waiting.data ?? []).filter((c) => c.status === 'pending_admin');
-  const notSeenByPr = (waiting.data ?? []).filter((c) => c.status === 'pending_payroll');
-  const sheetRows = sheet.data ?? [];
+  const forAdmin = (waitingClaims ?? []).filter((c) => c.status === 'pending_admin');
+  const notSeenByPr = (waitingClaims ?? []).filter((c) => c.status === 'pending_payroll');
+  const sheetRows = sheetClaims ?? [];
   const selectable = sheetView === 'toPay';
   const pickedTotal = sum(sheetRows.filter((c) => selected.has(c.id)));
   const toggle = (id: string, on: boolean) =>
@@ -93,7 +85,17 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
 
   const submitPaid = (e: FormEvent) => {
     e.preventDefault();
-    if (selected.size > 0 && reference.trim().length >= 3) markPaid.mutate();
+    if (selected.size > 0 && reference.trim().length >= 3) {
+      markClaimsPaid(
+        { claimIds: [...selected], paidOn, reference: reference.trim() },
+        {
+          onSuccess: () => {
+            setSelected(new Set());
+            setReference('');
+          },
+        },
+      );
+    }
   };
 
   const list = (claims: ReimbursementClaim[], mode: 'approver' | 'view') => (
@@ -117,21 +119,27 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
     <div className='space-y-3 rounded-xl border border-slate-200 bg-white p-5'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex flex-wrap gap-2'>
-          <button
-            type='button'
+          <TabButton
+            size='sm'
+            active={tab === 'decide'}
             onClick={() => setTab('decide')}
-            className={tabBtn(tab === 'decide')}
+            className={tabBtn}
           >
-            To decide{waiting.data ? ` (${waiting.data.length})` : ''}
-          </button>
-          <button type='button' onClick={() => setTab('sheet')} className={tabBtn(tab === 'sheet')}>
+            To decide{waitingClaims ? ` (${waitingClaims.length})` : ''}
+          </TabButton>
+          <TabButton
+            size='sm'
+            active={tab === 'sheet'}
+            onClick={() => setTab('sheet')}
+            className={tabBtn}
+          >
             Reimbursement sheet
-          </button>
+          </TabButton>
         </div>
-        {toPay.data && (
+        {toPayClaims && (
           <span className='text-xs text-slate-500'>
-            To pay: <b className='text-slate-700'>{toPay.data.length}</b> claims ·{' '}
-            <b className='text-slate-700'>{inr(sum(toPay.data))}</b>
+            To pay: <b className='text-slate-700'>{toPayClaims.length}</b> claims ·{' '}
+            <b className='text-slate-700'>{inr(sum(toPayClaims))}</b>
             {month ? ` (approved in ${month})` : ''}
           </span>
         )}
@@ -144,11 +152,11 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
               ? 'PR approves first, then you. You can also decide a claim PR hasn’t seen yet, your approval is final. A decline is final too.'
               : 'Approve claims for Admin, or decline them (final, with a reason). Your own claims go to Admin only. Claims are usually approved once a month.'}
           </p>
-          {waiting.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-          {waiting.error && (
-            <p className='text-sm text-red-600'>{apiErrorMessage(waiting.error)}</p>
+          {isLoadingWaitingClaims && <CardListSkeleton label='Loading claims' />}
+          {waitingClaimsError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(waitingClaimsError)}</p>
           )}
-          {waiting.data?.length === 0 && (
+          {waitingClaims?.length === 0 && (
             <p className='text-sm text-slate-500'>Nothing waiting for you.</p>
           )}
           {role === 'admin' ? (
@@ -171,7 +179,7 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
               )}
             </>
           ) : (
-            list(waiting.data ?? [], 'approver')
+            list(waitingClaims ?? [], 'approver')
           )}
         </>
       )}
@@ -181,53 +189,52 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
           <div className='flex flex-wrap items-end gap-3'>
             <div className='flex flex-wrap gap-2'>
               {Object.entries(SHEET_VIEWS).map(([k, v]) => (
-                <button
+                <TabButton
                   key={k}
-                  type='button'
+                  size='sm'
+                  active={sheetView === k}
                   onClick={() => {
                     setSheetView(k);
                     setSelected(new Set());
                   }}
-                  className={tabBtn(sheetView === k)}
+                  className={tabBtn}
                 >
                   {v.label}
-                </button>
+                </TabButton>
               ))}
             </div>
-            <label className='text-xs text-slate-500'>
-              Approved in
-              <input
-                type='month'
-                value={month}
-                onChange={(e) => {
-                  setMonth(e.target.value);
-                  setSelected(new Set());
-                }}
-                className='ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm'
-              />
-            </label>
+            <InputField
+              label='Approved in'
+              type='month'
+              value={month}
+              onChange={(e) => {
+                setMonth(e.target.value);
+                setSelected(new Set());
+              }}
+              inputClassName='w-auto px-2 py-1'
+            />
             {month && (
-              <button
-                type='button'
+              <SubtleLinkButton
                 onClick={() => setMonth('')}
-                className='text-xs text-slate-500 hover:underline'
+                className='text-xs hover:text-slate-500 hover:underline'
               >
                 All months
-              </button>
+              </SubtleLinkButton>
             )}
             {sheetView === 'toPay' && (
-              <button
-                type='button'
-                disabled={download.isPending || (toPay.data?.length ?? 0) === 0}
-                onClick={() => download.mutate()}
-                className='ml-auto rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-40'
+              <SecondaryButton
+                disabled={(toPayClaims?.length ?? 0) === 0}
+                loading={isDownloadingBankFile}
+                loadingLabel='Preparing…'
+                onClick={() => downloadBankFile()}
+                className='ml-auto text-slate-700'
               >
-                {download.isPending ? 'Preparing…' : 'Download bank file (.xlsx)'}
-              </button>
+                Download bank file (.xlsx)
+              </SecondaryButton>
             )}
           </div>
-          {download.error && (
-            <p className='text-sm text-red-600'>{apiErrorMessage(download.error)}</p>
+          {downloadBankFileError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(downloadBankFileError)}</p>
           )}
           {sheetView === 'toPay' && (
             <p className='text-xs text-slate-500'>
@@ -237,17 +244,18 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
             </p>
           )}
 
-          {sheet.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-          {sheet.error && <p className='text-sm text-red-600'>{apiErrorMessage(sheet.error)}</p>}
-          {sheet.data?.length === 0 && <p className='text-sm text-slate-500'>Nothing here.</p>}
+          {isLoadingSheetClaims && <CardListSkeleton label='Loading claims' />}
+          {sheetClaimsError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(sheetClaimsError)}</p>
+          )}
+          {sheetClaims?.length === 0 && <p className='text-sm text-slate-500'>Nothing here.</p>}
           {sheetRows.length > 0 && (
             <p className='text-xs text-slate-500'>
               {sheetRows.length} claims · {inr(sum(sheetRows))}
               {selectable && (
                 <>
                   {' · '}
-                  <button
-                    type='button'
+                  <LinkButton
                     onClick={() =>
                       setSelected(
                         selected.size === sheetRows.length
@@ -255,10 +263,10 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
                           : new Set(sheetRows.map((c) => c.id)),
                       )
                     }
-                    className='text-brand-600 hover:underline'
+                    className='text-xs hover:text-brand-600 hover:underline'
                   >
                     {selected.size === sheetRows.length ? 'Clear selection' : 'Select all'}
-                  </button>
+                  </LinkButton>
                 </>
               )}
             </p>
@@ -273,41 +281,41 @@ const ReimbursementDesk = ({ role }: { role: 'pr' | 'admin' }) => {
               <span className='text-sm text-slate-700'>
                 Mark <b>{selected.size}</b> claims paid · <b>{inr(pickedTotal)}</b>
               </span>
-              <label className='text-xs text-slate-500'>
-                Paid on
-                <input
-                  type='date'
-                  max={today()}
-                  value={paidOn}
-                  onChange={(e) => setPaidOn(e.target.value)}
-                  className='ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm'
-                />
-              </label>
-              <label className='text-xs text-slate-500'>
-                Bank reference (UTR)
-                <input
-                  value={reference}
-                  onChange={(e) => setReference(e.target.value)}
-                  maxLength={100}
-                  placeholder='e.g. UTR / batch number'
-                  className='ml-2 rounded-md border border-slate-300 px-2 py-1 text-sm'
-                />
-              </label>
-              <button
+              <InputField
+                label='Paid on'
+                type='date'
+                max={today()}
+                value={paidOn}
+                onChange={(e) => setPaidOn(e.target.value)}
+                inputClassName='w-auto px-2 py-1'
+              />
+              <InputField
+                label='Bank reference (UTR)'
+                value={reference}
+                onChange={(e) => setReference(e.target.value)}
+                maxLength={100}
+                placeholder='e.g. UTR / batch number'
+                inputClassName='w-auto px-2 py-1'
+              />
+              <PrimaryButton
                 type='submit'
-                disabled={markPaid.isPending || reference.trim().length < 3 || paidOn > today()}
-                className='rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+                disabled={reference.trim().length < 3 || paidOn > today()}
+                loading={isMarkingClaimsPaid}
+                loadingLabel='Saving…'
+                className='py-1.5'
               >
-                {markPaid.isPending ? 'Saving…' : 'Mark paid'}
-              </button>
-              {markPaid.error && (
-                <p className='w-full text-sm text-red-600'>{apiErrorMessage(markPaid.error)}</p>
+                Mark paid
+              </PrimaryButton>
+              {markClaimsPaidError && (
+                <p className='w-full text-sm text-red-600'>
+                  {apiErrorMessage(markClaimsPaidError)}
+                </p>
               )}
             </form>
           )}
-          {markPaid.data && (
+          {markedPaid && (
             <p className='text-sm text-green-700'>
-              Marked {markPaid.data.paid} claims paid ({inr(markPaid.data.total)}).
+              Marked {markedPaid.paid} claims paid ({inr(markedPaid.total)}).
             </p>
           )}
         </>

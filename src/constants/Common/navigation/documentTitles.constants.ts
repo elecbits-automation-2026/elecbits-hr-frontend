@@ -27,6 +27,7 @@ export const ROUTE_TITLES = {
   hrDepartments: 'Departments · Elecbits HR',
   hrDesignations: 'Designations · Elecbits HR',
   hrLocations: 'Locations · Elecbits HR',
+  hrEmployeeDocuments: 'Employee documents · Elecbits HR',
   hrTrainings: 'Trainings · Elecbits HR',
   hiringPlan: 'Hiring plan · Elecbits HR',
   hiringApprovals: 'Hiring approvals · Elecbits HR',

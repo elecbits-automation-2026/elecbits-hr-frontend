@@ -3,7 +3,7 @@
 Each check names its priority, what to look for, how to find it, and what is not a finding.
 Raise or lower a priority by the attack it actually enables, and say why.
 
-Threat model in one line: the access token sits in localStorage (`auth.store.ts`) and every
+Threat model in one line: the access token sits in localStorage (`utils/tokenStorage.ts`, via `session.service.ts`) and every
 request gets `Authorization: Bearer` from `api` (`src/utils/axiosInstance.ts`); script on our
 origin reads it. Data from the API was typed by other people: names, reasons, notes, feedback,
 grievance text, policy titles, file names, candidate details.
@@ -33,14 +33,14 @@ Reading an id from the URL to show a record is normal; the server must still che
 a URL not built from `apiBaseURL`. Also an `api` call with an absolute URL (axios ignores
 `baseURL` for it, and the interceptor still adds the bearer).
 
-- Find: `grep -rn "accessToken\|Authorization\|fetch(\|axios.create\|sendBeacon\|EventSource" src`.
+- Find: `grep -rn "accessToken\|tokenStorage\|Authorization\|fetch(\|axios.create\|sendBeacon\|EventSource" src`.
 - Not a finding: Google Drive or presigned file links opened without the bearer.
 
 **P1 · Tokens or personal data in a new place.** Tokens, salary, bank or ID numbers, health or
 grievance details written to a new localStorage/sessionStorage key, a cookie, the URL, a
 `console.*` call or an analytics call.
 
-**P1 · Sign-out regression.** Sign-out must still call the backend logout, clear the auth store
+**P1 · Sign-out regression.** Sign-out must still call the backend logout, clear the session (`sessionService.clear`)
 and run `queryClient.clear()` (`src/services/auth.service.ts`), so the next person on the machine
 sees nothing of the last.
 

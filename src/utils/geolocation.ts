@@ -1,9 +1,4 @@
-export interface Fix {
-  lat: number;
-  lng: number;
-  /** Browser's own error radius in metres (95% confidence). */
-  accuracyM: number;
-}
+import type { Fix } from '@typeDefs/utils/geolocation.type';
 
 /** Stop early once a fix is this good, a phone GPS gets here in a second or two. */
 const GOOD_ENOUGH_M = 30;

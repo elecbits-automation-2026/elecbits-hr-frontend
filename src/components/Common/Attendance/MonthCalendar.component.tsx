@@ -1,11 +1,16 @@
 import { useState } from 'react';
 
+import {
+  RowButton,
+  SecondaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
 import type {
   AttendanceDay,
   AttendanceDayStatus,
   CheckInTiming,
   CheckOutTiming,
-} from '@app-types/api.types';
+} from '@typeDefs/services/api/attendance.api.service.type';
 import { REGULARIZED_OUTLINE, regularizedNote } from '@utils/attendance';
 
 const STATUS_STYLES: Record<AttendanceDayStatus, string> = {
@@ -169,13 +174,13 @@ const DayDetail = ({
         ))}
       </div>
       {onApplyLeave && day.status === 'absent' && (
-        <button
-          type='button'
+        <SecondaryButton
+          size='sm'
           onClick={() => onApplyLeave(day.date)}
-          className='rounded-md border border-brand-600 px-3 py-1 text-xs font-medium text-brand-600 hover:bg-brand-50'
+          className='border-brand-600 font-medium text-brand-600 hover:bg-brand-50'
         >
           Apply leave for this day
-        </button>
+        </SecondaryButton>
       )}
     </div>
   );
@@ -218,8 +223,7 @@ const MonthCalendar = ({
           const isToday = d.date === today;
           const isSelected = d.date === selected;
           return (
-            <button
-              type='button'
+            <RowButton
               key={d.date}
               title={title(d, isToday)}
               onClick={() => setSelected(isSelected ? null : d.date)}
@@ -243,7 +247,7 @@ const MonthCalendar = ({
                   className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${TIMING_DOT[d.checkOutTiming]}`}
                 />
               )}
-            </button>
+            </RowButton>
           );
         })}
       </div>
@@ -257,13 +261,12 @@ const MonthCalendar = ({
                 <span className='ml-2 text-xs font-normal text-brand-600'>today</span>
               )}
             </span>
-            <button
-              type='button'
+            <SubtleLinkButton
               onClick={() => setSelected(null)}
-              className='text-xs text-slate-500 hover:text-slate-600'
+              className='text-xs hover:text-slate-600'
             >
               ✕
-            </button>
+            </SubtleLinkButton>
           </div>
           <DayDetail
             day={selectedDay}

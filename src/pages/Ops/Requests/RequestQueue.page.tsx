@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Asset, AssetCondition, AssetRequest } from '@app-types/api.types';
+import type {
+  Asset,
+  AssetCondition,
+  AssetRequest,
+} from '@typeDefs/services/api/ops.api.service.type';
 import {
   CONDITION_LABELS,
   REQUEST_STATUS_CLASS,
@@ -11,25 +14,24 @@ import {
   fmtWhen,
   inputClass,
   opsToday,
-  primaryBtn,
-  secondaryBtn,
 } from '@constants/Common/ops.constants';
-import { opsApi } from '@services/api/ops.api';
 import { apiErrorMessage } from '@utils/apiError';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useAssets } from '@hooks/Ops/Assets/query/useAssets.hook';
+import { useRequestQueue } from '@hooks/Ops/Requests/query/useRequestQueue.hook';
+import { useRequestAction } from '@hooks/Ops/Requests/mutation/useRequestAction.hook';
+import type { RequestActionVars } from '@typeDefs/hooks/Ops/Requests/useRequestAction.hook.type';
+import SelectField from '@components/Common/Form/SelectField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
 
 const ISSUES = new Set(['new', 'upgrade', 'replacement']);
 const TAKES_BACK = new Set(['upgrade', 'replacement', 'return']);
 
 /** One request: pick it up, decline it, or fulfil it (issue / take back in one go). */
-const RequestCard = ({
-  r,
-  stock,
-  onDone,
-}: {
-  r: AssetRequest;
-  stock: Asset[];
-  onDone: () => void;
-}) => {
+const RequestCard = ({ r, stock }: { r: AssetRequest; stock: Asset[] }) => {
   const [mode, setMode] = useState<null | 'fulfil' | 'decline'>(null);
   const [issueAssetId, setIssueAssetId] = useState('');
   const [dueOn, setDueOn] = useState('');
@@ -43,22 +45,20 @@ const RequestCard = ({
     (a, b) => Number(b.category.id === r.category?.id) - Number(a.category.id === r.category?.id),
   );
 
-  const act = useMutation({
-    mutationFn: async (what: 'pick' | 'decline' | 'fulfil') => {
-      if (what === 'pick') return opsApi.handleRequest(r.id, { status: 'in_progress' });
-      if (what === 'decline') return opsApi.handleRequest(r.id, { status: 'declined', note });
-      return opsApi.fulfilRequest(r.id, {
+  const { actOnRequest, isActingOnRequest, requestActionError } = useRequestAction(r.id, {
+    onSuccess: () => setMode(null),
+  });
+  const act = (what: RequestActionVars['what']) =>
+    actOnRequest({
+      what,
+      note,
+      fulfil: {
         ...(needsIssue ? { issueAssetId } : {}),
         ...(chosen?.category.kind === 'lab' ? { dueOn } : {}),
         ...(TAKES_BACK.has(r.type) ? { returnCondition: condition } : {}),
         note: note.trim() || undefined,
-      });
-    },
-    onSuccess: () => {
-      setMode(null);
-      onDone();
-    },
-  });
+      },
+    });
 
   return (
     <li className='space-y-2 rounded-lg border border-slate-200 bg-white p-4'>
@@ -94,21 +94,20 @@ const RequestCard = ({
       {!closed && !mode && (
         <div className='flex flex-wrap gap-2'>
           {r.status === 'open' && (
-            <button
-              type='button'
-              disabled={act.isPending}
-              onClick={() => act.mutate('pick')}
-              className={secondaryBtn}
+            <SecondaryButton
+              loading={isActingOnRequest}
+              onClick={() => act('pick')}
+              className='px-3 py-1.5'
             >
               Pick up
-            </button>
+            </SecondaryButton>
           )}
-          <button type='button' onClick={() => setMode('fulfil')} className={primaryBtn}>
+          <PrimaryButton onClick={() => setMode('fulfil')} className='px-3 py-1.5'>
             {needsIssue ? 'Fulfil, hand over' : r.type === 'return' ? 'Take it back' : 'Mark done'}
-          </button>
-          <button type='button' onClick={() => setMode('decline')} className={secondaryBtn}>
+          </PrimaryButton>
+          <SecondaryButton onClick={() => setMode('decline')} className='px-3 py-1.5'>
             Decline
-          </button>
+          </SecondaryButton>
         </div>
       )}
 
@@ -116,11 +115,11 @@ const RequestCard = ({
         <div className='space-y-2 rounded-lg bg-slate-50 p-3'>
           {mode === 'fulfil' && needsIssue && (
             <>
-              <select
+              <SelectField
                 aria-label='Asset to hand over'
                 value={issueAssetId}
                 onChange={(e) => setIssueAssetId(e.target.value)}
-                className={inputClass}
+                selectClassName={inputClass}
               >
                 <option value=''>Hand over which asset? (idle or shared)</option>
                 {choices.map((a) => (
@@ -128,61 +127,60 @@ const RequestCard = ({
                     {a.assetCode} · {a.name} · {a.category.name} · {a.zone.name}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               {chosen?.category.kind === 'lab' && (
-                <label className='block space-y-1'>
-                  <span className='text-xs text-slate-500'>Lent until</span>
-                  <input
-                    type='date'
-                    min={opsToday()}
-                    value={dueOn}
-                    onChange={(e) => setDueOn(e.target.value)}
-                    className={inputClass}
-                  />
-                </label>
+                <InputField
+                  label='Lent until'
+                  type='date'
+                  min={opsToday()}
+                  value={dueOn}
+                  onChange={(e) => setDueOn(e.target.value)}
+                  inputClassName='focus:border-brand-500 focus:outline-none'
+                />
               )}
             </>
           )}
           {mode === 'fulfil' && TAKES_BACK.has(r.type) && r.asset && (
-            <select
+            <SelectField
               aria-label='Condition'
               value={condition}
               onChange={(e) => setCondition(e.target.value as AssetCondition)}
-              className={inputClass}
+              selectClassName={inputClass}
             >
               {Object.entries(CONDITION_LABELS).map(([k, l]) => (
                 <option key={k} value={k}>
                   {r.asset!.assetCode} comes back: {l}
                 </option>
               ))}
-            </select>
+            </SelectField>
           )}
-          <textarea
+          <TextareaField
             aria-label='Note'
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={mode === 'decline' ? 'Why (they see this)' : 'Note for them (optional)'}
-            className={inputClass}
+            textareaClassName={inputClass}
           />
-          {act.error && <p className='text-sm text-red-600'>{apiErrorMessage(act.error)}</p>}
+          {requestActionError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(requestActionError)}</p>
+          )}
           <div className='flex justify-end gap-2'>
-            <button type='button' onClick={() => setMode(null)} className={secondaryBtn}>
+            <SecondaryButton onClick={() => setMode(null)} className='px-3 py-1.5'>
               Back
-            </button>
-            <button
-              type='button'
+            </SecondaryButton>
+            <PrimaryButton
+              loading={isActingOnRequest}
               disabled={
-                act.isPending ||
                 (mode === 'decline' && !note.trim()) ||
                 (mode === 'fulfil' && needsIssue && !issueAssetId) ||
                 (mode === 'fulfil' && chosen?.category.kind === 'lab' && !dueOn)
               }
-              onClick={() => act.mutate(mode)}
-              className={primaryBtn}
+              onClick={() => act(mode)}
+              className='px-3 py-1.5'
             >
               Confirm
-            </button>
+            </PrimaryButton>
           </div>
         </div>
       )}
@@ -196,20 +194,15 @@ const RequestCard = ({
  * takes the old one back in the same step.
  */
 const RequestQueuePage = () => {
-  const queryClient = useQueryClient();
   const [showClosed, setShowClosed] = useState(false);
-  const queue = useQuery({ queryKey: ['ops-requests'], queryFn: opsApi.requestQueue });
-  const assets = useQuery({ queryKey: ['ops-assets'], queryFn: () => opsApi.listAssets() });
-  const free = (assets.data ?? []).filter(
+  const { requests, isLoadingRequests, requestsError } = useRequestQueue();
+  const { assets } = useAssets();
+  const free = (assets ?? []).filter(
     (a) => (a.status === 'idle' || a.status === 'in_use_shared') && !a.openPass,
   );
-  const rows = (queue.data ?? []).filter(
+  const rows = (requests ?? []).filter(
     (r) => showClosed || r.status === 'open' || r.status === 'in_progress',
   );
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['ops-requests'] });
-    queryClient.invalidateQueries({ queryKey: ['ops-assets'] });
-  };
 
   return (
     <div className='w-full max-w-4xl space-y-4'>
@@ -221,25 +214,22 @@ const RequestQueuePage = () => {
             one up.
           </p>
         </div>
-        <label className='flex items-center gap-2 text-sm text-slate-600'>
-          <input
-            type='checkbox'
-            checked={showClosed}
-            onChange={(e) => setShowClosed(e.target.checked)}
-          />
-          Show done and declined
-        </label>
+        <CheckboxField
+          checked={showClosed}
+          onChange={(e) => setShowClosed(e.target.checked)}
+          label='Show done and declined'
+        />
       </div>
-      {queue.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-      {queue.error && <p className='text-sm text-red-600'>{apiErrorMessage(queue.error)}</p>}
-      {queue.data && rows.length === 0 && (
+      {isLoadingRequests && <CardListSkeleton label='Loading requests' />}
+      {requestsError && <p className='text-sm text-red-600'>{apiErrorMessage(requestsError)}</p>}
+      {requests && rows.length === 0 && (
         <p className='rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500'>
           Nothing waiting.
         </p>
       )}
       <ul className='space-y-3'>
         {rows.map((r) => (
-          <RequestCard key={r.id} r={r} stock={free} onDone={refresh} />
+          <RequestCard key={r.id} r={r} stock={free} />
         ))}
       </ul>
     </div>

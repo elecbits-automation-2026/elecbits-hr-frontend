@@ -1,29 +1,27 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { AssetSetup } from '@app-types/api.types';
-import { inputClass, primaryBtn, secondaryBtn } from '@constants/Common/ops.constants';
-import { opsApi } from '@services/api/ops.api';
+import { inputClass } from '@constants/Common/ops.constants';
 import { apiErrorMessage } from '@utils/apiError';
-
-type Category = AssetSetup['categories'][number];
-type Draft = {
-  name: string;
-  codePrefix: string;
-  kind: 'equipment' | 'lab';
-  requiresGatePass: boolean;
-};
+import type { Category, Draft } from '@typeDefs/pages/Ops/Setup/OpsSetup.page.type';
+import {
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { useOpsSetup } from '@hooks/Ops/Setup/query/useOpsSetup.hook';
+import { useSaveCategory } from '@hooks/Ops/Setup/mutation/useSaveCategory.hook';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
 
 const blank: Draft = { name: '', codePrefix: '', kind: 'equipment', requiresGatePass: false };
 
 /** One category row, or the add row (no `cat`). */
-const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup) => void }) => {
+const CategoryRow = ({ cat }: { cat?: Category }) => {
   const [editing, setEditing] = useState(!cat);
   const [d, setD] = useState<Draft>(cat ?? blank);
-  const save = useMutation({
-    mutationFn: () => (cat ? opsApi.updateCategory(cat.id, d) : opsApi.createCategory(d)),
-    onSuccess: (s) => {
-      onSaved(s);
+  const { saveCategory, isSavingCategory, saveCategoryError } = useSaveCategory(cat, {
+    onSuccess: () => {
       if (cat) setEditing(false);
       else setD(blank);
     },
@@ -40,13 +38,12 @@ const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup
         <td className='py-2 pr-3 text-slate-600'>{cat.requiresGatePass ? 'Yes' : 'No'}</td>
         <td className='py-2 pr-3 text-slate-500'>{cat.assetCount}</td>
         <td className='py-2 text-right'>
-          <button
-            type='button'
+          <LinkButton
             onClick={() => setEditing(true)}
-            className='text-xs text-brand-700 hover:underline'
+            className='text-xs text-brand-700 hover:text-brand-700 hover:underline'
           >
             Edit
-          </button>
+          </LinkButton>
         </td>
       </tr>
     );
@@ -54,26 +51,26 @@ const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup
   return (
     <tr className='border-b border-slate-100 align-top'>
       <td className='py-2 pr-2'>
-        <input
+        <InputField
           aria-label='Category name'
           value={d.name}
           onChange={(e) => setD({ ...d, name: e.target.value })}
           placeholder='Category name'
-          className={inputClass}
+          inputClassName={inputClass}
         />
       </td>
       <td className='py-2 pr-2'>
-        <input
+        <InputField
           aria-label='Code prefix'
           value={d.codePrefix}
           onChange={(e) => setD({ ...d, codePrefix: e.target.value.toUpperCase() })}
           placeholder='LAP'
           maxLength={6}
-          className={`${inputClass} w-24 font-mono`}
+          inputClassName={`${inputClass} w-24 font-mono`}
         />
       </td>
       <td className='py-2 pr-2'>
-        <select
+        <SelectField
           aria-label='Kind'
           value={d.kind}
           // Gate passes are for lent items only, never laptops or other issued kit.
@@ -81,44 +78,45 @@ const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup
             const kind = e.target.value as Draft['kind'];
             setD({ ...d, kind, requiresGatePass: kind === 'lab' && d.requiresGatePass });
           }}
-          className={inputClass}
+          selectClassName={inputClass}
         >
           <option value='equipment'>Issued</option>
           <option value='lab'>Lent (due date)</option>
-        </select>
+        </SelectField>
       </td>
       <td className='py-2 pr-2'>
-        <label
-          className='flex items-center gap-2 pt-2 text-sm text-slate-600'
+        <div
+          className='pt-2'
           title={d.kind === 'lab' ? undefined : 'Only lent items can go out on a gate pass'}
         >
-          <input
-            type='checkbox'
+          <CheckboxField
             disabled={d.kind !== 'lab'}
             checked={d.requiresGatePass}
             onChange={(e) => setD({ ...d, requiresGatePass: e.target.checked })}
+            label='Gate pass'
           />
-          Gate pass
-        </label>
+        </div>
       </td>
       <td />
       <td className='space-y-1 py-2 text-right'>
         <div className='flex justify-end gap-1'>
           {cat && (
-            <button type='button' onClick={() => setEditing(false)} className={secondaryBtn}>
+            <SecondaryButton onClick={() => setEditing(false)} className='px-3 py-1.5'>
               Cancel
-            </button>
+            </SecondaryButton>
           )}
-          <button
-            type='button'
-            disabled={d.name.trim().length < 2 || d.codePrefix.length < 2 || save.isPending}
-            onClick={() => save.mutate()}
-            className={primaryBtn}
+          <PrimaryButton
+            disabled={d.name.trim().length < 2 || d.codePrefix.length < 2}
+            loading={isSavingCategory}
+            onClick={() => saveCategory(d)}
+            className='px-3 py-1.5'
           >
             {cat ? 'Save' : 'Add'}
-          </button>
+          </PrimaryButton>
         </div>
-        {save.error && <p className='text-xs text-red-600'>{apiErrorMessage(save.error)}</p>}
+        {saveCategoryError && (
+          <p className='text-xs text-red-600'>{apiErrorMessage(saveCategoryError)}</p>
+        )}
       </td>
     </tr>
   );
@@ -131,12 +129,7 @@ const CategoryRow = ({ cat, onSaved }: { cat?: Category; onSaved: (s: AssetSetup
  * Locations are the punch zones Admin manages.
  */
 const OpsSetupPage = () => {
-  const queryClient = useQueryClient();
-  const setup = useQuery({ queryKey: ['ops-setup'], queryFn: opsApi.setup });
-  const saved = (s: AssetSetup) => {
-    queryClient.setQueryData(['ops-setup'], s);
-    queryClient.invalidateQueries({ queryKey: ['ops-options'] });
-  };
+  const { opsSetup, opsSetupError } = useOpsSetup();
 
   return (
     <div className='w-full max-w-5xl space-y-6'>
@@ -147,9 +140,9 @@ const OpsSetupPage = () => {
           When someone joins, you get a bell and decide which assets to give them.
         </p>
       </div>
-      {setup.error && <p className='text-sm text-red-600'>{apiErrorMessage(setup.error)}</p>}
+      {opsSetupError && <p className='text-sm text-red-600'>{apiErrorMessage(opsSetupError)}</p>}
 
-      {setup.data && (
+      {opsSetup && (
         <section className='space-y-2 rounded-xl border border-slate-200 bg-white p-4'>
           <h2 className='text-sm font-semibold text-slate-700'>Categories</h2>
           <p className='text-xs text-slate-500'>
@@ -169,14 +162,13 @@ const OpsSetupPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {setup.data.categories.map((c) => (
+                {opsSetup.categories.map((c) => (
                   <CategoryRow
                     key={`${c.id}:${c.name}:${c.codePrefix}:${c.kind}:${c.requiresGatePass}`}
                     cat={c}
-                    onSaved={saved}
                   />
                 ))}
-                <CategoryRow onSaved={saved} />
+                <CategoryRow />
               </tbody>
             </table>
           </div>

@@ -1,17 +1,25 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ApprovalStatus } from '@app-types/api.types';
+import type { ApprovalStatus } from '@typeDefs/services/api/attendance.api.service.type';
 import ColumnChart from '@components/Common/Charts/ColumnChart.component';
 import MonthCalendar from '@components/Common/Attendance/MonthCalendar.component';
 import RaiseLeaveModal from '@components/Employee/Leaves/RaiseLeaveModal.component';
 import WfhModal from '@components/Employee/Attendance/WfhModal.component';
-import { attendanceApi } from '@services/api/attendance.api';
-import { leavesApi } from '@services/api/leaves.api';
+import {
+  PrimaryButton,
+  SecondaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useCancelWfh } from '@hooks/Employee/Attendance/mutation/useCancelWfh.hook';
+import { usePunch } from '@hooks/Employee/Attendance/mutation/usePunch.hook';
+import { useMyAttendance } from '@hooks/Employee/Attendance/query/useMyAttendance.hook';
+import { useMyWfh } from '@hooks/Employee/Attendance/query/useMyWfh.hook';
+import { useLeaveBalances } from '@hooks/Employee/Leaves/query/useLeaveBalances.hook';
 import { apiErrorMessage } from '@utils/apiError';
 import { attendancePct, averageHours } from '@utils/attendance';
 import { wfhSlots } from '@utils/approvals';
-import { bestPosition } from '@utils/geolocation';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
@@ -47,63 +55,26 @@ const Chip = ({ status }: { status: ApprovalStatus }) => (
   </span>
 );
 
-/**
- * Where we are: the sharpest fresh fix within a few seconds (bestPosition).
- * Denied / unavailable / slow resolves to undefined, the punch is still
- * ATTEMPTED, but the server's geo policy rejects it (403 OUT_OF_OFFICE_RANGE,
- * naming the nearest zone and the distance) unless an approved remote
- * request covers the day. The accuracy goes too: a fix vaguer than the
- * org's limit comes back 422 LOCATION_TOO_VAGUE ("turn on GPS"). Phones
- * cold-starting GPS need a few seconds more, so the window is 8 s (it ends
- * early once the fix is within 30 m).
- */
-const getPosition = async (): Promise<
-  { lat: number; lng: number; accuracyM: number } | undefined
-> => {
-  const fix = await bestPosition(8000);
-  return fix ? { lat: fix.lat, lng: fix.lng, accuracyM: fix.accuracyM } : undefined;
-};
-
 /** Own attendance: punch buttons, classified month calendar, WFH requests. */
 const MyAttendancePage = () => {
-  const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
   const [showWfh, setShowWfh] = useState(false);
   // "Apply leave for this day" from an absent day on the calendar.
   const [leaveFor, setLeaveFor] = useState<string | null>(null);
-  const balances = useQuery({
-    queryKey: ['leave-balances'],
-    queryFn: () => leavesApi.balances(),
-    enabled: leaveFor !== null,
-  });
+  const { balances } = useLeaveBalances(leaveFor !== null);
 
-  const view = useQuery({
-    queryKey: ['my-attendance', month],
-    queryFn: () => attendanceApi.me(month),
-  });
-  const wfh = useQuery({ queryKey: ['my-wfh'], queryFn: attendanceApi.myWfh });
+  const { attendance, isLoadingAttendance, attendanceError } = useMyAttendance(month);
+  const { myWfh } = useMyWfh();
 
-  const refresh = () => {
-    queryClient.invalidateQueries({ queryKey: ['my-attendance'] });
-  };
-  const checkIn = useMutation({
-    mutationFn: async () => attendanceApi.checkIn(await getPosition()),
-    onSuccess: refresh,
-  });
-  const checkOut = useMutation({
-    mutationFn: async () => attendanceApi.checkOut(await getPosition()),
-    onSuccess: refresh,
-  });
-  const cancelWfh = useMutation({
-    mutationFn: attendanceApi.cancelWfh,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-wfh'] }),
-  });
+  const { checkIn, isCheckingIn, checkInError, checkOut, isCheckingOut, checkOutError } =
+    usePunch();
+  const { cancelWfh, isCancellingWfh } = useCancelWfh();
 
-  const today = view.data?.today ?? null;
-  const summary = view.data?.summary;
+  const today = attendance?.today ?? null;
+  const summary = attendance?.summary;
   // Month stats up to today (a past month: all of it), same rules as My team.
   const todayDate = new Date().toLocaleDateString('en-CA');
-  const days = view.data?.days ?? [];
+  const days = attendance?.days ?? [];
   const pct = attendancePct(days, todayDate);
   const hours = averageHours(days, todayDate);
   const hourPoints = days
@@ -119,10 +90,10 @@ const MyAttendancePage = () => {
       values: [d.workedHours as number],
       note: d.status === 'wfh' ? 'remote' : undefined,
     }));
-  const punchError = checkIn.error ?? checkOut.error;
+  const punchError = checkInError ?? checkOutError;
   // A full-day approved leave makes today inert, the backend rejects the
   // punch anyway; hiding the buttons is the honest UI for it.
-  const todayStatus = view.data?.days.find((d) => d.date === today?.date)?.status;
+  const todayStatus = attendance?.days.find((d) => d.date === today?.date)?.status;
   const onLeaveToday = todayStatus === 'leave';
 
   return (
@@ -130,13 +101,7 @@ const MyAttendancePage = () => {
       <div className='flex items-center justify-between'>
         <h1 className='text-2xl font-semibold text-slate-800'>Attendance</h1>
         <div className='flex gap-2'>
-          <button
-            type='button'
-            onClick={() => setShowWfh(true)}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Request remote work
-          </button>
+          <SecondaryButton onClick={() => setShowWfh(true)}>Request remote work</SecondaryButton>
         </div>
       </div>
 
@@ -180,24 +145,23 @@ const MyAttendancePage = () => {
             </div>
           </div>
           {!onLeaveToday && !today.checkedIn && (
-            <button
-              type='button'
-              disabled={checkIn.isPending}
-              onClick={() => checkIn.mutate()}
-              className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+            <PrimaryButton
+              loading={isCheckingIn}
+              loadingLabel='Locating…'
+              onClick={() => checkIn()}
             >
-              {checkIn.isPending ? 'Locating…' : 'Check in'}
-            </button>
+              Check in
+            </PrimaryButton>
           )}
           {today.checkedIn && !today.checkedOut && (
-            <button
-              type='button'
-              disabled={checkOut.isPending}
-              onClick={() => checkOut.mutate()}
-              className='rounded-md bg-slate-700 px-4 py-2 text-sm font-medium text-white hover:bg-slate-600 disabled:opacity-50'
+            <PrimaryButton
+              loading={isCheckingOut}
+              loadingLabel='Locating…'
+              onClick={() => checkOut()}
+              className='bg-slate-700 hover:bg-slate-600'
             >
-              {checkOut.isPending ? 'Locating…' : 'Check out'}
-            </button>
+              Check out
+            </PrimaryButton>
           )}
           {punchError && (
             <p className='w-full text-sm text-red-600'>{apiErrorMessage(punchError)}</p>
@@ -207,12 +171,12 @@ const MyAttendancePage = () => {
 
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
         <div className='mb-4 flex flex-wrap items-center justify-between gap-3'>
-          <input
+          <InputField
             aria-label='Month'
             type='month'
             value={month}
             onChange={(e) => setMonth(e.target.value || currentMonth())}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
+            inputClassName='w-auto'
           />
           {summary && (
             <div className='flex flex-wrap gap-3 text-xs text-slate-500'>
@@ -248,9 +212,11 @@ const MyAttendancePage = () => {
             </div>
           )}
         </div>
-        {view.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-        {view.error && <p className='text-sm text-red-600'>{apiErrorMessage(view.error)}</p>}
-        {view.data && <MonthCalendar days={view.data.days} onApplyLeave={setLeaveFor} />}
+        {isLoadingAttendance && <ListSkeleton rows={6} label='Loading attendance' />}
+        {attendanceError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(attendanceError)}</p>
+        )}
+        {attendance && <MonthCalendar days={attendance.days} onApplyLeave={setLeaveFor} />}
         {hourPoints.length > 0 && (
           <div className='mt-5'>
             <ColumnChart
@@ -267,8 +233,8 @@ const MyAttendancePage = () => {
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='mb-3 text-sm font-semibold text-slate-700'>My remote-work requests</h2>
-          {wfh.data && wfh.data.length === 0 && <p className='text-sm text-slate-500'>None yet.</p>}
-          {wfh.data?.map((w) => (
+          {myWfh && myWfh.length === 0 && <p className='text-sm text-slate-500'>None yet.</p>}
+          {myWfh?.map((w) => (
             <div
               key={w.id}
               className='flex items-center justify-between border-b border-slate-100 py-2 text-sm'
@@ -280,14 +246,13 @@ const MyAttendancePage = () => {
               <span className='flex items-center gap-2'>
                 <Chip status={w.status} />
                 {(w.status === 'pending' || w.status === 'partially_approved') && (
-                  <button
-                    type='button'
-                    disabled={cancelWfh.isPending}
-                    onClick={() => cancelWfh.mutate(w.id)}
-                    className='text-xs text-slate-500 hover:text-red-600'
+                  <SubtleLinkButton
+                    disabled={isCancellingWfh}
+                    onClick={() => cancelWfh(w.id)}
+                    className='text-xs hover:text-red-600'
                   >
                     Cancel
-                  </button>
+                  </SubtleLinkButton>
                 )}
               </span>
             </div>
@@ -296,9 +261,9 @@ const MyAttendancePage = () => {
       </div>
 
       {showWfh && <WfhModal onClose={() => setShowWfh(false)} />}
-      {leaveFor && balances.data && (
+      {leaveFor && balances && (
         <RaiseLeaveModal
-          types={balances.data.map((b) => b.type)}
+          types={balances.map((b) => b.type)}
           initialStart={leaveFor}
           onClose={() => setLeaveFor(null)}
         />

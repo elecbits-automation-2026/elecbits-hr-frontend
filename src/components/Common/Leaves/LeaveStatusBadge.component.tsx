@@ -1,4 +1,4 @@
-import type { LeaveStatus } from '@app-types/api.types';
+import type { LeaveStatus } from '@typeDefs/services/api/leaves.api.service.type';
 
 const STYLES: Record<LeaveStatus, string> = {
   pending: 'bg-amber-50 text-amber-700',

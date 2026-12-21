@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import { readTheme, setTheme, type ThemeChoice } from '@utils/theme';
+import { RowButton } from '@components/Common/Buttons/Buttons.component';
+import { readTheme, setTheme } from '@utils/theme';
+import type { ThemeChoice } from '@typeDefs/utils/theme.type';
 
 const OPTIONS: Array<{ key: ThemeChoice; label: string; icon: string }> = [
   { key: 'system', label: 'System', icon: '◐' },
@@ -18,16 +20,15 @@ const ThemeToggle = () => {
       className='mx-3 flex rounded-md border border-slate-200 p-0.5 text-xs'
     >
       {OPTIONS.map((o) => (
-        <button
+        <RowButton
           key={o.key}
-          type='button'
           role='radio'
           aria-checked={choice === o.key}
           onClick={() => {
             setTheme(o.key);
             setChoice(o.key);
           }}
-          className={`flex flex-1 items-center justify-center gap-1 rounded px-2 py-1 ${
+          className={`flex flex-1 items-center justify-center gap-1 rounded px-2 py-1 text-xs ${
             choice === o.key
               ? 'bg-slate-100 font-medium text-slate-800'
               : 'text-slate-500 hover:text-slate-700'
@@ -35,7 +36,7 @@ const ThemeToggle = () => {
         >
           <span aria-hidden>{o.icon}</span>
           {o.label}
-        </button>
+        </RowButton>
       ))}
     </div>
   );
