@@ -86,6 +86,19 @@ export const PERMISSIONS = {
     UPDATE: 'employee:update',
     VIEW: 'employee:view',
   },
+  EMPLOYEE_DOCUMENT: {
+    CREATE: 'employee-document:create',
+    DELETE: 'employee-document:delete',
+    VERIFY: 'employee-document:verify',
+    VIEW: 'employee-document:view',
+    VIEW_OWN: 'employee-document:view-own',
+  },
+  EMPLOYEE_DOCUMENT_TYPE: {
+    CREATE: 'employee-document-type:create',
+    DELETE: 'employee-document-type:delete',
+    UPDATE: 'employee-document-type:update',
+    VIEW: 'employee-document-type:view',
+  },
   EXIT: {
     ACCEPT: 'exit:accept',
     CANCEL: 'exit:cancel',
@@ -423,6 +436,11 @@ export const PERMISSIONS = {
     REOPEN: 'training:reopen',
     VIEW: 'training:view',
     VIEW_ANY: 'training:view-any',
+  },
+  UPLOAD: {
+    DELETE: 'upload:delete',
+    UPLOAD: 'upload:upload',
+    VIEW: 'upload:view',
   },
   WORK_UPDATE: {
     CREATE: 'work-update:create',

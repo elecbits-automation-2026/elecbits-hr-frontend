@@ -7,6 +7,7 @@ import { RESIGNATION_ROUTE } from '@constants/Common/navigation/routes.constants
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 import { meApi } from '@services/api/me.api';
 import { holds } from '@utils/sections';
+import MyDocuments from '@components/Employee/Profile/MyDocuments.component';
 import OnboardingDetailsEditor from '@components/Common/Onboarding/OnboardingDetailsEditor.component';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
@@ -21,6 +22,7 @@ const TABS = [
   { key: 'contacts', label: 'Contacts' },
   { key: 'address', label: 'Address' },
   { key: 'onboarding', label: 'Onboarding' },
+  { key: 'documents', label: 'Documents' },
   { key: 'salary', label: 'Salary & Bank' },
   { key: 'assets', label: 'Assets' },
   { key: 'exit', label: 'Exit' },
@@ -337,6 +339,7 @@ const ProfilePage = () => {
     onboarding: (
       <OnboardingDetailsEditor target='me' canEdit={holds(me, PERMISSIONS.PROFILE.UPDATE)} />
     ),
+    documents: <MyDocuments />,
     salary: (
       <div className='space-y-4'>
         <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>
@@ -475,7 +478,9 @@ const ProfilePage = () => {
       <h1 className='text-2xl font-semibold text-slate-800'>My profile</h1>
 
       <div className='flex flex-wrap gap-1 border-b border-slate-200'>
-        {TABS.map((t) => (
+        {TABS.filter(
+          (t) => t.key !== 'documents' || holds(me, PERMISSIONS.EMPLOYEE_DOCUMENT.VIEW_OWN),
+        ).map((t) => (
           <button
             key={t.key}
             type='button'

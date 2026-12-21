@@ -68,6 +68,9 @@ const OpsSetupPage = lazyRoute(() => import('@pages/Ops/Setup/OpsSetup.page'));
 const InviteEmployeePage = lazyRoute(() => import('@pages/Admin/Invite/InviteEmployee.page'));
 const AdminHomePage = lazyRoute(() => import('@pages/Admin/Home/AdminHome.page'));
 const RolesAccessPage = lazyRoute(() => import('@pages/Admin/Access/RolesAccess.page'));
+const EmployeeDocumentsPage = lazyRoute(
+  () => import('@pages/Hrbp/EmployeeDocuments/EmployeeDocuments.page'),
+);
 const AuditLogPage = lazyRoute(() => import('@pages/Admin/Audit/AuditLog.page'));
 const AdminReimbursementsPage = lazyRoute(
   () => import('@pages/Admin/Reimbursements/AdminReimbursements.page'),
@@ -150,6 +153,14 @@ const hrRoutes = (
       element={
         <RouteScreen title={ROUTE_TITLES.hrLocations} page='hr-locations'>
           <LocationsPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='employee-documents'
+      element={
+        <RouteScreen title={ROUTE_TITLES.hrEmployeeDocuments} page='hr-employee-documents'>
+          <EmployeeDocumentsPage />
         </RouteScreen>
       }
     />

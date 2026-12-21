@@ -7,6 +7,7 @@ import {
   ADMIN_INVITE_ROUTE,
   ADMIN_SETTINGS_ROUTE,
   HR_ATTENDANCE_ROUTE,
+  HR_EMPLOYEE_DOCUMENTS_ROUTE,
   HR_LOCATIONS_ROUTE,
   HR_LEAVES_ROUTE,
   HR_PAYROLL_ROUTE,
@@ -113,6 +114,12 @@ const AdminHomePage = () => (
         }
         to={HR_PEOPLE_ROUTE}
         cta='Open People'
+      />
+      <TaskCard
+        task='Keep employee documents'
+        how='Set the document types a record can hold (ID proofs, certificates, letters), then add, open and verify each person&rsquo;s files.'
+        to={HR_EMPLOYEE_DOCUMENTS_ROUTE}
+        cta='Employee documents'
       />
     </Group>
 

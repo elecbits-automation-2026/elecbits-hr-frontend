@@ -14,6 +14,7 @@ import IncompleteRecords from '@components/Hrbp/People/IncompleteRecords.compone
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import EmploymentTable from '@components/Hrbp/People/EmploymentTable.component';
 import OnboardingDashboard from '@components/Hrbp/People/OnboardingDashboard.component';
+import PersonDocumentsModal from '@components/Hrbp/People/PersonDocumentsModal.component';
 import PeopleAnalytics from '@components/Hrbp/People/PeopleAnalytics.component';
 import PeopleFilters from '@components/Hrbp/People/PeopleFilters.component';
 import {
@@ -22,12 +23,13 @@ import {
   type PeopleFilter,
 } from '@components/Hrbp/People/peopleFilter';
 import { ProbationReviews } from '@components/Common/Probation/Probation.component';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 import { ADMIN_ACCESS_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { attendanceApi } from '@services/api/attendance.api';
 import { employeesApi } from '@services/api/employees.api';
 import { meApi } from '@services/api/me.api';
 import { apiErrorMessage } from '@utils/apiError';
-import { tabsFor } from '@utils/sections';
+import { holds, tabsFor } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
 type PeopleTab = 'roster' | 'employment' | 'analytics' | 'onboarding';
@@ -59,6 +61,7 @@ const PeoplePage = () => {
   const [person, setPerson] = useState<SheetPerson | null>(null);
   const [draft, setDraft] = useState<FeedbackDraft | null>(null);
   const [editing, setEditing] = useState<Employee | null>(null);
+  const [documentsOf, setDocumentsOf] = useState<Employee | null>(null);
   const [tab, setTab] = useState<PeopleTab>('roster');
   const [filter, setFilter] = useState<PeopleFilter>(EMPTY_FILTER);
   const {
@@ -70,6 +73,7 @@ const PeoplePage = () => {
   // they give the person access directly (Roles & access).
   const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
   const isAdmin = me.data?.portalType === 'admin';
+  const canSeeDocuments = !!me.data && holds(me.data, PERMISSIONS.EMPLOYEE_DOCUMENT.VIEW);
   // Which tabs show comes from the server (me.navigation, 'hr-people').
   const tabs = useMemo(
     () => tabsFor(me.data, 'hr-people').map((t) => ({ key: t.key as PeopleTab, label: t.label })),
@@ -197,6 +201,18 @@ const PeoplePage = () => {
                           >
                             Edit
                           </button>
+                          {canSeeDocuments && (
+                            <button
+                              type='button'
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDocumentsOf(employee);
+                              }}
+                              className='text-xs text-brand-600 hover:text-brand-500'
+                            >
+                              Documents
+                            </button>
+                          )}
                           {openable && isAdmin && (
                             <Link
                               to={ADMIN_ACCESS_ROUTE}
@@ -260,6 +276,13 @@ const PeoplePage = () => {
         />
       )}
       {draft && <FeedbackModal draft={draft} onClose={() => setDraft(null)} />}
+      {documentsOf && me.data && (
+        <PersonDocumentsModal
+          me={me.data}
+          employee={documentsOf}
+          onClose={() => setDocumentsOf(null)}
+        />
+      )}
       {editing && <EditEmployeeModal employee={editing} onClose={() => setEditing(null)} />}
     </div>
   );
