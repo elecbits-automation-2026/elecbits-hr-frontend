@@ -35,6 +35,8 @@ const MyPayslipsPage = lazyRoute(() => import('@pages/Employee/Payslips/MyPaysli
 const ReimbursementsPage = lazyRoute(
   () => import('@pages/Employee/Reimbursements/Reimbursements.page'),
 );
+const OrgPage = lazyRoute(() => import('@pages/Employee/Org/Org.page'));
+const OrgEmployeePage = lazyRoute(() => import('@pages/Employee/Org/OrgEmployee.page'));
 const MyPoliciesPage = lazyRoute(() => import('@pages/Employee/Policies/MyPolicies.page'));
 const RecognitionPage = lazyRoute(() => import('@pages/Employee/Recognition/Recognition.page'));
 const MyGrowthPage = lazyRoute(() => import('@pages/Employee/Growth/MyGrowth.page'));
@@ -325,6 +327,22 @@ const employeeRoutes = (
     <Route
       path='open-door'
       element={<Navigate to={`${GRIEVANCES_ROUTE}?tab=open-door`} replace />}
+    />
+    <Route
+      path='org'
+      element={
+        <RouteScreen title={ROUTE_TITLES.org} page='org'>
+          <OrgPage />
+        </RouteScreen>
+      }
+    />
+    <Route
+      path='org/employees/:employeeId'
+      element={
+        <RouteScreen title={ROUTE_TITLES.orgEmployee} page='org'>
+          <OrgEmployeePage />
+        </RouteScreen>
+      }
     />
     <Route
       path='policies'

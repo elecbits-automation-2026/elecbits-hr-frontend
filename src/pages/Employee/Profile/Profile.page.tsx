@@ -10,7 +10,6 @@ import { holds } from '@utils/sections';
 import OnboardingDetailsEditor from '@components/Common/Onboarding/OnboardingDetailsEditor.component';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-import MyDataCard from '@components/Common/Privacy/MyDataCard.component';
 
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
 const labelClass = 'block text-xs font-medium text-slate-600';
@@ -510,9 +509,6 @@ const ProfilePage = () => {
           </div>
         )}
       </form>
-
-      {/* Download my data + privacy-notice acceptance (DPDP, report M12). */}
-      <MyDataCard />
 
       {/* Resign lives here now, not in the main menu (learner, 2026-11-05). */}
       <p className='text-right text-xs text-slate-500'>

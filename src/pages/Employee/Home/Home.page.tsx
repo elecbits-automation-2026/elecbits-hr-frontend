@@ -210,7 +210,7 @@ const HomePage = () => {
               hint='Leave and remote requests waiting on your yes'
             />
           )}
-          {canOpenPage(me, 'my-team') && (
+          {hasTab(me, 'my-team', 'people') && (
             <QuickAction
               to={MY_TEAM_ROUTE}
               title='My team'
@@ -244,7 +244,7 @@ const HomePage = () => {
       {/* Exception-first team panel for RMs/approvers: waiting requests,
           late/absence patterns, and the two gap charts. Sources live in the
           pluggable src/insights registry. */}
-      {canOpenPage(me, 'my-team') && <TeamInsights />}
+      {hasTab(me, 'my-team', 'people') && <TeamInsights />}
 
       <div>
         <div className='rounded-xl border border-slate-200 bg-white p-5'>

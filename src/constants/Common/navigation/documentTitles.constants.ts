@@ -10,6 +10,8 @@ export const ROUTE_TITLES = {
   myAttendance: 'Attendance · Elecbits HR',
   myPayslips: 'Pay · Elecbits HR',
   reimbursements: 'Expense claims · Elecbits HR',
+  org: 'Org · Elecbits HR',
+  orgEmployee: 'Employee details · Elecbits HR',
   policies: 'Policies · Elecbits HR',
   onboarding: 'Onboarding · Elecbits HR',
   recognition: 'Awards · Elecbits HR',

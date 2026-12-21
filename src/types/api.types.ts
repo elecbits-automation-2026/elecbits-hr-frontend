@@ -26,6 +26,8 @@ export interface Me {
   status: 'invited' | 'active' | 'exiting' | 'inactive';
   departmentId: string | null;
   reportsTo: string | null;
+  /** The organization this person works for: the id the /organizations routes take. */
+  organizationId: string;
   // Overview (self-serve identity).
   firstName: string | null;
   middleName: string | null;
@@ -697,6 +699,46 @@ export interface Department {
   memberCount: number;
 }
 
+// ── Organizations (GET /organizations/:organizationId/*) ─────────────────────
+
+/** What any colleague may see of another. */
+export interface DirectoryEmployee {
+  id: string;
+  name: string;
+  employeeCode: string;
+  email: string;
+  designation: string | null;
+  department: string | null;
+  location: string | null;
+}
+export interface DirectoryPage {
+  employees: DirectoryEmployee[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface DirectoryPersonLink {
+  id: string;
+  name: string;
+  designation: string | null;
+}
+export interface DirectoryEmployeeDetail extends DirectoryEmployee {
+  organization: { id: string; name: string };
+  dateOfJoining: string | null;
+  reportingManager: DirectoryPersonLink | null;
+  directReports: DirectoryPersonLink[];
+}
+export type OrganizationTreeView = 'department' | 'organization';
+/** `managerId` always names another person in the same list; null marks a top. */
+export interface OrganizationTreePerson extends DirectoryEmployee {
+  managerId: string | null;
+}
+export interface OrganizationTree {
+  view: OrganizationTreeView;
+  department: { id: string; name: string } | null;
+  people: OrganizationTreePerson[];
+}
+
 // ── Roles & access (GET/POST /permissions/*, /employees/:id/access) ──────────
 
 /** One permission leaf in the access tree. */
@@ -763,6 +805,24 @@ export interface ClaimInfo {
 
 /** Create/invite responses carry the one-time claim token for the link. */
 export type EmployeeWithClaim = Employee & { claim?: ClaimInfo };
+
+/** What any colleague may see of another: work details only. */
+export interface TeamPerson {
+  id: string;
+  name: string;
+  employeeCode: string;
+  email: string;
+  designation: string | null;
+  department: string | null;
+  location: string | null;
+}
+
+/** The caller's reporting manager and the others who report to the same person. */
+export interface MyTeam {
+  /** Null at the top of the org. */
+  manager: TeamPerson | null;
+  teammates: TeamPerson[];
+}
 
 /** One person in the caller's chain, sanitized (no salary/personal data). */
 export interface TeamMember {

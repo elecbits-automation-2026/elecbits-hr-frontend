@@ -3,6 +3,7 @@ import type {
   Me,
   MyAsset,
   MyExit,
+  MyTeam,
   TeamMember,
   UpdateMeInput,
 } from '@app-types/api.types';
@@ -18,5 +19,7 @@ export const meApi = {
   listAssets: async (): Promise<MyAsset[]> => (await api.get<MyAsset[]>('/me/assets')).data,
   /** The caller's chain (reports + approver-only), sanitized server-side. */
   team: async (): Promise<TeamMember[]> => (await api.get<TeamMember[]>('/me/team')).data,
+  /** The caller's own manager and teammates, read only (every employee). */
+  myTeam: async (): Promise<MyTeam> => (await api.get<MyTeam>('/me/my-team')).data,
   getExit: async (): Promise<MyExit | null> => (await api.get<MyExit | null>('/me/exit')).data,
 };

@@ -203,6 +203,9 @@ export const PERMISSIONS = {
   MY_PROBATION: {
     VIEW: 'my-probation:view',
   },
+  MY_TEAM: {
+    VIEW: 'my-team:view',
+  },
   NOTIFICATION: {
     UPDATE: 'notification:update',
     VIEW: 'notification:view',
@@ -244,6 +247,12 @@ export const PERMISSIONS = {
   OPS_SETTING: {
     UPDATE: 'ops-setting:update',
     VIEW: 'ops-setting:view',
+  },
+  ORG_DIRECTORY: {
+    VIEW: 'org-directory:view',
+  },
+  ORG_TREE: {
+    VIEW: 'org-tree:view',
   },
   PAYROLL_CORRECTION: {
     CANCEL: 'payroll-correction:cancel',
@@ -303,7 +312,6 @@ export const PERMISSIONS = {
   },
   PRIVACY: {
     ACCEPT: 'privacy:accept',
-    EXPORT: 'privacy:export',
     VIEW: 'privacy:view',
   },
   PROBATION: {

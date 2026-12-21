@@ -20,6 +20,9 @@ export const TEAM_LEAVES_ROUTE = '/my-team?tab=leave';
 export const MY_ATTENDANCE_ROUTE = '/my-attendance';
 export const MY_PAYSLIPS_ROUTE = '/my-payslips';
 export const REIMBURSEMENTS_ROUTE = '/reimbursements';
+/** Employee directory + organization tree (?tab=). */
+export const ORG_ROUTE = '/org';
+export const orgEmployeeRoute = (employeeId: string) => `${ORG_ROUTE}/employees/${employeeId}`;
 export const POLICIES_ROUTE = '/policies';
 export const ONBOARDING_ROUTE = '/onboarding';
 export const RECOGNITION_ROUTE = '/recognition';
