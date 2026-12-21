@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import type { AnnexureInput, SalaryAnnexure } from '@app-types/api.types';
+import type {
+  AnnexureInput,
+  SalaryAnnexure,
+} from '@typeDefs/services/api/payroll.api.service.type';
 import { usePtStates } from '@hooks/Common/usePtStates.hook';
-import { payrollApi } from '@services/api/payroll.api';
+import { useSalaryAnnexure } from '@hooks/Pr/Payroll/query/useSalaryAnnexure.hook';
+import { PrimaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
 import { apiErrorMessage } from '@utils/apiError';
 
 const money = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -139,11 +144,11 @@ const AnnexurePanel = () => {
   const [hraPercent, setHraPercent] = useState('25');
   const [params, setParams] = useState<AnnexureInput | null>(null);
 
-  const { data, isFetching, error } = useQuery({
-    queryKey: ['payroll-annexure', params],
-    queryFn: () => payrollApi.annexure(params!),
-    enabled: params !== null,
-  });
+  const {
+    annexure: data,
+    isFetchingAnnexure: isFetching,
+    annexureError: error,
+  } = useSalaryAnnexure(params);
 
   const compute = () => {
     const annual = Number(ctc);
@@ -168,99 +173,85 @@ const AnnexurePanel = () => {
       </p>
 
       <div className='flex flex-wrap items-end gap-3'>
-        <label className='text-xs text-slate-500'>
-          Annual CTC (₹)
-          <input
-            type='number'
-            min={0}
-            step={10000}
-            value={ctc}
-            onChange={(e) => setCtc(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') compute();
-            }}
-            placeholder='12,00,000'
-            className='mt-1 block w-40 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          Health insurance /mo
-          <input
-            type='number'
-            min={0}
-            value={healthInsurance}
-            onChange={(e) => setHealthInsurance(e.target.value)}
-            className='mt-1 block w-28 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          Basic %
-          <input
-            type='number'
-            min={1}
-            max={90}
-            value={basicPercent}
-            onChange={(e) => setBasicPercent(e.target.value)}
-            className='mt-1 block w-20 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          HRA %
-          <input
-            type='number'
-            min={0}
-            max={89}
-            value={hraPercent}
-            onChange={(e) => setHraPercent(e.target.value)}
-            className='mt-1 block w-20 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          CNPS %
-          <input
-            type='number'
-            min={0}
-            max={100}
-            step={0.5}
-            value={cnpsPercent}
-            onChange={(e) => setCnpsPercent(e.target.value)}
-            className='mt-1 block w-24 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          Variable pay (₹/yr)
-          <input
-            type='number'
-            min={0}
-            step={10000}
-            value={variablePay}
-            onChange={(e) => setVariablePay(e.target.value)}
-            className='mt-1 block w-32 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          PT state
-          <select
-            value={effectiveState}
-            onChange={(e) => setPtState(e.target.value)}
-            className='mt-1 block w-36 rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none'
-          >
-            {ptStates.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-            <option value=''>None (no PT)</option>
-          </select>
-        </label>
-        <button
-          type='button'
-          disabled={!Number(ctc) || isFetching}
-          onClick={compute}
-          className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+        <InputField
+          label='Annual CTC (₹)'
+          type='number'
+          min={0}
+          step={10000}
+          value={ctc}
+          onChange={(e) => setCtc(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') compute();
+          }}
+          placeholder='12,00,000'
+          inputClassName='w-40'
+        />
+        <InputField
+          label='Health insurance /mo'
+          type='number'
+          min={0}
+          value={healthInsurance}
+          onChange={(e) => setHealthInsurance(e.target.value)}
+          inputClassName='w-28'
+        />
+        <InputField
+          label='Basic %'
+          type='number'
+          min={1}
+          max={90}
+          value={basicPercent}
+          onChange={(e) => setBasicPercent(e.target.value)}
+          inputClassName='w-20'
+        />
+        <InputField
+          label='HRA %'
+          type='number'
+          min={0}
+          max={89}
+          value={hraPercent}
+          onChange={(e) => setHraPercent(e.target.value)}
+          inputClassName='w-20'
+        />
+        <InputField
+          label='CNPS %'
+          type='number'
+          min={0}
+          max={100}
+          step={0.5}
+          value={cnpsPercent}
+          onChange={(e) => setCnpsPercent(e.target.value)}
+          inputClassName='w-24'
+        />
+        <InputField
+          label='Variable pay (₹/yr)'
+          type='number'
+          min={0}
+          step={10000}
+          value={variablePay}
+          onChange={(e) => setVariablePay(e.target.value)}
+          inputClassName='w-32'
+        />
+        <SelectField
+          label='PT state'
+          value={effectiveState}
+          onChange={(e) => setPtState(e.target.value)}
+          selectClassName='w-36'
         >
-          {isFetching ? 'Computing…' : 'Break it up'}
-        </button>
+          {ptStates.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+          <option value=''>None (no PT)</option>
+        </SelectField>
+        <PrimaryButton
+          disabled={!Number(ctc)}
+          loading={isFetching}
+          loadingLabel='Computing…'
+          onClick={compute}
+        >
+          Break it up
+        </PrimaryButton>
       </div>
 
       {error && <p className='mt-3 text-sm text-red-600'>{apiErrorMessage(error)}</p>}

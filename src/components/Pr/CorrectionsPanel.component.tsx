@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import type { PayslipCorrection } from '@app-types/api.types';
-import { payrollApi } from '@services/api/payroll.api';
+import type { PayslipCorrection } from '@typeDefs/services/api/payroll.api.service.type';
+import { usePayrollCorrections } from '@hooks/Pr/Payroll/query/usePayrollCorrections.hook';
+import { useCancelPayslipCorrection } from '@hooks/Pr/Payroll/mutation/useCancelPayslipCorrection.hook';
+import { DangerLinkButton } from '@components/Common/Buttons/Buttons.component';
 import { apiErrorMessage } from '@utils/apiError';
 
 const money = (n: number) =>
@@ -15,18 +15,11 @@ const STATUS_LOOK: Record<PayslipCorrection['status'], string> = {
 
 /** Every post-finalize correction; pending ones can still be cancelled. */
 const CorrectionsPanel = () => {
-  const queryClient = useQueryClient();
-  const list = useQuery({ queryKey: ['payroll-corrections'], queryFn: payrollApi.corrections });
-  const cancel = useMutation({
-    mutationFn: payrollApi.cancelCorrection,
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['payroll-corrections'] });
-      queryClient.invalidateQueries({ queryKey: ['payroll-run'] });
-      queryClient.invalidateQueries({ queryKey: ['payroll-runs'] });
-    },
-  });
+  const { corrections } = usePayrollCorrections();
+  const { cancelCorrection, isCancellingCorrection, cancelCorrectionError } =
+    useCancelPayslipCorrection();
 
-  if (!list.data || list.data.length === 0) return null;
+  if (!corrections || corrections.length === 0) return null;
   return (
     <div className='rounded-xl border border-slate-200 bg-white p-5'>
       <h2 className='text-sm font-semibold text-slate-700'>Corrections to published payslips</h2>
@@ -34,7 +27,9 @@ const CorrectionsPanel = () => {
         Pending ones ride on the next payroll run for that person and are marked applied when it is
         finalized.
       </p>
-      {cancel.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(cancel.error)}</p>}
+      {cancelCorrectionError && (
+        <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(cancelCorrectionError)}</p>
+      )}
       <div className='mt-3 overflow-x-auto'>
         <table className='w-full text-left text-sm'>
           <thead>
@@ -48,7 +43,7 @@ const CorrectionsPanel = () => {
             </tr>
           </thead>
           <tbody>
-            {list.data.map((c) => (
+            {corrections.map((c) => (
               <tr key={c.id} className='border-b border-slate-100 align-top'>
                 <td className='py-2 pr-3'>{c.employee.name}</td>
                 <td className='py-2 pr-3 font-mono text-xs text-slate-500'>{c.sourceMonth}</td>
@@ -72,14 +67,13 @@ const CorrectionsPanel = () => {
                 </td>
                 <td className='py-2 text-right'>
                   {c.status === 'pending' && (
-                    <button
-                      type='button'
-                      disabled={cancel.isPending}
-                      onClick={() => cancel.mutate(c.id)}
-                      className='text-xs text-red-600 hover:underline disabled:opacity-50'
+                    <DangerLinkButton
+                      loading={isCancellingCorrection}
+                      onClick={() => cancelCorrection(c.id)}
+                      className='text-xs hover:underline'
                     >
                       Cancel
-                    </button>
+                    </DangerLinkButton>
                   )}
                 </td>
               </tr>

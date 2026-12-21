@@ -1,13 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import type { Me, OrganizationTreeView } from '@app-types/api.types';
+import type { Me } from '@typeDefs/services/api/me.api.service.type';
+import type { OrganizationTreeView } from '@typeDefs/services/api/organizations.api.service.type';
+import { TabButton } from '@components/Common/Buttons/Buttons.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+import { CardSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import { orgEmployeeRoute } from '@constants/Common/navigation/routes.constants';
-import { organizationsApi } from '@services/api/organizations.api';
+import { useOrganizationTree } from '@hooks/Employee/Org/query/useOrganizationTree.hook';
 import { inPortal } from '@utils/sections';
-
-import OrgChart from './OrgChart.component';
+import OrgChart from '@components/Employee/Org/OrgChart.component';
 
 const VIEWS: { key: OrganizationTreeView; label: string }[] = [
   { key: 'department', label: 'My Department' },
@@ -21,10 +22,7 @@ const OrganizationTree = ({ me }: { me: Me }) => {
   const [params, setParams] = useSearchParams();
   const view: OrganizationTreeView =
     params.get('view') === 'organization' ? 'organization' : 'department';
-  const tree = useQuery({
-    queryKey: ['organization-tree', me.organizationId, view],
-    queryFn: () => organizationsApi.getTree(me.organizationId, view),
-  });
+  const { tree, isLoadingTree, treeError } = useOrganizationTree(me.organizationId, view);
 
   return (
     <div className='space-y-3'>
@@ -32,34 +30,35 @@ const OrganizationTree = ({ me }: { me: Me }) => {
         <span className='text-sm text-slate-600'>Go to</span>
         <div className='flex overflow-hidden rounded-md border border-slate-200 bg-white'>
           {VIEWS.map((v) => (
-            <button
+            <TabButton
               key={v.key}
-              type='button'
-              aria-pressed={view === v.key}
+              active={view === v.key}
               onClick={() => setParams({ tab: 'tree', view: v.key }, { replace: true })}
-              className={`px-4 py-2 text-sm font-medium ${
-                view === v.key ? 'bg-brand-50 text-brand-600' : 'text-slate-600 hover:bg-slate-50'
+              className={`rounded-none ${
+                view === v.key
+                  ? 'bg-brand-50 text-brand-600'
+                  : 'bg-transparent text-slate-600 hover:bg-slate-50'
               }`}
             >
               {v.label}
-            </button>
+            </TabButton>
           ))}
         </div>
       </div>
-      {tree.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-      {tree.error && <QueryError error={tree.error} />}
-      {tree.data && tree.data.people.length === 0 && (
+      {isLoadingTree && <CardSkeleton lines={6} label='Loading the tree' />}
+      {treeError && <QueryError error={treeError} />}
+      {tree && tree.people.length === 0 && (
         <p className='rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600'>
-          {view === 'department' && !tree.data.department
+          {view === 'department' && !tree.department
             ? "You're not in a department yet. Ask HR to add you to one."
             : 'Nobody to show here yet.'}
         </p>
       )}
-      {tree.data && tree.data.people.length > 0 && (
+      {tree && tree.people.length > 0 && (
         <div className='h-[70vh] min-h-96 overflow-hidden rounded-xl border border-slate-200'>
           <OrgChart
             key={view}
-            people={tree.data.people}
+            people={tree.people}
             meId={me.id}
             openTops={view === 'department'}
             onOpen={(id) => navigate(inPortal(me, orgEmployeeRoute(id)))}

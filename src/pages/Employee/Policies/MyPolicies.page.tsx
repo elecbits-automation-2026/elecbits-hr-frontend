@@ -1,11 +1,20 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { MyPolicy, PolicyCategory } from '@app-types/api.types';
-import { policiesApi } from '@services/api/policies.api';
+import type { MyPolicy, PolicyCategory } from '@typeDefs/services/api/policies.api.service.type';
+import * as policiesApi from '@services/api/policies.api.service';
 import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import { openFile } from '@utils/download';
+import {
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useAcknowledgePolicy } from '@hooks/Employee/Policies/mutation/useAcknowledgePolicy.hook';
+import { useMyPolicies } from '@hooks/Employee/Policies/query/useMyPolicies.hook';
 
 const CATEGORY_LABELS: Record<PolicyCategory, string> = {
   conduct: 'Conduct',
@@ -71,20 +80,14 @@ const stateChip = (p: MyPolicy) => {
  * policy with no document can still be signed, with a warning.
  */
 const AckModal = ({ policy, onClose }: { policy: MyPolicy; onClose: () => void }) => {
-  const queryClient = useQueryClient();
   const [read, setRead] = useState(false);
   const hasDoc = policy.hasDocument || Boolean(policy.docUrl);
   const [opened, setOpened] = useState(false);
   const mustOpen = hasDoc && !opened;
 
-  const ack = useMutation({
-    mutationFn: () => policiesApi.acknowledge(policy.id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['my-policies'] });
-      queryClient.invalidateQueries({ queryKey: ['hr-policy-tracker'] });
-      onClose();
-    },
-  });
+  const { acknowledgePolicy, isAcknowledgingPolicy, acknowledgePolicyError } = useAcknowledgePolicy(
+    policy.id,
+  );
 
   return (
     <ModalShell onClose={onClose}>
@@ -101,16 +104,15 @@ const AckModal = ({ policy, onClose }: { policy: MyPolicy; onClose: () => void }
         )}
         {policy.summary && <p className='mt-3 text-sm text-slate-600'>{policy.summary}</p>}
         {policy.hasDocument ? (
-          <button
-            type='button'
+          <LinkButton
             onClick={() => {
               setOpened(true);
-              void policiesApi.openDocument(policy.id);
+              void policiesApi.documentFile(policy.id).then(openFile);
             }}
-            className='mt-3 inline-block text-sm text-brand-600 hover:underline'
+            className='mt-3 inline-block hover:underline'
           >
             Open the document →
-          </button>
+          </LinkButton>
         ) : policy.docUrl ? (
           <a
             href={policy.docUrl}
@@ -128,18 +130,17 @@ const AckModal = ({ policy, onClose }: { policy: MyPolicy; onClose: () => void }
           </p>
         )}
 
-        <label
-          className={`mt-4 flex items-start gap-2 text-sm ${mustOpen ? 'text-slate-500' : 'text-slate-700'}`}
-        >
-          <input
-            type='checkbox'
-            checked={read}
-            disabled={mustOpen}
-            onChange={(e) => setRead(e.target.checked)}
-            className='mt-0.5'
-          />
-          I have read and understood this policy.
-        </label>
+        <CheckboxField
+          checked={read}
+          disabled={mustOpen}
+          onChange={(e) => setRead(e.target.checked)}
+          className='mt-4'
+          label={
+            <span className={mustOpen ? 'text-slate-500' : undefined}>
+              I have read and understood this policy.
+            </span>
+          }
+        />
         {mustOpen && (
           <p className='mt-1 text-xs text-slate-500'>Open the document first to acknowledge it.</p>
         )}
@@ -147,24 +148,20 @@ const AckModal = ({ policy, onClose }: { policy: MyPolicy; onClose: () => void }
           Only your name, the version and the time are recorded.
         </p>
 
-        {ack.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(ack.error)}</p>}
+        {acknowledgePolicyError && (
+          <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(acknowledgePolicyError)}</p>
+        )}
 
         <div className='mt-4 flex justify-end gap-2'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
+          <SecondaryButton onClick={onClose}>Not now</SecondaryButton>
+          <PrimaryButton
+            disabled={!read || mustOpen}
+            loading={isAcknowledgingPolicy}
+            loadingLabel='Signing…'
+            onClick={() => acknowledgePolicy(undefined, { onSuccess: onClose })}
           >
-            Not now
-          </button>
-          <button
-            type='button'
-            disabled={!read || mustOpen || ack.isPending}
-            onClick={() => ack.mutate()}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-          >
-            {ack.isPending ? 'Signing…' : 'Acknowledge'}
-          </button>
+            Acknowledge
+          </PrimaryButton>
         </div>
       </div>
     </ModalShell>
@@ -174,12 +171,9 @@ const AckModal = ({ policy, onClose }: { policy: MyPolicy; onClose: () => void }
 /** Own policy library: what applies, what's signed, what's waiting. */
 const MyPoliciesPage = () => {
   const [signing, setSigning] = useState<MyPolicy | null>(null);
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['my-policies'],
-    queryFn: policiesApi.mine,
-  });
+  const { policies: data, isLoadingPolicies: isLoading, policiesError: error } = useMyPolicies();
 
-  if (isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
+  if (isLoading) return <CardListSkeleton label='Loading policies' />;
   if (error) return <QueryError error={error} />;
 
   const all = data ?? [];
@@ -195,13 +189,13 @@ const MyPoliciesPage = () => {
             {waiting.length} {waiting.length === 1 ? 'policy is' : 'policies are'} waiting on you:{' '}
             {waiting.map((p) => p.title).join(', ')}
           </p>
-          <button
-            type='button'
+          <PrimaryButton
+            size='sm'
             onClick={() => setSigning(waiting[0]!)}
-            className='mt-2 rounded-md bg-amber-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700'
+            className='mt-2 bg-amber-700 py-1.5 hover:bg-amber-700'
           >
             Start with “{waiting[0]!.title}”
-          </button>
+          </PrimaryButton>
         </div>
       ) : (
         all.length > 0 && (
@@ -241,13 +235,12 @@ const MyPoliciesPage = () => {
                     )}
                     {p.summary && <p className='mt-0.5 text-xs text-slate-500'>{p.summary}</p>}
                     {p.hasDocument ? (
-                      <button
-                        type='button'
-                        onClick={() => void policiesApi.openDocument(p.id)}
-                        className='mt-0.5 inline-block text-xs text-brand-600 hover:underline'
+                      <LinkButton
+                        onClick={() => void policiesApi.documentFile(p.id).then(openFile)}
+                        className='mt-0.5 inline-block text-xs hover:underline'
                       >
                         Open the document →
-                      </button>
+                      </LinkButton>
                     ) : p.docUrl ? (
                       <a
                         href={p.docUrl}
@@ -264,13 +257,9 @@ const MyPoliciesPage = () => {
                   <div className='flex shrink-0 items-center gap-2'>
                     {stateChip(p)}
                     {p.ackRequired && p.ack.state !== 'ok' && (
-                      <button
-                        type='button'
-                        onClick={() => setSigning(p)}
-                        className='rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500'
-                      >
+                      <PrimaryButton size='sm' className='py-1.5' onClick={() => setSigning(p)}>
                         Read & acknowledge
-                      </button>
+                      </PrimaryButton>
                     )}
                   </div>
                 </div>

@@ -1,16 +1,15 @@
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
-import { attendanceApi } from '@services/api/attendance.api';
-import { leavesApi } from '@services/api/leaves.api';
-import { meApi } from '@services/api/me.api';
+import { TabButton } from '@components/Common/Buttons/Buttons.component';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
+import { useTeamLeaves } from '@hooks/Employee/MyTeam/query/useTeamLeaves.hook';
+import { useTeamWfh } from '@hooks/Employee/MyTeam/query/useTeamWfh.hook';
 import { tabsFor } from '@utils/sections';
 import Teammates from '@components/Employee/MyTeam/Teammates.component';
 import TeamAttendancePage from '@pages/Employee/Attendance/TeamAttendance.page';
 import TeamLeavesPage from '@pages/Employee/Leaves/TeamLeaves.page';
 import MyTeamPage from '@pages/Employee/MyTeam/MyTeam.page';
-
-type Tab = 'people' | 'attendance' | 'leave' | 'teammates';
+import type { Tab } from '@typeDefs/pages/Employee/MyTeam/TeamHub.page.type';
 
 /**
  * My team. Everyone sees their manager and teammates (read only). A manager
@@ -24,30 +23,22 @@ type Tab = 'people' | 'attendance' | 'leave' | 'teammates';
 const TeamHubPage = () => {
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const tabs = tabsFor(me.data, 'my-team') as { key: Tab; label: string }[];
+  const { me } = useMe();
+  const tabs = tabsFor(me, 'my-team') as { key: Tab; label: string }[];
   const first = tabs[0]?.key ?? 'teammates';
   const tab: Tab = tabs.some((t) => t.key === asked) ? (asked as Tab) : first;
   const has = (key: Tab) => tabs.some((t) => t.key === key);
 
   // What is waiting on me per tab, the same queries the tabs use (cached).
-  const leaves = useQuery({
-    queryKey: ['team-leaves'],
-    queryFn: leavesApi.listTeam,
-    enabled: has('leave'),
-  });
-  const wfh = useQuery({
-    queryKey: ['team-wfh'],
-    queryFn: attendanceApi.teamWfh,
-    enabled: has('attendance'),
-  });
+  const { teamLeaves: leaves } = useTeamLeaves(has('leave'));
+  const { teamWfh: wfh } = useTeamWfh(has('attendance'));
   const waiting: Record<Tab, number> = {
     people: 0,
     teammates: 0,
-    attendance: (wfh.data ?? []).filter(
+    attendance: (wfh ?? []).filter(
       (w) => w.status === 'pending' || w.status === 'partially_approved',
     ).length,
-    leave: (leaves.data ?? []).filter(
+    leave: (leaves ?? []).filter(
       (l) =>
         (l.status === 'pending' || l.status === 'partially_approved') &&
         l.rmRequired &&
@@ -61,15 +52,11 @@ const TeamHubPage = () => {
       {tabs.length > 1 && (
         <div className='flex flex-wrap gap-2'>
           {tabs.map((t) => (
-            <button
+            <TabButton
               key={t.key}
-              type='button'
+              active={tab === t.key}
               onClick={() => setParams(t.key === first ? {} : { tab: t.key }, { replace: true })}
-              className={`rounded-full px-3 py-1 text-sm ${
-                tab === t.key
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+              className='gap-0 rounded-full px-3 py-1 font-normal'
             >
               {t.label}
               {waiting[t.key] > 0 && (
@@ -81,7 +68,7 @@ const TeamHubPage = () => {
                   {waiting[t.key]}
                 </span>
               )}
-            </button>
+            </TabButton>
           ))}
         </div>
       )}

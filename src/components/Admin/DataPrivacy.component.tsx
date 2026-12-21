@@ -1,6 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
-
-import { privacyApi } from '@services/api/privacy.api';
+import { useDataRetention } from '@hooks/Admin/Privacy/query/useDataRetention.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 const Row = ({ label, count, cutoff }: { label: string; count: number; cutoff: string }) => (
@@ -22,11 +20,7 @@ const Row = ({ label, count, cutoff }: { label: string; count: number; cutoff: s
  * `sensitive.read`.
  */
 const DataPrivacy = () => {
-  const preview = useQuery({
-    queryKey: ['admin-privacy-retention'],
-    queryFn: privacyApi.retention,
-  });
-  const p = preview.data;
+  const { retention: p, retentionError } = useDataRetention();
 
   return (
     <section
@@ -47,9 +41,9 @@ const DataPrivacy = () => {
           </span>
         )}
       </div>
-      {preview.error && (
+      {retentionError && (
         <p role='alert' className='mt-2 text-sm text-red-700'>
-          {apiErrorMessage(preview.error)}
+          {apiErrorMessage(retentionError)}
         </p>
       )}
       {p && (

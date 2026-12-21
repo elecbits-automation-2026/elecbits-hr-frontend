@@ -1,15 +1,9 @@
-import type { DailyKpiRow, TeamCareerRow, TeamMember } from '@app-types/api.types';
+import type { TeamCareerRow } from '@typeDefs/services/api/career.api.service.type';
+import type { DailyKpiRow } from '@typeDefs/services/api/dailyKpi.api.service.type';
+import type { TeamMember } from '@typeDefs/services/api/me.api.service.type';
+import type { Ranked } from '@typeDefs/components/Employee/MyTeam/talkNext.type';
 
 const DAY_MS = 86_400_000;
-
-export interface Ranked {
-  member: TeamMember;
-  score: number;
-  reasons: string[];
-  attainment: number | null;
-  recognitions: number;
-  hasTrack: boolean;
-}
 
 /**
  * Who to talk to next (learner, 2026-11-16): each report scored from what is

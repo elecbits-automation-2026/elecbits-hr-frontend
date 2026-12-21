@@ -1,9 +1,8 @@
-import { useQueries } from '@tanstack/react-query';
-
-import type { PayrollRun } from '@app-types/api.types';
+import type { PayrollRun } from '@typeDefs/services/api/payroll.api.service.type';
 import { inrFull, inrShort } from '@components/Common/Charts/chartColors';
 import ColumnChart from '@components/Common/Charts/ColumnChart.component';
-import { payrollApi } from '@services/api/payroll.api';
+import { usePayrollRunDetails } from '@hooks/Pr/Payroll/query/usePayrollRunDetails.hook';
+import { CardSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import { payslipLines } from '@utils/payslipLines';
 
 const monthLabel = (ym: string, style: 'short' | 'long') =>
@@ -25,13 +24,7 @@ const PayrollTrend = ({ runs }: { runs: PayrollRun[] }) => {
     .slice(-12);
   const drafts = runs.filter((r) => r.status === 'draft').length;
 
-  const details = useQueries({
-    queries: closed.map((r) => ({
-      queryKey: ['payroll-run', r.id],
-      queryFn: () => payrollApi.getRun(r.id),
-      staleTime: 5 * 60_000,
-    })),
-  });
+  const { runDetails, isLoadingRunDetails } = usePayrollRunDetails(closed);
 
   if (closed.length < 2) {
     return (
@@ -40,12 +33,12 @@ const PayrollTrend = ({ runs }: { runs: PayrollRun[] }) => {
       </p>
     );
   }
-  if (details.some((d) => d.isLoading)) {
-    return <p className='text-sm text-slate-500'>Loading the trend…</p>;
+  if (isLoadingRunDetails) {
+    return <CardSkeleton lines={4} label='Loading the trend' />;
   }
 
   const points = closed.map((r, i) => {
-    const slips = details[i]?.data?.payslips ?? [];
+    const slips = runDetails[i]?.payslips ?? [];
     let gross = 0;
     let deductions = 0;
     for (const s of slips) {

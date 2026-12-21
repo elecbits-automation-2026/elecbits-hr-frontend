@@ -5,13 +5,10 @@
  * Don't set scrollbar-width / scrollbar-color in WebKit browsers: Chrome 121+
  * ignores ::-webkit-scrollbar when those are present on the same element.
  */
+/* Palette variables, not hex: the dark theme re-steps the slate scale, so the thumb follows it. */
 :root {
-  --scrollbar-thumb: #e1e6ec;
-  --scrollbar-thumb-hover: #cfd6de;
-}
-:root[data-theme='dark'] {
-  --scrollbar-thumb: #3a4250;
-  --scrollbar-thumb-hover: #4b5563;
+  --scrollbar-thumb: var(--color-slate-200);
+  --scrollbar-thumb-hover: var(--color-slate-300);
 }
 
 *::-webkit-scrollbar {
@@ -42,8 +39,8 @@
   background: transparent;
 }
 
-/* Firefox (no ::-webkit-scrollbar support). */
-@supports not selector(::-webkit-scrollbar) {
+/* Firefox only: Chrome ignores ::-webkit-scrollbar when scrollbar-width is set. */
+@supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thumb) transparent;

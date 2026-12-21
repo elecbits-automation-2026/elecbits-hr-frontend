@@ -1,4 +1,4 @@
-import type { AttendanceDay } from '@app-types/api.types';
+import type { AttendanceDay } from '@typeDefs/services/api/attendance.api.service.type';
 
 /** Credit per classified day: full 1, half 0.5; days that do not count are null. */
 export const credit = (d: AttendanceDay): number | null => {

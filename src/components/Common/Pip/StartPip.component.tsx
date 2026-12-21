@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { pipApi } from '@services/api/pip.api';
+import {
+  LinkButton,
+  PrimaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import { useCreatePip } from '@hooks/Common/Pip/mutation/useCreatePip.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 const inputClass =
@@ -12,27 +18,11 @@ const inputClass =
  * start date. It runs 60 days from the start; the employee and HR are told.
  */
 const StartPip = ({ employeeId, onDone }: { employeeId: string; onDone: () => void }) => {
-  const queryClient = useQueryClient();
   const [reason, setReason] = useState('');
   const [support, setSupport] = useState('');
   const [startOn, setStartOn] = useState(new Date().toLocaleDateString('en-CA'));
   const [targets, setTargets] = useState([{ title: '', measure: '' }]);
-  const create = useMutation({
-    mutationFn: () =>
-      pipApi.create({
-        employeeId,
-        reason: reason.trim(),
-        support: support.trim(),
-        startOn,
-        targets: targets
-          .map((t) => ({ title: t.title.trim(), measure: t.measure.trim() }))
-          .filter((t) => t.title || t.measure),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['pips'] });
-      onDone();
-    },
-  });
+  const { createPip, isCreatingPip, createPipError } = useCreatePip({ onSuccess: onDone });
   const filled = targets.filter((t) => t.title.trim().length >= 3 && t.measure.trim().length >= 3);
   const ready =
     reason.trim().length >= 10 && support.trim().length >= 10 && filled.length >= 1 && !!startOn;
@@ -45,89 +35,88 @@ const StartPip = ({ employeeId, onDone }: { employeeId: string; onDone: () => vo
         Runs for 60 days from the start date. It starts straight away, the employee and HR get a
         bell. At the end you record passed, one 30-day extension, or not passed.
       </p>
-      <label className='block text-xs font-medium text-slate-600'>
-        Why a PIP
-        <textarea
-          rows={3}
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          className={`mt-1 ${inputClass}`}
-        />
-      </label>
+      <TextareaField
+        label='Why a PIP'
+        rows={3}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
       <div className='space-y-2'>
         <p className='text-xs font-medium text-slate-600'>Targets (measurable)</p>
         {targets.map((t, i) => (
           <div key={i} className='flex flex-wrap gap-2'>
-            <input
+            <InputField
               aria-label='Target'
               value={t.title}
               onChange={(e) => setTarget(i, 'title', e.target.value)}
               placeholder='Target'
-              className={`min-w-[12rem] flex-1 ${inputClass}`}
+              className='min-w-[12rem] flex-1'
+              inputClassName={inputClass}
             />
-            <input
+            <InputField
               aria-label='How it is measured'
               value={t.measure}
               onChange={(e) => setTarget(i, 'measure', e.target.value)}
               placeholder='How it is measured'
-              className={`min-w-[12rem] flex-1 ${inputClass}`}
+              className='min-w-[12rem] flex-1'
+              inputClassName={inputClass}
             />
             {targets.length > 1 && (
-              <button
-                type='button'
+              <SubtleLinkButton
                 onClick={() => setTargets(targets.filter((_, j) => j !== i))}
-                className='text-xs text-slate-500 hover:text-red-600'
+                className='text-xs hover:text-red-600'
               >
                 Remove
-              </button>
+              </SubtleLinkButton>
             )}
           </div>
         ))}
         {targets.length < 10 && (
-          <button
-            type='button'
+          <LinkButton
             onClick={() => setTargets([...targets, { title: '', measure: '' }])}
-            className='text-xs text-brand-700 hover:underline'
+            className='text-xs text-brand-700 hover:text-brand-700 hover:underline'
           >
             + Add a target
-          </button>
+          </LinkButton>
         )}
       </div>
-      <label className='block text-xs font-medium text-slate-600'>
-        Support you will give
-        <textarea
-          rows={2}
-          value={support}
-          onChange={(e) => setSupport(e.target.value)}
-          className={`mt-1 ${inputClass}`}
-        />
-      </label>
-      <label className='block text-xs font-medium text-slate-600'>
-        Starts on
-        <input
-          type='date'
-          value={startOn}
-          onChange={(e) => setStartOn(e.target.value)}
-          className={`mt-1 w-44 ${inputClass}`}
-        />
-      </label>
-      {create.error && <p className='text-xs text-red-600'>{apiErrorMessage(create.error)}</p>}
+      <TextareaField
+        label='Support you will give'
+        rows={2}
+        value={support}
+        onChange={(e) => setSupport(e.target.value)}
+      />
+      <InputField
+        label='Starts on'
+        type='date'
+        value={startOn}
+        onChange={(e) => setStartOn(e.target.value)}
+        inputClassName='w-44'
+      />
+      {createPipError && <p className='text-xs text-red-600'>{apiErrorMessage(createPipError)}</p>}
       <div className='flex gap-2'>
-        <button
-          type='button'
-          disabled={!ready || create.isPending}
-          onClick={() => create.mutate()}
-          className='rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+        <PrimaryButton
+          size='sm'
+          loading={isCreatingPip}
+          disabled={!ready}
+          onClick={() =>
+            createPip({
+              employeeId,
+              reason: reason.trim(),
+              support: support.trim(),
+              startOn,
+              targets: targets
+                .map((t) => ({ title: t.title.trim(), measure: t.measure.trim() }))
+                .filter((t) => t.title || t.measure),
+            })
+          }
+          className='py-1.5'
         >
           Start the PIP
-        </button>
-        <button
-          type='button'
-          onClick={onDone}
-          className='text-xs text-slate-500 hover:text-slate-600'
-        >
+        </PrimaryButton>
+        <SubtleLinkButton onClick={onDone} className='text-xs hover:text-slate-600'>
           Cancel
-        </button>
+        </SubtleLinkButton>
       </div>
     </div>
   );

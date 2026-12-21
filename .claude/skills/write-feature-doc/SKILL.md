@@ -24,11 +24,11 @@ Every path, endpoint and permission key in the doc must come from a file you ope
 
 1. **Routes.** `src/routes/routes.index.tsx`: every URL, its page and its shell (Employee, HR,
    Admin).
-2. **Navigation.** `nav.constants.ts` (`EMPLOYEE_NAV`, `HR_NAV` with `needs`, `ADMIN_NAV`),
+2. **Navigation.** the backend's `me.navigation.ts` (the page catalogue with `needs`; `sidebar.constants.ts` holds only the employee menu headings),
    `documentTitles.constants.ts`, and the bell links the backend sends for it.
 3. **UI.** The pages, then the components they render. Walk the screen as a user would: tabs,
    filters, buttons, dialogs, what each action does, empty and no-access states.
-4. **Data.** The API object in `src/services/api/<feature>.api.ts` (method + path), the query
+4. **Data.** The service in `src/services/api/<feature>.api.service.ts` with its paths in `<feature>.api.constants.ts`, the hooks in `src/hooks/<Section>/<Feature>/`, the query
    keys and what each mutation invalidates.
 5. **Access.** The `needs` for HR pages, `holds` / `holdsAny` checks in the screen, and the backend gate
    of each call (`../elecbits-hr-backend/src/features/<feature>/<feature>.routes.ts`).
@@ -59,7 +59,7 @@ Every path, endpoint and permission key in the doc must come from a file you ope
 ## Implementation
 
 - **Pages / components:** …
-- **API:** `src/services/api/x.api.ts`: `GET /x`, `POST /x/{id}/decide`, …
+- **API:** `src/services/api/x.api.service.ts`: `GET /x`, `POST /x/{id}/decide`, …
 - **State:** query keys and what invalidates what.
 
 ## Known gaps

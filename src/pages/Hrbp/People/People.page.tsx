@@ -1,38 +1,40 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 
-import type { Employee } from '@app-types/api.types';
-import FeedbackModal, {
-  type FeedbackDraft,
-} from '@components/Employee/Home/FeedbackModal.component';
-import PersonSheet, { type SheetPerson } from '@components/Employee/MyTeam/PersonSheet.component';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
+import FeedbackModal from '@components/Employee/Home/FeedbackModal.component';
+import type { FeedbackDraft } from '@typeDefs/components/Employee/Home/FeedbackModal.component.type';
+import PersonSheet from '@components/Employee/MyTeam/PersonSheet.component';
+import type { SheetPerson } from '@typeDefs/components/Employee/MyTeam/PersonSheet.component.type';
 import AddEmployeeModal from '@components/Hrbp/People/AddEmployeeModal.component';
 import EditEmployeeModal from '@components/Hrbp/People/EditEmployeeModal.component';
 import ImportEmployeesModal from '@components/Hrbp/People/ImportEmployeesModal.component';
+import OnboardingDashboard from '@components/Hrbp/People/OnboardingDashboard.component';
+import PersonDocumentsModal from '@components/Hrbp/People/PersonDocumentsModal.component';
 import IncompleteRecords from '@components/Hrbp/People/IncompleteRecords.component';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import EmploymentTable from '@components/Hrbp/People/EmploymentTable.component';
-import OnboardingDashboard from '@components/Hrbp/People/OnboardingDashboard.component';
-import PersonDocumentsModal from '@components/Hrbp/People/PersonDocumentsModal.component';
 import PeopleAnalytics from '@components/Hrbp/People/PeopleAnalytics.component';
 import PeopleFilters from '@components/Hrbp/People/PeopleFilters.component';
-import {
-  applyPeopleFilter,
-  EMPTY_FILTER,
-  type PeopleFilter,
-} from '@components/Hrbp/People/peopleFilter';
+import { applyPeopleFilter, EMPTY_FILTER } from '@components/Hrbp/People/peopleFilter';
+import type { PeopleFilter } from '@typeDefs/components/Hrbp/People/peopleFilter.type';
 import { ProbationReviews } from '@components/Common/Probation/Probation.component';
-import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
+import {
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import { ADMIN_ACCESS_ROUTE } from '@constants/Common/navigation/routes.constants';
-import { attendanceApi } from '@services/api/attendance.api';
-import { employeesApi } from '@services/api/employees.api';
-import { meApi } from '@services/api/me.api';
-import { apiErrorMessage } from '@utils/apiError';
+import { useOrgMonthAttendance } from '@hooks/Hrbp/Attendance/query/useOrgMonthAttendance.hook';
+import { useIssueClaimLink } from '@hooks/Hrbp/People/mutation/useIssueClaimLink.hook';
+import { useEmployees } from '@hooks/Hrbp/People/query/useEmployees.hook';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
+import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 import { holds, tabsFor } from '@utils/sections';
+import type { PeopleTab } from '@typeDefs/pages/Hrbp/People/People.page.type';
+import { apiErrorMessage } from '@utils/apiError';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-
-type PeopleTab = 'roster' | 'employment' | 'analytics' | 'onboarding';
 
 const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
 
@@ -64,45 +66,39 @@ const PeoplePage = () => {
   const [documentsOf, setDocumentsOf] = useState<Employee | null>(null);
   const [tab, setTab] = useState<PeopleTab>('roster');
   const [filter, setFilter] = useState<PeopleFilter>(EMPTY_FILTER);
-  const {
-    data: employees,
-    isLoading,
-    error,
-  } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
+  const { employees, isLoadingEmployees: isLoading, employeesError: error } = useEmployees();
   // Admin (Owner / SuperAdmin) decides access requests, so never raises one,
   // they give the person access directly (Roles & access).
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
-  const isAdmin = me.data?.portalType === 'admin';
-  const canSeeDocuments = !!me.data && holds(me.data, PERMISSIONS.EMPLOYEE_DOCUMENT.VIEW);
+  const { me } = useMe(null);
+  const isAdmin = me?.portalType === 'admin';
+  const canSeeDocuments = !!me && holds(me, PERMISSIONS.EMPLOYEE_DOCUMENT.VIEW);
   // Which tabs show comes from the server (me.navigation, 'hr-people').
   const tabs = useMemo(
-    () => tabsFor(me.data, 'hr-people').map((t) => ({ key: t.key as PeopleTab, label: t.label })),
-    [me.data],
+    () => tabsFor(me, 'hr-people').map((t) => ({ key: t.key as PeopleTab, label: t.label })),
+    [me],
   );
   // Same key as the HR Attendance page (zone filter ''), the cache is shared.
-  const orgAttendance = useQuery({
-    queryKey: ['org-attendance', month, ''],
-    queryFn: () => attendanceApi.org(month),
-  });
+  const { orgAttendance } = useOrgMonthAttendance(month);
 
-  const claimLink = useMutation({
-    mutationFn: employeesApi.issueClaimLink,
-    onSuccess: async ({ token }, employeeId) => {
-      const link = `${window.location.origin}/auth?claim=${token}`;
-      try {
-        await navigator.clipboard.writeText(link);
-        setCopiedFor(employeeId);
-        setTimeout(() => setCopiedFor(null), 2500);
-      } catch {
-        // Clipboard unavailable, show the link so it can be copied by hand.
-        window.prompt?.('Copy the invite link:', link);
-      }
-    },
-  });
+  const { issueClaimLink, isIssuingClaimLink, claimLinkError } = useIssueClaimLink();
+  const sendClaimLink = (employeeId: string) =>
+    issueClaimLink(employeeId, {
+      onSuccess: async ({ token }) => {
+        const link = `${window.location.origin}/auth?claim=${token}`;
+        try {
+          await navigator.clipboard.writeText(link);
+          setCopiedFor(employeeId);
+          setTimeout(() => setCopiedFor(null), 2500);
+        } catch {
+          // Clipboard unavailable, show the link so it can be copied by hand.
+          window.prompt?.('Copy the invite link:', link);
+        }
+      },
+    });
 
   const filtered = applyPeopleFilter(employees ?? [], filter);
 
-  if (isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
+  if (isLoading) return <TableSkeleton columns={7} label='Loading people' />;
   if (error) return <QueryError error={error} />;
 
   return (
@@ -110,20 +106,8 @@ const PeoplePage = () => {
       <div className='flex items-center justify-between'>
         <h1 className='text-2xl font-semibold text-slate-800'>People</h1>
         <div className='flex gap-2'>
-          <button
-            type='button'
-            onClick={() => setImporting(true)}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Import CSV
-          </button>
-          <button
-            type='button'
-            onClick={() => setAdding(true)}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
-          >
-            Add employee
-          </button>
+          <SecondaryButton onClick={() => setImporting(true)}>Import CSV</SecondaryButton>
+          <PrimaryButton onClick={() => setAdding(true)}>Add employee</PrimaryButton>
         </div>
       </div>
       {adding && <AddEmployeeModal onClose={() => setAdding(false)} />}
@@ -151,8 +135,8 @@ const PeoplePage = () => {
         <>
           <IncompleteRecords />
           <ProbationReviews title='Probation reviews' hr />
-          {claimLink.error && (
-            <p className='text-sm text-red-600'>{apiErrorMessage(claimLink.error)}</p>
+          {claimLinkError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(claimLinkError)}</p>
           )}
           <div className='overflow-hidden rounded-xl border border-slate-200 bg-white'>
             <div className='overflow-x-auto'>
@@ -191,27 +175,25 @@ const PeoplePage = () => {
                         </td>
                         <td className='px-4 py-3 text-slate-500'>{employee.status}</td>
                         <td className='space-x-3 whitespace-nowrap px-4 py-3 text-right'>
-                          <button
-                            type='button'
+                          <LinkButton
                             onClick={(e) => {
                               e.stopPropagation();
                               setEditing(employee);
                             }}
-                            className='text-xs text-brand-600 hover:text-brand-500'
+                            className='text-xs'
                           >
                             Edit
-                          </button>
+                          </LinkButton>
                           {canSeeDocuments && (
-                            <button
-                              type='button'
+                            <LinkButton
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setDocumentsOf(employee);
                               }}
-                              className='text-xs text-brand-600 hover:text-brand-500'
+                              className='text-xs'
                             >
                               Documents
-                            </button>
+                            </LinkButton>
                           )}
                           {openable && isAdmin && (
                             <Link
@@ -223,17 +205,16 @@ const PeoplePage = () => {
                             </Link>
                           )}
                           {employee.status === 'invited' && (
-                            <button
-                              type='button'
-                              disabled={claimLink.isPending}
+                            <LinkButton
+                              disabled={isIssuingClaimLink}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                claimLink.mutate(employee.id);
+                                sendClaimLink(employee.id);
                               }}
-                              className='text-xs text-brand-600 hover:text-brand-500 disabled:opacity-50'
+                              className='text-xs'
                             >
                               {copiedFor === employee.id ? 'Link copied!' : 'Invite link'}
-                            </button>
+                            </LinkButton>
                           )}
                         </td>
                       </tr>
@@ -263,7 +244,7 @@ const PeoplePage = () => {
       {person && (
         <PersonSheet
           member={person}
-          days={(orgAttendance.data ?? []).find((m) => m.employee.id === person.id)?.days ?? []}
+          days={(orgAttendance ?? []).find((m) => m.employee.id === person.id)?.days ?? []}
           onClose={() => setPerson(null)}
           onNote={(m) => {
             setPerson(null);
@@ -276,12 +257,8 @@ const PeoplePage = () => {
         />
       )}
       {draft && <FeedbackModal draft={draft} onClose={() => setDraft(null)} />}
-      {documentsOf && me.data && (
-        <PersonDocumentsModal
-          me={me.data}
-          employee={documentsOf}
-          onClose={() => setDocumentsOf(null)}
-        />
+      {documentsOf && me && (
+        <PersonDocumentsModal me={me} employee={documentsOf} onClose={() => setDocumentsOf(null)} />
       )}
       {editing && <EditEmployeeModal employee={editing} onClose={() => setEditing(null)} />}
     </div>

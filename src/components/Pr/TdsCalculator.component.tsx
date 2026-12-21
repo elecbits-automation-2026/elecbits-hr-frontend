@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { TdsEstimate } from '@app-types/api.types';
-import { payrollApi } from '@services/api/payroll.api';
+import type { TdsEstimate } from '@typeDefs/services/api/payroll.api.service.type';
+import { useTdsEstimates } from '@hooks/Pr/Payroll/query/useTdsEstimates.hook';
+import { useUpdateTds } from '@hooks/Pr/Payroll/mutation/useUpdateTds.hook';
+import { PrimaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import { apiErrorMessage } from '@utils/apiError';
 
 const money = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -14,29 +17,19 @@ const money = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 
  * the number every new draft run picks up.
  */
 const TdsCalculator = () => {
-  const queryClient = useQueryClient();
   const [cnpsDraft, setCnpsDraft] = useState<Record<string, string>>({});
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['payroll-tds'],
-    queryFn: payrollApi.tdsEstimates,
-  });
-
-  const update = useMutation({
-    mutationFn: ({
-      employeeId,
-      input,
-    }: {
-      employeeId: string;
-      input: { tdsAmount?: number; cnpsPercent?: number };
-    }) => payrollApi.updateTds(employeeId, input),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['payroll-tds'] }),
-  });
+  const {
+    tdsEstimates: data,
+    isLoadingTdsEstimates: isLoading,
+    tdsEstimatesError: error,
+  } = useTdsEstimates();
+  const { updateTds, isUpdatingTds, updateTdsError } = useUpdateTds();
 
   const commitCnps = (row: TdsEstimate) => {
     const draft = cnpsDraft[row.employee.id];
     if (draft === undefined || Number(draft) === row.cnpsPercent) return;
-    update.mutate({ employeeId: row.employee.id, input: { cnpsPercent: Number(draft) } });
+    updateTds({ employeeId: row.employee.id, input: { cnpsPercent: Number(draft) } });
     setCnpsDraft((d) => {
       const { [row.employee.id]: _, ...rest } = d;
       void _;
@@ -52,9 +45,9 @@ const TdsCalculator = () => {
         just above the ₹12L rebate line, tax never exceeds the income above it. “Apply” writes the
         revised monthly TDS onto the salary record, every new draft run picks it up.
       </p>
-      {isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
+      {isLoading && <TableSkeleton columns={8} label='Loading TDS estimates' />}
       {error && <p className='text-sm text-red-600'>{apiErrorMessage(error)}</p>}
-      {update.error && <p className='text-sm text-red-600'>{apiErrorMessage(update.error)}</p>}
+      {updateTdsError && <p className='text-sm text-red-600'>{apiErrorMessage(updateTdsError)}</p>}
       {data && (
         <div className='overflow-x-auto'>
           <table className='w-full text-left text-sm'>
@@ -110,7 +103,7 @@ const TdsCalculator = () => {
                     <td className='py-2 pr-3 text-right'>{money(r.ctc)}</td>
                     <td className='py-2 pr-3 text-right'>{r.fyMonths}</td>
                     <td className='py-2 pr-3 text-right'>
-                      <input
+                      <InputField
                         aria-label='CNPS %'
                         type='number'
                         min={0}
@@ -124,7 +117,8 @@ const TdsCalculator = () => {
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                         }}
-                        className='w-16 rounded-md border border-slate-200 px-1 py-0.5 text-right text-sm'
+                        className='inline-block'
+                        inputClassName='w-16 border-slate-200 px-1 py-0.5 text-right'
                       />
                     </td>
                     <td className='py-2 pr-3 text-right text-slate-500'>
@@ -161,19 +155,19 @@ const TdsCalculator = () => {
                     </td>
                     <td className='py-2 text-right'>
                       {stale && (
-                        <button
-                          type='button'
-                          disabled={update.isPending}
+                        <PrimaryButton
+                          size='sm'
+                          loading={isUpdatingTds}
                           onClick={() =>
-                            update.mutate({
+                            updateTds({
                               employeeId: r.employee.id,
                               input: { tdsAmount: r.revisedTdsPerMonth },
                             })
                           }
-                          className='rounded-md bg-brand-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+                          className='px-2.5'
                         >
                           Apply ₹{money(r.revisedTdsPerMonth)}
-                        </button>
+                        </PrimaryButton>
                       )}
                     </td>
                   </tr>

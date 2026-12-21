@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
 import {
   HR_ONBOARDING_ROUTE,
@@ -14,10 +13,14 @@ import {
   TEAM_LEAVES_ROUTE,
 } from '@constants/Common/navigation/routes.constants';
 import TeamInsights from '@components/Employee/Home/TeamInsights.component';
-import { attendanceApi } from '@services/api/attendance.api';
-import { feedbackApi } from '@services/api/feedback.api';
-import { leavesApi } from '@services/api/leaves.api';
-import { meApi } from '@services/api/me.api';
+import { CardListSkeleton, TextSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useMyAttendance } from '@hooks/Employee/Attendance/query/useMyAttendance.hook';
+import { useMyWfh } from '@hooks/Employee/Attendance/query/useMyWfh.hook';
+import { useHolidays } from '@hooks/Employee/Home/query/useHolidays.hook';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
+import { useMyFeedback } from '@hooks/Employee/Home/query/useMyFeedback.hook';
+import { useLeaveBalances } from '@hooks/Employee/Leaves/query/useLeaveBalances.hook';
+import { useMyLeaves } from '@hooks/Employee/Leaves/query/useMyLeaves.hook';
 import { canOpenPage, hasTab } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
@@ -66,34 +69,28 @@ const HomePage = () => {
   const month = currentMonth();
   const year = Number(month.slice(0, 4));
 
-  const { data: me, isLoading, error } = useQuery({ queryKey: ['me'], queryFn: meApi.get });
-  const attendance = useQuery({
-    queryKey: ['my-attendance', month],
-    queryFn: () => attendanceApi.me(month),
-  });
-  const balances = useQuery({ queryKey: ['leave-balances'], queryFn: () => leavesApi.balances() });
-  const myLeaves = useQuery({ queryKey: ['my-leaves'], queryFn: leavesApi.listMine });
-  const myWfh = useQuery({ queryKey: ['my-wfh'], queryFn: attendanceApi.myWfh });
-  const holidays = useQuery({
-    queryKey: ['holidays', year],
-    queryFn: () => attendanceApi.holidays(year),
-  });
-  const notes = useQuery({ queryKey: ['feedback-mine'], queryFn: feedbackApi.mine });
-  if (isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (error) return <QueryError error={error} />;
+  const { me, isLoadingMe, meError } = useMe(null);
+  const { attendance } = useMyAttendance(month);
+  const { balances } = useLeaveBalances();
+  const { myLeaves } = useMyLeaves();
+  const { myWfh } = useMyWfh();
+  const { holidays } = useHolidays(year);
+  const { myFeedback: notes } = useMyFeedback();
+  if (isLoadingMe) return <CardListSkeleton count={3} label='Loading your home page' />;
+  if (meError) return <QueryError error={meError} />;
   if (!me) return null;
 
-  const today = attendance.data?.today ?? null;
-  const summary = attendance.data?.summary;
+  const today = attendance?.today ?? null;
+  const summary = attendance?.summary;
   const live = ['pending', 'partially_approved'];
   const myOpenRequests =
-    (myLeaves.data ?? []).filter((l) => live.includes(l.status)).length +
-    (myWfh.data ?? []).filter((w) => live.includes(w.status)).length;
-  const upcomingHolidays = (holidays.data ?? []).filter((h) => h.date >= todayStr()).slice(0, 3);
-  const nextLeave = (myLeaves.data ?? [])
+    (myLeaves ?? []).filter((l) => live.includes(l.status)).length +
+    (myWfh ?? []).filter((w) => live.includes(w.status)).length;
+  const upcomingHolidays = (holidays ?? []).filter((h) => h.date >= todayStr()).slice(0, 3);
+  const nextLeave = (myLeaves ?? [])
     .filter((l) => l.status === 'approved' && l.startDate >= todayStr())
     .sort((a, b) => a.startDate.localeCompare(b.startDate))[0];
-  const remaining = (type: string) => balances.data?.find((b) => b.type === type)?.remaining ?? '-';
+  const remaining = (type: string) => balances?.find((b) => b.type === type)?.remaining ?? '-';
 
   const subtitleParts = [
     me.designation,
@@ -146,7 +143,7 @@ const HomePage = () => {
                 <b className={summary.absent > 0 ? 'text-red-600' : ''}>{summary.absent}</b> absent
               </>
             ) : (
-              'Loading…'
+              <TextSkeleton className='h-3 w-40' />
             )}
           </div>
         </StatCard>
@@ -275,11 +272,11 @@ const HomePage = () => {
             Access is visible where it's managed, the Admin console. */}
       </div>
 
-      {(notes.data?.length ?? 0) > 0 && (
+      {(notes?.length ?? 0) > 0 && (
         <div className='rounded-xl border border-slate-200 bg-white p-5'>
           <h2 className='text-sm font-semibold text-slate-700'>Notes from your manager</h2>
           <ul className='mt-3 space-y-3'>
-            {(notes.data ?? []).slice(0, 5).map((n) => (
+            {(notes ?? []).slice(0, 5).map((n) => (
               <li key={n.id} className='text-sm'>
                 <div className='flex items-baseline gap-2'>
                   <span

@@ -10,6 +10,7 @@ import { apiErrorCode, apiErrorMessage, isForbidden } from '@utils/apiError';
  * Admin can give; ADMIN_ONLY means the Owner / SuperAdmins alone.
  */
 const QueryError = ({ error, compact = false }: { error: unknown; compact?: boolean }) => {
+  if (!error) return null;
   if (isForbidden(error)) {
     return (
       <div

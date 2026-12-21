@@ -25,7 +25,7 @@ Runs the house review on a pull request, a branch, or the working tree.
        screen showing the data, a `setQueryData` with a partial shape;
      - a button that can double-submit, a missing loading, error or empty state, a read of
        `undefined`;
-     - an HR page whose `needs` in `nav.constants.ts` don't match the backend gate; Admin
+     - an HR page whose `needs` in the backend's `me.navigation.ts` don't match the backend gate; Admin
        features (roles & access, audit log, invites, org settings) outside the Admin shell;
      - `dangerouslySetInnerHTML`, unsafe `href`s, an open redirect, the token sent elsewhere;
      - user-facing copy with an em dash, jargon, permission keys or error codes;

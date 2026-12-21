@@ -1,4 +1,4 @@
-import type { ReimbursementClaim } from '@app-types/api.types';
+import type { ReimbursementClaim } from '@typeDefs/services/api/reimbursements.api.service.type';
 
 /** Plain names and status chips for reimbursement claims. */
 export const CATEGORY_LABELS: Record<ReimbursementClaim['category'], string> = {

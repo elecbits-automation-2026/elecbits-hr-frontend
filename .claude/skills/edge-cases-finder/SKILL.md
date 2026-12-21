@@ -11,7 +11,7 @@ Find what the change doesn't handle yet, with evidence from the code.
 
 1. **Read the change.** `git diff` (and `git diff origin/main...HEAD` for committed work), plus
    untracked files. Then read each touched page and component in full, and where the page is
-   mounted in `src/routes/routes.index.tsx` and listed in `nav.constants.ts`.
+   mounted in `src/routes/{employee,hr,admin}.routes.tsx` and listed in the backend's `me.navigation.ts`.
 2. **List the cases** from the groups below that apply. Skip groups that can't apply and say
    which.
 3. **Check each case in the code.** "Handled" needs a place: the guard, the `enabled` flag, the

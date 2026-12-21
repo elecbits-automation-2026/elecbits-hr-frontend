@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import { emailApi } from '@services/api/email.api';
+import { SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import { useRetryFailedEmails } from '@hooks/Admin/Email/mutation/useRetryFailedEmails.hook';
+import { useSendTestEmail } from '@hooks/Admin/Email/mutation/useSendTestEmail.hook';
+import { useEmailStatus } from '@hooks/Admin/Email/query/useEmailStatus.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 /** One count in the stats row. */
@@ -23,12 +24,10 @@ const Stat = ({ label, value, warn = false }: { label: string; value: number; wa
  * checked before HR emails are turned on in Settings → Email delivery.
  */
 const EmailDelivery = () => {
-  const queryClient = useQueryClient();
-  const status = useQuery({ queryKey: ['admin-email'], queryFn: emailApi.status });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin-email'] });
-  const retry = useMutation({ mutationFn: emailApi.retryFailed, onSettled: refresh });
-  const test = useMutation({ mutationFn: emailApi.sendTest });
-  const s = status.data;
+  const { emailStatus: s, emailStatusError } = useEmailStatus();
+  const { retryFailedEmails, isRetryingEmails, retryResult, retryEmailsError } =
+    useRetryFailedEmails();
+  const { sendTestEmail, isSendingTestEmail, testEmailResult, testEmailError } = useSendTestEmail();
 
   return (
     <div className='rounded-xl border border-slate-200 bg-white p-5'>
@@ -53,7 +52,9 @@ const EmailDelivery = () => {
           </div>
         )}
       </div>
-      {status.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(status.error)}</p>}
+      {emailStatusError && (
+        <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(emailStatusError)}</p>
+      )}
 
       {s && (
         <>
@@ -83,38 +84,42 @@ const EmailDelivery = () => {
           </div>
 
           <div className='mt-3 flex flex-wrap items-center gap-2'>
-            <button
-              type='button'
-              disabled={test.isPending}
-              onClick={() => test.mutate()}
-              className='rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+            <SecondaryButton
+              size='sm'
+              loading={isSendingTestEmail}
+              loadingLabel='Sending…'
+              onClick={() => sendTestEmail()}
+              className='font-medium'
             >
-              {test.isPending ? 'Sending…' : 'Send test email to me'}
-            </button>
+              Send test email to me
+            </SecondaryButton>
             {s.failed > 0 && (
-              <button
-                type='button'
-                disabled={retry.isPending}
-                onClick={() => retry.mutate()}
-                className='rounded-md border border-slate-300 px-3 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+              <SecondaryButton
+                size='sm'
+                loading={isRetryingEmails}
+                loadingLabel='Retrying…'
+                onClick={() => retryFailedEmails()}
+                className='font-medium'
               >
-                {retry.isPending ? 'Retrying…' : `Retry ${s.failed} failed`}
-              </button>
+                {`Retry ${s.failed} failed`}
+              </SecondaryButton>
             )}
-            {test.data && (
+            {testEmailResult && (
               <span className='text-xs text-green-700'>
-                {test.data.driver === 'gmail'
-                  ? `Sent to ${test.data.sentTo}, check that inbox.`
-                  : `Written to the server log for ${test.data.sentTo} (log sender, nothing really sent).`}
+                {testEmailResult.driver === 'gmail'
+                  ? `Sent to ${testEmailResult.sentTo}, check that inbox.`
+                  : `Written to the server log for ${testEmailResult.sentTo} (log sender, nothing really sent).`}
               </span>
             )}
-            {retry.data && (
-              <span className='text-xs text-slate-500'>{retry.data.requeued} queued again.</span>
+            {retryResult && (
+              <span className='text-xs text-slate-500'>{retryResult.requeued} queued again.</span>
             )}
           </div>
-          {test.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(test.error)}</p>}
-          {retry.error && (
-            <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(retry.error)}</p>
+          {testEmailError && (
+            <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(testEmailError)}</p>
+          )}
+          {retryEmailsError && (
+            <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(retryEmailsError)}</p>
           )}
 
           {s.recentFailures.length > 0 && (

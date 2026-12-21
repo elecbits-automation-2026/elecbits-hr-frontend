@@ -1,376 +1,46 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
 
-import type { ClearanceKind, Exit } from '@app-types/api.types';
+import type { ExitCardProps } from '@typeDefs/components/Common/Exits/ExitCard.component.type';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import ExitAcceptForm from '@components/Common/Exits/ExitAcceptForm.component';
 import {
-  CLEARANCE_LABELS,
+  EXIT_BUTTON_CLASS,
+  EXIT_CHIP_CLASS,
+  EXIT_INPUT_CLASS,
+} from '@components/Common/Exits/ExitCard.data';
+import ExitClearanceRow from '@components/Common/Exits/ExitClearanceRow.component';
+import ExitFact from '@components/Common/Exits/ExitFact.component';
+import ExitFnfBlock from '@components/Common/Exits/ExitFnfBlock.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import ExitSection from '@components/Common/Exits/ExitSection.component';
+import {
   EXIT_STATUS_CLASS,
   EXIT_STATUS_LABELS,
   INTERVIEW_TEXT,
-  daysBetween,
-  isoToday,
   longDay,
-  rupees,
 } from '@constants/Common/exits.constants';
-import { exitsApi } from '@services/api/exits.api';
+import { useExitAction } from '@hooks/Common/Exits/mutation/useExitAction.hook';
+import { useExitDocument } from '@hooks/Common/Exits/mutation/useExitDocument.hook';
+import { useWithdrawExit } from '@hooks/Common/Exits/mutation/useWithdrawExit.hook';
+import * as exitsApi from '@services/api/exits.api.service';
 import { apiErrorMessage } from '@utils/apiError';
-
-const input =
-  'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
-const primary =
-  'rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40';
-const secondary =
-  'rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40';
-const chip = 'rounded-full px-2 py-0.5 text-xs whitespace-nowrap';
-
-const Fact = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <div className='text-sm'>
-    <p className='text-xs text-slate-500'>{label}</p>
-    <p className='text-slate-700'>{value}</p>
-  </div>
-);
-
-const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <section className='space-y-2'>
-    <h3 className='text-sm font-semibold text-slate-700'>{title}</h3>
-    {children}
-  </section>
-);
-
-/** A small inline "do it" form: a textarea / extra fields, then confirm. */
-const useAction = (onDone: (e: Exit) => void) =>
-  useMutation({
-    mutationFn: (fn: () => Promise<Exit>) => fn(),
-    onSuccess: onDone,
-  });
-
-/** One clearance row; the button shows only when the server says you may sign it. */
-const ClearanceRow = ({
-  exit,
-  kind,
-  onChanged,
-}: {
-  exit: Exit;
-  kind: ClearanceKind;
-  onChanged: (e: Exit) => void;
-}) => {
-  const c = exit.clearances.find((x) => x.kind === kind)!;
-  const [note, setNote] = useState('');
-  const [open, setOpen] = useState(false);
-  const act = useAction((e) => {
-    setOpen(false);
-    onChanged(e);
-  });
-  const may = exit.can.clear.includes(kind) && kind !== 'payroll';
-  return (
-    <li className='space-y-1 rounded-lg border border-slate-200 p-3'>
-      <div className='flex flex-wrap items-center gap-2'>
-        <span
-          className={`${chip} ${c.clearedAt ? 'bg-green-50 text-green-700' : 'bg-slate-100 text-slate-500'}`}
-        >
-          {c.clearedAt ? '✓ Cleared' : 'Pending'}
-        </span>
-        <span className='text-sm font-medium text-slate-800'>{CLEARANCE_LABELS[kind].title}</span>
-        <span className='text-xs text-slate-500'>{CLEARANCE_LABELS[kind].when}</span>
-        {may && !open && (
-          <button type='button' onClick={() => setOpen(true)} className={`${primary} ml-auto`}>
-            Clear
-          </button>
-        )}
-      </div>
-      {c.clearedAt && (
-        <p className='text-xs text-slate-500'>
-          {c.clearedBy?.name} · {new Date(c.clearedAt).toLocaleString('en-IN')}
-          {c.note ? `, ${c.note}` : ''}
-        </p>
-      )}
-      {!c.clearedAt && c.opensOn && c.opensOn > isoToday() && (
-        <p className='text-xs text-slate-500'>Opens {longDay(c.opensOn)}</p>
-      )}
-      {open && (
-        <div className='space-y-2 pt-1'>
-          <input
-            aria-label='Note (optional)'
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder='Note (optional)'
-            className={input}
-          />
-          {act.error && <p className='text-sm text-red-600'>{apiErrorMessage(act.error)}</p>}
-          <div className='flex justify-end gap-2'>
-            <button type='button' onClick={() => setOpen(false)} className={secondary}>
-              Back
-            </button>
-            <button
-              type='button'
-              disabled={act.isPending}
-              onClick={() =>
-                act.mutate(() => exitsApi.clear(exit.id, kind as 'hr', note.trim() || undefined))
-              }
-              className={primary}
-            >
-              Confirm clearance
-            </button>
-          </div>
-        </div>
-      )}
-    </li>
-  );
-};
-
-/** HR: fix the last day and decide a short notice. */
-const AcceptForm = ({ exit, onChanged }: { exit: Exit; onChanged: (e: Exit) => void }) => {
-  const [lastDay, setLastDay] = useState(exit.proposedLastDay);
-  const [action, setAction] = useState<'' | 'waive' | 'recover'>('');
-  const [reason, setReason] = useState('');
-  const act = useAction(onChanged);
-  const shortfall = Math.max(
-    0,
-    exit.noticeDays - Math.max(0, daysBetween(exit.noticeStartOn, lastDay)),
-  );
-  return (
-    <div className='space-y-2 rounded-lg bg-slate-50 p-3'>
-      <p className='text-sm font-medium text-slate-700'>Accept the resignation</p>
-      <label className='block space-y-1'>
-        <span className='text-xs text-slate-500'>Last working day</span>
-        <input
-          type='date'
-          min={isoToday()}
-          value={lastDay}
-          onChange={(e) => setLastDay(e.target.value)}
-          className={`${input} max-w-xs`}
-        />
-      </label>
-      {shortfall > 0 ? (
-        <div className='space-y-2'>
-          <p className='text-sm text-amber-800'>
-            That's {shortfall} day(s) short of the {exit.noticeDays}-day notice.
-          </p>
-          <div className='flex gap-4 text-sm text-slate-700'>
-            <label className='flex items-center gap-1.5'>
-              <input
-                type='radio'
-                checked={action === 'recover'}
-                onChange={() => setAction('recover')}
-              />
-              Recover on Basic in the F&F
-            </label>
-            <label className='flex items-center gap-1.5'>
-              <input
-                type='radio'
-                checked={action === 'waive'}
-                onChange={() => setAction('waive')}
-              />
-              Waive
-            </label>
-          </div>
-          {action === 'waive' && (
-            <input
-              aria-label='Why it is waived'
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder='Why it is waived'
-              className={input}
-            />
-          )}
-        </div>
-      ) : (
-        <p className='text-xs text-slate-500'>The full notice is served.</p>
-      )}
-      {act.error && <p className='text-sm text-red-600'>{apiErrorMessage(act.error)}</p>}
-      <div className='flex justify-end'>
-        <button
-          type='button'
-          disabled={
-            act.isPending ||
-            !lastDay ||
-            (shortfall > 0 && !action) ||
-            (action === 'waive' && shortfall > 0 && !reason.trim())
-          }
-          onClick={() =>
-            act.mutate(() =>
-              exitsApi.accept(exit.id, {
-                lastWorkingDay: lastDay,
-                ...(shortfall > 0
-                  ? {
-                      shortfallAction: action as 'waive',
-                      shortfallReason: reason.trim() || undefined,
-                    }
-                  : {}),
-              }),
-            )
-          }
-          className={primary}
-        >
-          Accept, last day {longDay(lastDay)}
-        </button>
-      </div>
-    </div>
-  );
-};
-
-/** Payroll: the F&F as it stands, and the recovery lines they type. */
-const FnfBlock = ({ exit, onChanged }: { exit: Exit; onChanged: () => void }) => {
-  const f = exit.fnf!;
-  const [label, setLabel] = useState('');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
-  const add = useMutation({
-    mutationFn: () =>
-      exitsApi.addRecovery(exit.id, {
-        label: label.trim(),
-        amount: Number(amount),
-        note: note.trim() || undefined,
-      }),
-    onSuccess: () => {
-      setLabel('');
-      setAmount('');
-      setNote('');
-      onChanged();
-    },
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => exitsApi.removeRecovery(exit.id, id),
-    onSuccess: onChanged,
-  });
-  if (!f.hasSalary) {
-    return (
-      <p className='text-sm text-amber-700'>No CTC on record, the F&F can't be worked out.</p>
-    );
-  }
-  const rows: Array<[string, number]> = [
-    [`Leave encashment, ${f.encashedElDays} EL days on Basic`, f.leaveEncashment],
-    [`Gratuity, ${f.gratuityYears} year(s)`, f.gratuity],
-    ['Notice pay in lieu', f.noticePay],
-    ['Notice shortfall recovered (Basic)', -f.noticeRecovery],
-    [`Sick days without a certificate, ${f.sickLopDays}`, -f.sickLopDeduction],
-    ['Recoveries', -f.fnfRecovery],
-    ['Loan / advance balance', -f.loanBalance],
-  ];
-  return (
-    <div className='space-y-3'>
-      <div className='overflow-x-auto'>
-        <table className='w-full text-sm'>
-          <tbody>
-            {rows.map(([l, v]) => (
-              <tr key={l} className='border-b border-slate-100'>
-                <td className='py-1.5 text-slate-600'>{l}</td>
-                <td
-                  className={`py-1.5 text-right tabular-nums ${v < 0 ? 'text-red-700' : 'text-slate-800'}`}
-                >
-                  {v === 0 ? '-' : v < 0 ? `−${rupees(-v)}` : rupees(v)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p className='text-xs text-slate-500'>
-        Plus salary up to the last day and awards, paid in the next monthly payroll run once HR,
-        the manager and OPS have cleared. Reimbursements are paid separately, from the reimbursement
-        sheet.
-      </p>
-      {exit.unpaidClaims && exit.unpaidClaims.count > 0 && (
-        <p className='rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800'>
-          {exit.unpaidClaims.count} reimbursement claim{exit.unpaidClaims.count === 1 ? '' : 's'} (
-          {rupees(exit.unpaidClaims.total)}) not paid yet, PR pays them from Payroll →
-          Reimbursements.
-        </p>
-      )}
-      {f.recoveries.length > 0 && (
-        <ul className='space-y-1 text-sm'>
-          {f.recoveries.map((r) => (
-            <li key={r.id} className='flex items-center gap-2'>
-              <span className='text-slate-700'>{r.label}</span>
-              {r.note && <span className='text-xs text-slate-500'>{r.note}</span>}
-              <span className='ml-auto tabular-nums text-red-700'>{rupees(r.amount)}</span>
-              {exit.can.recoveries && (
-                <button
-                  type='button'
-                  onClick={() => remove.mutate(r.id)}
-                  className='text-xs text-slate-500 hover:text-red-700'
-                >
-                  Remove
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {exit.can.recoveries && (
-        <div className='grid gap-2 rounded-lg bg-slate-50 p-3 sm:grid-cols-[1fr_8rem]'>
-          <input
-            aria-label='Recovery (e.g. advance balance, unreturned charger)'
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder='Recovery (e.g. advance balance, unreturned charger)'
-            className={input}
-          />
-          <input
-            aria-label='Recovery amount (₹)'
-            type='number'
-            min={1}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder='₹'
-            className={input}
-          />
-          <input
-            aria-label='Note (optional)'
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder='Note (optional)'
-            className={`${input} sm:col-span-2`}
-          />
-          {(add.error || remove.error) && (
-            <p className='text-sm text-red-600 sm:col-span-2'>
-              {apiErrorMessage(add.error ?? remove.error)}
-            </p>
-          )}
-          <div className='flex justify-end sm:col-span-2'>
-            <button
-              type='button'
-              disabled={label.trim().length < 2 || !(Number(amount) > 0) || add.isPending}
-              onClick={() => add.mutate()}
-              className={primary}
-            >
-              Add recovery
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 /**
  * One exit, for whoever is looking: the leaver, their manager, HR, OPS or
  * payroll. What each may do comes from the server (`exit.can`).
  */
-const ExitCard = ({
-  exit,
-  onChanged,
-  showPerson = true,
-}: {
-  exit: Exit;
-  onChanged: (e?: Exit) => void;
-  showPerson?: boolean;
-}) => {
+const ExitCard = ({ exit, onChanged, showPerson = true }: ExitCardProps) => {
   const [mode, setMode] = useState<null | 'acknowledge' | 'cancel'>(null);
   const [text, setText] = useState('');
-  const act = useAction((e) => {
+  const { runExitAction, isRunningExitAction, exitActionError } = useExitAction((e) => {
     setMode(null);
     setText('');
     onChanged(e);
   });
-  const withdraw = useMutation({
-    mutationFn: () => exitsApi.withdraw(exit.id),
+  const { withdrawExit, isWithdrawingExit, withdrawExitError } = useWithdrawExit(exit.id, {
     onSuccess: () => onChanged(),
   });
-  const docs = useMutation({
-    mutationFn: (which: 'relieving' | 'experience' | 'statement') =>
-      which === 'statement' ? exitsApi.statement(exit.id) : exitsApi.letter(exit.id, which),
-  });
+  const { downloadExitDocument, exitDocumentError } = useExitDocument(exit.id);
   const closed = exit.status === 'withdrawn' || exit.status === 'cancelled';
 
   return (
@@ -385,7 +55,7 @@ const ExitCard = ({
           </p>
         )}
         <div className='flex flex-wrap items-center gap-2'>
-          <span className={`${chip} ${EXIT_STATUS_CLASS[exit.status]}`}>
+          <span className={`${EXIT_CHIP_CLASS} ${EXIT_STATUS_CLASS[exit.status]}`}>
             {EXIT_STATUS_LABELS[exit.status]}
           </span>
           <span className='text-sm text-slate-600'>
@@ -397,14 +67,14 @@ const ExitCard = ({
       </div>
 
       <div className='grid gap-3 rounded-lg border border-slate-200 p-4 sm:grid-cols-3'>
-        <Fact label='Notice from' value={longDay(exit.noticeStartOn)} />
-        <Fact label='Notice period' value={`${exit.noticeDays} days`} />
-        <Fact
+        <ExitFact label='Notice from' value={longDay(exit.noticeStartOn)} />
+        <ExitFact label='Notice period' value={`${exit.noticeDays} days`} />
+        <ExitFact
           label={exit.status === 'submitted' ? 'Proposed last day' : 'Last working day'}
           value={longDay(exit.status === 'submitted' ? exit.proposedLastDay : exit.lastWorkingDay)}
         />
-        <Fact label='Notice served' value={`${exit.servedDays} days`} />
-        <Fact
+        <ExitFact label='Notice served' value={`${exit.servedDays} days`} />
+        <ExitFact
           label='Short by'
           value={
             exit.shortfallDays === 0
@@ -420,21 +90,21 @@ const ExitCard = ({
                 }`
           }
         />
-        <Fact label='Started by' value={exit.initiatedBy.name} />
+        <ExitFact label='Started by' value={exit.initiatedBy.name} />
       </div>
 
-      <Section title={exit.kind === 'resignation' ? 'Reason' : 'Reason for termination'}>
+      <ExitSection title={exit.kind === 'resignation' ? 'Reason' : 'Reason for termination'}>
         <p className='whitespace-pre-wrap text-sm text-slate-600'>{exit.reason}</p>
-      </Section>
+      </ExitSection>
 
       {exit.handoverPlan && (
-        <Section title='Handover plan'>
+        <ExitSection title='Handover plan'>
           <p className='whitespace-pre-wrap text-sm text-slate-600'>{exit.handoverPlan}</p>
           <p className='text-xs text-slate-500'>
             {exit.acknowledgedBy?.name} ·{' '}
             {exit.acknowledgedAt ? new Date(exit.acknowledgedAt).toLocaleString('en-IN') : ''}
           </p>
-        </Section>
+        </ExitSection>
       )}
 
       {closed && (
@@ -448,31 +118,32 @@ const ExitCard = ({
       {(exit.can.withdraw || exit.can.acknowledge || exit.can.cancel) && !mode && (
         <div className='flex flex-wrap gap-2'>
           {exit.can.acknowledge && (
-            <button type='button' onClick={() => setMode('acknowledge')} className={primary}>
+            <PrimaryButton onClick={() => setMode('acknowledge')} className={EXIT_BUTTON_CLASS}>
               Acknowledge + handover plan
-            </button>
+            </PrimaryButton>
           )}
           {exit.can.withdraw && (
-            <button
-              type='button'
-              disabled={withdraw.isPending}
-              onClick={() => withdraw.mutate()}
-              className={secondary}
+            <SecondaryButton
+              loading={isWithdrawingExit}
+              onClick={() => withdrawExit()}
+              className={EXIT_BUTTON_CLASS}
             >
               Withdraw my resignation
-            </button>
+            </SecondaryButton>
           )}
           {exit.can.cancel && (
-            <button type='button' onClick={() => setMode('cancel')} className={secondary}>
+            <SecondaryButton onClick={() => setMode('cancel')} className={EXIT_BUTTON_CLASS}>
               Cancel this exit
-            </button>
+            </SecondaryButton>
           )}
         </div>
       )}
-      {withdraw.error && <p className='text-sm text-red-600'>{apiErrorMessage(withdraw.error)}</p>}
+      {withdrawExitError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(withdrawExitError)}</p>
+      )}
       {mode && (
         <div className='space-y-2 rounded-lg bg-slate-50 p-3'>
-          <textarea
+          <TextareaField
             aria-label='Comment'
             rows={mode === 'acknowledge' ? 4 : 2}
             value={text}
@@ -482,44 +153,46 @@ const ExitCard = ({
                 ? 'Who takes over what, by when (open work, documents, access, customers)'
                 : 'Why the exit is cancelled'
             }
-            className={input}
+            textareaClassName={EXIT_INPUT_CLASS}
           />
-          {act.error && <p className='text-sm text-red-600'>{apiErrorMessage(act.error)}</p>}
+          {exitActionError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(exitActionError)}</p>
+          )}
           <div className='flex justify-end gap-2'>
-            <button type='button' onClick={() => setMode(null)} className={secondary}>
+            <SecondaryButton onClick={() => setMode(null)} className={EXIT_BUTTON_CLASS}>
               Back
-            </button>
-            <button
-              type='button'
-              disabled={act.isPending || text.trim().length < (mode === 'acknowledge' ? 10 : 3)}
+            </SecondaryButton>
+            <PrimaryButton
+              loading={isRunningExitAction}
+              disabled={text.trim().length < (mode === 'acknowledge' ? 10 : 3)}
               onClick={() =>
-                act.mutate(() =>
+                runExitAction(() =>
                   mode === 'acknowledge'
                     ? exitsApi.acknowledge(exit.id, text.trim())
                     : exitsApi.cancel(exit.id, text.trim()),
                 )
               }
-              className={primary}
+              className={EXIT_BUTTON_CLASS}
             >
               {mode === 'acknowledge' ? 'Acknowledge' : 'Cancel exit'}
-            </button>
+            </PrimaryButton>
           </div>
         </div>
       )}
-      {exit.can.accept && <AcceptForm exit={exit} onChanged={onChanged} />}
+      {exit.can.accept && <ExitAcceptForm exit={exit} onChanged={onChanged} />}
 
       {!closed && (
-        <Section title='Clearances'>
+        <ExitSection title='Clearances'>
           <ul className='space-y-2'>
             {(['hr', 'manager', 'ops', 'payroll'] as const).map((k) => (
-              <ClearanceRow key={k} exit={exit} kind={k} onChanged={onChanged} />
+              <ExitClearanceRow key={k} exit={exit} kind={k} onChanged={onChanged} />
             ))}
           </ul>
-        </Section>
+        </ExitSection>
       )}
 
       {exit.holdings && (exit.holdings.assets.length > 0 || exit.holdings.passes.length > 0) && (
-        <Section title='Still to give back'>
+        <ExitSection title='Still to give back'>
           <ul className='space-y-1 text-sm text-slate-700'>
             {exit.holdings.assets.map((a) => (
               <li key={a.id}>
@@ -534,11 +207,11 @@ const ExitCard = ({
               </li>
             ))}
           </ul>
-        </Section>
+        </ExitSection>
       )}
 
       {exit.interview && (
-        <Section title='Exit interview'>
+        <ExitSection title='Exit interview'>
           <dl className='space-y-2 text-sm'>
             {(Object.keys(INTERVIEW_TEXT) as Array<keyof typeof INTERVIEW_TEXT>).map((k) => {
               const v = exit.interview![k];
@@ -553,32 +226,43 @@ const ExitCard = ({
               );
             })}
           </dl>
-        </Section>
+        </ExitSection>
       )}
 
       {exit.fnf && (
-        <Section title='Full & final'>
-          <FnfBlock exit={exit} onChanged={() => onChanged()} />
-        </Section>
+        <ExitSection title='Full & final'>
+          <ExitFnfBlock exit={exit} onChanged={() => onChanged()} />
+        </ExitSection>
       )}
 
       {exit.can.documents && (
-        <Section title='Documents'>
+        <ExitSection title='Documents'>
           <div className='flex flex-wrap gap-2'>
-            <button type='button' onClick={() => docs.mutate('relieving')} className={secondary}>
+            <SecondaryButton
+              onClick={() => downloadExitDocument('relieving')}
+              className={EXIT_BUTTON_CLASS}
+            >
               Relieving letter (PDF)
-            </button>
-            <button type='button' onClick={() => docs.mutate('experience')} className={secondary}>
+            </SecondaryButton>
+            <SecondaryButton
+              onClick={() => downloadExitDocument('experience')}
+              className={EXIT_BUTTON_CLASS}
+            >
               Experience letter (PDF)
-            </button>
+            </SecondaryButton>
             {exit.fnf && (
-              <button type='button' onClick={() => docs.mutate('statement')} className={secondary}>
+              <SecondaryButton
+                onClick={() => downloadExitDocument('statement')}
+                className={EXIT_BUTTON_CLASS}
+              >
                 F&F statement (PDF)
-              </button>
+              </SecondaryButton>
             )}
           </div>
-          {docs.error && <p className='text-sm text-red-600'>{apiErrorMessage(docs.error)}</p>}
-        </Section>
+          {exitDocumentError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(exitDocumentError)}</p>
+          )}
+        </ExitSection>
       )}
     </div>
   );

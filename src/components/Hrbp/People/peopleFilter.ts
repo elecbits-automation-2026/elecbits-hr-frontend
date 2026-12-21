@@ -1,10 +1,5 @@
-import type { Employee } from '@app-types/api.types';
-
-export interface PeopleFilter {
-  search: string;
-  department: string;
-  role: string;
-}
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
+import type { PeopleFilter } from '@typeDefs/components/Hrbp/People/peopleFilter.type';
 
 export const EMPTY_FILTER: PeopleFilter = { search: '', department: '', role: '' };
 

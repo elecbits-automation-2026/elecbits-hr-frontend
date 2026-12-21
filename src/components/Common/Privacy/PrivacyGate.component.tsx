@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { AUTH_ROUTE } from '@constants/Common/navigation/routes.constants';
-import { privacyApi } from '@services/api/privacy.api';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import { useAcceptPrivacyNotice } from '@hooks/Common/Privacy/mutation/useAcceptPrivacyNotice.hook';
+import { usePrivacyGateStatus } from '@hooks/Common/Privacy/query/usePrivacyStatus.hook';
 import { authService } from '@services/auth.service';
 import { apiErrorMessage } from '@utils/apiError';
 
@@ -15,32 +16,21 @@ import { apiErrorMessage } from '@utils/apiError';
  * lock people out of their payslips because of a network blip.
  */
 const PrivacyGate = ({ children }: { children: ReactNode }) => {
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const status = useQuery({
-    queryKey: ['privacy-status'],
-    queryFn: privacyApi.status,
-    staleTime: 5 * 60_000,
-    // One quick retry, then fail open, don't hold a blank screen through backoff.
-    retry: 1,
-    retryDelay: 500,
-  });
-  const accept = useMutation({
-    mutationFn: (version: string) => privacyApi.accept(version),
-    onSuccess: (data) => queryClient.setQueryData(['privacy-status'], data),
-    onError: () => queryClient.invalidateQueries({ queryKey: ['privacy-status'] }),
-  });
+  const { privacyStatus, isLoadingPrivacyStatus } = usePrivacyGateStatus();
+  const { acceptPrivacyNotice, isAcceptingPrivacyNotice, acceptPrivacyNoticeError } =
+    useAcceptPrivacyNotice();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const required = status.data?.required ?? false;
+  const required = privacyStatus?.required ?? false;
 
   useEffect(() => {
     if (required) headingRef.current?.focus();
   }, [required]);
 
-  if (status.isLoading) return null;
-  if (!status.data || !required) return <>{children}</>;
+  if (isLoadingPrivacyStatus) return null;
+  if (!privacyStatus || !required) return <>{children}</>;
 
-  const notice = status.data;
+  const notice = privacyStatus;
   return (
     <div className='flex min-h-screen items-start justify-center bg-slate-50 px-4 py-10'>
       <section
@@ -61,6 +51,8 @@ const PrivacyGate = ({ children }: { children: ReactNode }) => {
             : 'Please read this once. It explains what Elecbits HR keeps about you and your rights.'}
         </p>
         <div
+          // Focusable so a keyboard user can scroll the notice.
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
           aria-label='Privacy notice text'
           className='mt-4 max-h-[55vh] overflow-y-auto whitespace-pre-line rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700'
@@ -68,30 +60,28 @@ const PrivacyGate = ({ children }: { children: ReactNode }) => {
           {notice.text}
         </div>
         <p className='mt-2 text-xs text-slate-600'>Version {notice.version}</p>
-        {accept.error && (
+        {acceptPrivacyNoticeError && (
           <p role='alert' className='mt-3 text-sm text-red-700'>
-            {apiErrorMessage(accept.error)}
+            {apiErrorMessage(acceptPrivacyNoticeError)}
           </p>
         )}
         <div className='mt-5 flex flex-wrap justify-end gap-2'>
-          <button
-            type='button'
+          <SecondaryButton
             onClick={() => {
               authService.logout();
               navigate(AUTH_ROUTE, { replace: true });
             }}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50'
+            className='text-slate-700'
           >
             Sign out
-          </button>
-          <button
-            type='button'
-            disabled={accept.isPending}
-            onClick={() => accept.mutate(notice.version)}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+          </SecondaryButton>
+          <PrimaryButton
+            loading={isAcceptingPrivacyNotice}
+            loadingLabel='Saving…'
+            onClick={() => acceptPrivacyNotice(notice.version)}
           >
-            {accept.isPending ? 'Saving…' : 'I have read this and accept'}
-          </button>
+            I have read this and accept
+          </PrimaryButton>
         </div>
       </section>
     </div>

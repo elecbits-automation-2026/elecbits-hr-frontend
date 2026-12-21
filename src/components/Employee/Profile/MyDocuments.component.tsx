@@ -1,34 +1,20 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
-
-import type { EmployeeDocument, EmployeeDocumentStatus } from '@app-types/api.types';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-import {
-  EMPLOYEE_DOCUMENTS_QUERY_KEY,
-  employeeDocumentsApi,
-} from '@services/api/employeeDocuments.api';
-
-const STATUS: Record<EmployeeDocumentStatus, { label: string; tone: string }> = {
-  pending: { label: 'Being checked', tone: 'bg-amber-100 text-amber-700' },
-  verified: { label: 'Verified', tone: 'bg-green-50 text-green-700' },
-  rejected: { label: 'Rejected', tone: 'bg-red-50 text-red-700' },
-};
+import { MY_DOCUMENT_STATUS } from '@constants/Common/employeeDocuments.constants';
+import { useOpenMyDocument } from '@hooks/Employee/EmployeeDocuments/mutation/useOpenMyDocument.hook';
+import { useMyDocuments } from '@hooks/Employee/EmployeeDocuments/query/useMyDocuments.hook';
 
 /** The signed-in person's own documents, read-only (My profile). HR adds and checks them. */
 const MyDocuments = () => {
-  const docs = useQuery({
-    queryKey: [...EMPLOYEE_DOCUMENTS_QUERY_KEY, 'me'],
-    queryFn: employeeDocumentsApi.listMine,
-  });
-  const open = useMutation({
-    mutationFn: (d: EmployeeDocument) => employeeDocumentsApi.openMine(d.id),
-    meta: { errorToast: true },
-  });
+  const { myDocuments, isLoadingMyDocuments, myDocumentsError } = useMyDocuments();
+  const { openMyDocument, isOpeningMyDocument } = useOpenMyDocument();
 
-  if (docs.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (docs.error) return <QueryError error={docs.error} compact />;
-  if (!docs.data?.length) return <p className='text-sm text-slate-500'>No documents yet.</p>;
+  if (isLoadingMyDocuments) return <TableSkeleton columns={4} label='Loading your documents' />;
+  if (myDocumentsError) return <QueryError error={myDocumentsError} compact />;
+  if (!myDocuments?.length) return <p className='text-sm text-slate-500'>No documents yet.</p>;
 
-  const rows = [...docs.data].sort((a, b) =>
+  const rows = [...myDocuments].sort((a, b) =>
     a.documentType.name.localeCompare(b.documentType.name),
   );
   return (
@@ -39,7 +25,9 @@ const MyDocuments = () => {
             <th className='py-2 pr-3 font-medium'>Document</th>
             <th className='py-2 pr-3 font-medium'>Year</th>
             <th className='py-2 pr-3 font-medium'>Status</th>
-            <th className='py-2' />
+            <th className='py-2'>
+              <span className='sr-only'>Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -48,21 +36,22 @@ const MyDocuments = () => {
               <td className='py-2 pr-3 text-slate-800'>{d.documentType.name}</td>
               <td className='py-2 pr-3 text-slate-600'>{d.financialYear ?? '-'}</td>
               <td className='py-2 pr-3'>
-                <span className={`rounded px-1.5 py-0.5 text-[11px] ${STATUS[d.status].tone}`}>
-                  {STATUS[d.status].label}
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[11px] ${MY_DOCUMENT_STATUS[d.status].tone}`}
+                >
+                  {MY_DOCUMENT_STATUS[d.status].label}
                 </span>
                 {d.remarks && <p className='mt-1 text-xs text-slate-500'>{d.remarks}</p>}
               </td>
               <td className='py-2 text-right'>
-                <button
-                  type='button'
+                <LinkButton
                   aria-label={`Open ${d.documentType.name}`}
-                  disabled={open.isPending}
-                  onClick={() => open.mutate(d)}
-                  className='text-xs font-medium text-brand-600 hover:text-brand-500 disabled:opacity-50'
+                  disabled={isOpeningMyDocument}
+                  onClick={() => openMyDocument(d.id)}
+                  className='text-xs'
                 >
                   Open
-                </button>
+                </LinkButton>
               </td>
             </tr>
           ))}

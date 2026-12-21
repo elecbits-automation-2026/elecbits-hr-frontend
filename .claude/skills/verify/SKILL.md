@@ -20,7 +20,7 @@ Only when the change calls a new or changed backend endpoint. Skip it otherwise,
 
 1. **The endpoint exists** in `../elecbits-hr-backend` on the branch you will run: its
    `<feature>.routes.ts`, `.schema.ts` and `.docs.ts` match the API call and the wire types in
-   `src/types/api.types.ts`, field by field.
+   `src/types/services/api/<feature>.api.service.type.ts`, field by field.
 2. **Merge order.** If the endpoint isn't on the backend's `main` yet, the frontend must not merge
    first. Say so in the report.
 3. **The local API runs on the throwaway test database**, never the shared RDS one (the backend's

@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 /*
  * Global styles. Tailwind v4: theme tokens are declared here in CSS rather

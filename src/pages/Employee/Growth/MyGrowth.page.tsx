@@ -1,13 +1,22 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
-import type { MyCareer, TeamCareerRow } from '@app-types/api.types';
+import type { MyCareer, TeamCareerRow } from '@typeDefs/services/api/career.api.service.type';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import RoadmapNotes from '@components/Employee/Growth/RoadmapNotes.component';
-import { careerApi } from '@services/api/career.api';
-import { meApi } from '@services/api/me.api';
-import { performanceApi } from '@services/api/performance.api';
+import {
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+  SuccessButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { CardSkeleton, ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useCareerTrack } from '@hooks/Employee/Growth/mutation/useCareerTrack.hook';
+import { useCareerTeam } from '@hooks/Employee/Growth/query/useCareerTeam.hook';
+import { useMyCareer } from '@hooks/Employee/Growth/query/useMyCareer.hook';
+import { usePersonCareer } from '@hooks/Employee/Growth/query/usePersonCareer.hook';
+import { useTeamGoals } from '@hooks/Employee/Growth/query/useTeamGoals.hook';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
 import { apiErrorMessage } from '@utils/apiError';
 import { hasTab, tabsFor } from '@utils/sections';
 import QueryError from '@components/Common/Utilities/QueryError.component';
@@ -33,10 +42,11 @@ const dueConversation = (r: TeamCareerRow): boolean => {
 
 /** A report's open roadmap: its notes, with the composer (RM-or-HR). */
 const TeamNotesModal = ({ row, onClose }: { row: TeamCareerRow; onClose: () => void }) => {
-  const person = useQuery({
-    queryKey: ['person-career', row.employee.id],
-    queryFn: () => careerApi.person(row.employee.id),
-  });
+  const {
+    personCareer: person,
+    isLoadingPersonCareer,
+    personCareerError,
+  } = usePersonCareer(row.employee.id);
   return (
     <ModalShell onClose={onClose}>
       <div className='max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 shadow-lg'>
@@ -45,27 +55,25 @@ const TeamNotesModal = ({ row, onClose }: { row: TeamCareerRow; onClose: () => v
             <h2 className='text-lg font-semibold text-slate-800'>
               {row.employee.name}&rsquo;s roadmap
             </h2>
-            {person.data?.track && (
+            {person?.track && (
               <p className='text-xs text-slate-500'>
-                Open since {person.data.track.createdAt.slice(0, 10)}
+                Open since {person.track.createdAt.slice(0, 10)}
               </p>
             )}
           </div>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-2.5 py-1 text-sm text-slate-600 hover:bg-slate-50'
-          >
+          <SecondaryButton onClick={onClose} className='px-2.5 py-1'>
             Close
-          </button>
+          </SecondaryButton>
         </div>
         <div className='mt-4'>
-          {person.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-          {person.error && <p className='text-sm text-red-600'>{apiErrorMessage(person.error)}</p>}
-          {person.data && (
+          {isLoadingPersonCareer && <ListSkeleton rows={3} label='Loading notes' />}
+          {personCareerError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(personCareerError)}</p>
+          )}
+          {person && (
             <RoadmapNotes
-              notes={person.data.notes}
-              trackId={person.data.track?.id}
+              notes={person.notes}
+              trackId={person.track?.id}
               employeeId={row.employee.id}
             />
           )}
@@ -77,7 +85,6 @@ const TeamNotesModal = ({ row, onClose }: { row: TeamCareerRow; onClose: () => v
 
 /** Derived evidence and the roadmap conversation. */
 const MyGrowthPage = () => {
-  const queryClient = useQueryClient();
   const [closing, setClosing] = useState<TeamCareerRow | null>(null);
   const [notesFor, setNotesFor] = useState<TeamCareerRow | null>(null);
   // ?tab=team opens that tab directly (roadmap-request bells).
@@ -86,52 +93,40 @@ const MyGrowthPage = () => {
     const t = params.get('tab');
     return t === 'team' ? t : 'mine';
   });
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  const { me } = useMe(60_000);
 
-  const mine = useQuery({ queryKey: ['my-career'], queryFn: careerApi.mine });
+  const { myCareer, isLoadingMyCareer, myCareerError } = useMyCareer();
   // The My team tab is the Manager role's (the server lists it in `me.navigation`).
-  const showTeam = hasTab(me.data, 'growth', 'team');
-  const team = useQuery({
-    queryKey: ['career-team'],
-    queryFn: careerApi.team,
-    enabled: showTeam,
-  });
+  const showTeam = hasTab(me, 'growth', 'team');
+  const { careerTeam: team } = useCareerTeam(showTeam);
   // This quarter's goal attainment per person (the same rows as Goals → My team).
-  const teamGoals = useQuery({
-    queryKey: ['team-goals'],
-    queryFn: performanceApi.teamGoals,
-    enabled: (team.data?.length ?? 0) > 0,
-  });
-  const goalsFor = (id: string) => teamGoals.data?.find((g) => g.employee.id === id);
+  const { teamGoals } = useTeamGoals((team?.length ?? 0) > 0);
+  const goalsFor = (id: string) => teamGoals?.find((g) => g.employee.id === id);
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['my-career'] });
-    queryClient.invalidateQueries({ queryKey: ['career-team'] });
-  };
-  const request = useMutation({ mutationFn: careerApi.request, onSettled: invalidate });
-  const open = useMutation({
-    mutationFn: (employeeId: string) => careerApi.openTrack({ employeeId }),
-    onSettled: invalidate,
-  });
-  const close = useMutation({
-    mutationFn: ({ id, outcome }: { id: string; outcome: 'met' | 'closed' }) =>
-      careerApi.closeTrack(id, { outcome }),
-    onSettled: () => {
-      invalidate();
-      setClosing(null);
-    },
-  });
+  const {
+    requestRoadmap,
+    isRequestingRoadmap,
+    requestRoadmapError,
+    openTrack,
+    isOpeningTrack,
+    openTrackError,
+    closeTrack,
+    isClosingTrack,
+    closeTrackError,
+  } = useCareerTrack();
+  const close = (id: string, outcome: 'met' | 'closed') =>
+    closeTrack({ id, outcome }, { onSettled: () => setClosing(null) });
 
-  if (mine.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (mine.error) return <QueryError error={mine.error} />;
-  if (!mine.data) return null;
+  if (isLoadingMyCareer) return <CardSkeleton lines={4} label='Loading career path' />;
+  if (myCareerError) return <QueryError error={myCareerError} />;
+  if (!myCareer) return null;
 
-  const c = mine.data;
+  const c = myCareer;
   // Mine | My team: the tabs the server lists for this person.
-  const hasTeam = showTeam && (team.data?.length ?? 0) > 0;
-  const dueCount = (team.data ?? []).filter(dueConversation).length;
+  const hasTeam = showTeam && (team?.length ?? 0) > 0;
+  const dueCount = (team ?? []).filter(dueConversation).length;
   const counts: Record<string, number> = { team: dueCount };
-  const tabs = tabsFor(me.data, 'growth')
+  const tabs = tabsFor(me, 'growth')
     .filter((t) => t.key !== 'team' || hasTeam)
     .map((t) => ({ key: t.key as typeof tab, label: t.label, count: counts[t.key] }));
   const view = tabs.some((t) => t.key === tab) ? tab : (tabs[0]?.key ?? 'mine');
@@ -208,17 +203,19 @@ const MyGrowthPage = () => {
                 </div>
               ) : (
                 <>
-                  {request.error && (
-                    <p className='mb-2 text-sm text-red-600'>{apiErrorMessage(request.error)}</p>
+                  {requestRoadmapError && (
+                    <p className='mb-2 text-sm text-red-600'>
+                      {apiErrorMessage(requestRoadmapError)}
+                    </p>
                   )}
-                  <button
-                    type='button'
-                    disabled={request.isPending || !c.selfRequest.allowed}
-                    onClick={() => request.mutate()}
-                    className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
+                  <PrimaryButton
+                    disabled={!c.selfRequest.allowed}
+                    loading={isRequestingRoadmap}
+                    loadingLabel='Requesting…'
+                    onClick={() => requestRoadmap()}
                   >
-                    {request.isPending ? 'Requesting…' : 'Request a roadmap conversation'}
-                  </button>
+                    Request a roadmap conversation
+                  </PrimaryButton>
                   {c.selfRequest.allowed ? (
                     <p className='mt-1 text-xs text-slate-500'>
                       Opens a conversation with your manager about your next step.
@@ -249,9 +246,11 @@ const MyGrowthPage = () => {
           <h2 className='text-xs font-semibold uppercase tracking-wide text-slate-500'>
             Your people
           </h2>
-          {open.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(open.error)}</p>}
-          {close.error && (
-            <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(close.error)}</p>
+          {openTrackError && (
+            <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(openTrackError)}</p>
+          )}
+          {closeTrackError && (
+            <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(closeTrackError)}</p>
           )}
           <div className='overflow-x-auto'>
             <table className='mt-3 min-w-full text-sm'>
@@ -265,7 +264,7 @@ const MyGrowthPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {(team.data ?? []).map((r) => (
+                {(team ?? []).map((r) => (
                   <tr key={r.employee.id} className='border-t border-slate-100'>
                     <td className='py-2.5 pr-4'>
                       <span className='font-medium text-slate-700'>{r.employee.name}</span>
@@ -315,30 +314,27 @@ const MyGrowthPage = () => {
                     <td className='py-2.5 text-right'>
                       {r.track ? (
                         <span className='inline-flex gap-3'>
-                          <button
-                            type='button'
+                          <LinkButton
                             onClick={() => setNotesFor(r)}
-                            className='text-xs text-brand-600 hover:underline'
+                            className='text-xs hover:text-brand-600 hover:underline'
                           >
                             Notes
-                          </button>
-                          <button
-                            type='button'
+                          </LinkButton>
+                          <LinkButton
                             onClick={() => setClosing(r)}
-                            className='text-xs text-brand-600 hover:underline'
+                            className='text-xs hover:text-brand-600 hover:underline'
                           >
                             Close
-                          </button>
+                          </LinkButton>
                         </span>
                       ) : (
-                        <button
-                          type='button'
-                          disabled={open.isPending}
-                          onClick={() => open.mutate(r.employee.id)}
-                          className='text-xs text-brand-600 hover:underline disabled:opacity-50'
+                        <LinkButton
+                          disabled={isOpeningTrack}
+                          onClick={() => openTrack(r.employee.id)}
+                          className='text-xs hover:text-brand-600 hover:underline'
                         >
                           Open conversation
-                        </button>
+                        </LinkButton>
                       )}
                     </td>
                   </tr>
@@ -362,29 +358,19 @@ const MyGrowthPage = () => {
               cooldown before asking again).
             </p>
             <div className='mt-4 flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={() => setClosing(null)}
-                className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-              >
-                Back
-              </button>
-              <button
-                type='button'
-                disabled={close.isPending}
-                onClick={() => close.mutate({ id: closing.track!.id, outcome: 'closed' })}
-                className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+              <SecondaryButton onClick={() => setClosing(null)}>Back</SecondaryButton>
+              <SecondaryButton
+                loading={isClosingTrack}
+                onClick={() => close(closing.track!.id, 'closed')}
               >
                 Closed
-              </button>
-              <button
-                type='button'
-                disabled={close.isPending}
-                onClick={() => close.mutate({ id: closing.track!.id, outcome: 'met' })}
-                className='rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-600 disabled:opacity-50'
+              </SecondaryButton>
+              <SuccessButton
+                disabled={isClosingTrack}
+                onClick={() => close(closing.track!.id, 'met')}
               >
                 Met
-              </button>
+              </SuccessButton>
             </div>
           </div>
         </ModalShell>

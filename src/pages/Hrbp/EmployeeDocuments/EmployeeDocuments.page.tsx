@@ -1,13 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
 import DocumentTypesPanel from '@components/Hrbp/EmployeeDocuments/DocumentTypesPanel.component';
 import DocumentsPanel from '@components/Hrbp/EmployeeDocuments/DocumentsPanel.component';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
-import { meApi } from '@services/api/me.api';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
+import type { EmployeeDocumentsTab } from '@typeDefs/pages/Hrbp/EmployeeDocuments/EmployeeDocuments.page.type';
 import { tabsFor } from '@utils/sections';
-
-type Tab = 'types' | 'documents';
 
 /**
  * Employee documents (HR and Admin): every person's documents, and the list of types they
@@ -16,8 +14,11 @@ type Tab = 'types' | 'documents';
  */
 const EmployeeDocumentsPage = () => {
   const [params, setParams] = useSearchParams();
-  const { data: me } = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const tabs = tabsFor(me, 'hr-employee-documents') as { key: Tab; label: string }[];
+  const { me } = useMe();
+  const tabs = tabsFor(me, 'hr-employee-documents').map((t) => ({
+    key: t.key as EmployeeDocumentsTab,
+    label: t.label,
+  }));
   const tab = tabs.find((t) => t.key === params.get('tab'))?.key ?? tabs[0]?.key;
 
   if (!me || !tab) return null;
@@ -30,7 +31,7 @@ const EmployeeDocumentsPage = () => {
           record can hold.
         </p>
       </div>
-      <PageTabs<Tab>
+      <PageTabs<EmployeeDocumentsTab>
         tabs={tabs}
         active={tab}
         onChange={(key) => setParams(key === tabs[0]?.key ? {} : { tab: key }, { replace: true })}

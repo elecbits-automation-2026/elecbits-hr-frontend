@@ -1,4 +1,4 @@
-import type { ClearanceKind, ExitStatus } from '@app-types/api.types';
+import type { ClearanceKind, ExitStatus } from '@typeDefs/services/api/exits.api.service.type';
 
 export const EXIT_STATUS_LABELS: Record<ExitStatus, string> = {
   submitted: 'Waiting for HR',

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import type { TeamMember } from '@app-types/api.types';
+import { LinkButton, RowButton } from '@components/Common/Buttons/Buttons.component';
+import type { TeamMember } from '@typeDefs/services/api/me.api.service.type';
 import { DAILY_KPI_ROUTE } from '@constants/Common/navigation/routes.constants';
 
-import type { Ranked } from './talkNext';
+import type { Ranked } from '@typeDefs/components/Employee/MyTeam/talkNext.type';
 
 /** Where the flags come from, and what an empty card does (and doesn't) mean. */
 const KpiCaveat = () => (
@@ -42,10 +43,9 @@ const TalkNext = ({ ranked, onOpen }: { ranked: Ranked[]; onOpen: (m: TeamMember
       <ol className='mt-2 divide-y divide-slate-100'>
         {shown.map((r, i) => (
           <li key={r.member.id}>
-            <button
-              type='button'
+            <RowButton
               onClick={() => onOpen(r.member)}
-              className='flex w-full flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2 text-left hover:bg-slate-50'
+              className='flex w-full flex-wrap items-baseline justify-start gap-x-3 gap-y-0.5 whitespace-normal rounded-none py-2 text-left hover:bg-slate-50'
             >
               <span className='w-5 text-sm font-semibold tabular-nums text-slate-500'>{i + 1}</span>
               <span className='font-medium text-slate-800'>{r.member.name}</span>
@@ -55,18 +55,14 @@ const TalkNext = ({ ranked, onOpen }: { ranked: Ranked[]; onOpen: (m: TeamMember
                 {r.hasTrack && ' · roadmap open'}
               </span>
               <span className='w-full pl-8 text-xs text-slate-600'>{r.reasons.join(' · ')}</span>
-            </button>
+            </RowButton>
           </li>
         ))}
       </ol>
       {ranked.length > 5 && (
-        <button
-          type='button'
-          onClick={() => setAll(!all)}
-          className='mt-1 text-xs text-brand-600 hover:underline'
-        >
+        <LinkButton onClick={() => setAll(!all)} className='mt-1 text-xs hover:underline'>
           {all ? 'Show the top five' : `Show all ${ranked.length}`}
-        </button>
+        </LinkButton>
       )}
       <KpiCaveat />
     </section>

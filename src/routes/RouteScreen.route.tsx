@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react';
 
 import { useDocumentTitle } from '@hooks/Common/useDocumentTitle.hook';
+import { DetailSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import PageGate from '@providers/PageGate.guard';
 
 /**
@@ -22,15 +23,7 @@ const RouteScreen = ({
   useDocumentTitle(title);
 
   const content = (
-    <Suspense
-      fallback={
-        <div className='flex min-h-[40vh] items-center justify-center text-sm text-slate-500'>
-          Loading…
-        </div>
-      }
-    >
-      {children}
-    </Suspense>
+    <Suspense fallback={<DetailSkeleton label='Loading page' />}>{children}</Suspense>
   );
   return page ? <PageGate page={page}>{content}</PageGate> : content;
 };

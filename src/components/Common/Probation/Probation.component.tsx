@@ -1,8 +1,21 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { ProbationReview } from '@app-types/api.types';
-import { probationApi } from '@services/api/probation.api';
+import type { ProbationReview } from '@typeDefs/services/api/probation.api.service.type';
+import {
+  DangerButton,
+  DangerLinkButton,
+  LinkButton,
+  SubtleLinkButton,
+  SuccessButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import { useDecideProbation } from '@hooks/Common/Probation/mutation/useDecideProbation.hook';
+import { useProbationLetter } from '@hooks/Common/Probation/mutation/useProbationLetter.hook';
+import { useRecommendProbation } from '@hooks/Common/Probation/mutation/useRecommendProbation.hook';
+import { useMyProbation } from '@hooks/Common/Probation/query/useMyProbation.hook';
+import { useProbationReviews } from '@hooks/Common/Probation/query/useProbationReviews.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 const day = (d: string) =>
@@ -21,38 +34,37 @@ const STATUS: Record<ProbationReview['status'], { label: string; cls: string }> 
 
 const inputClass =
   'w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-brand-500 focus:outline-none';
-const btn = 'rounded-md px-3 py-1.5 text-xs font-medium text-white disabled:opacity-40';
+const NOTICE_OPTIONS = [
+  { value: 'serve', label: 'Serve notice' },
+  { value: 'pay_in_lieu', label: 'Pay in lieu' },
+] as const;
+
+/** The green buttons: a touch taller than `sm`, the old green shade. */
+const btn = 'bg-green-600 py-1.5 hover:bg-green-500 disabled:opacity-40';
 
 /** One review: dates, the RM's recommendation, HR's decision, and the next step. */
 const ReviewRow = ({ r }: { r: ProbationReview }) => {
-  const queryClient = useQueryClient();
   const [note, setNote] = useState('');
   const [ending, setEnding] = useState(false);
   const [mode, setMode] = useState<'serve' | 'pay_in_lieu'>('serve');
   const [lastDay, setLastDay] = useState('');
-  const refresh = () => {
+  const reset = () => {
     setNote('');
     setEnding(false);
-    void queryClient.invalidateQueries({ queryKey: ['probation'] });
   };
-  const recommend = useMutation({
-    mutationFn: (recommendation: 'confirm' | 'end') =>
-      probationApi.recommend(r.id, { recommendation, note: note.trim() }),
-    onSuccess: refresh,
+  const { recommendProbation, isRecommendingProbation, recommendProbationError } =
+    useRecommendProbation(r.id, { onSuccess: reset });
+  const { decideProbation, isDecidingProbation, decideProbationError } = useDecideProbation(r.id, {
+    onSuccess: reset,
   });
-  const decide = useMutation({
-    mutationFn: (decision: 'confirm' | 'end') =>
-      probationApi.decide(r.id, {
-        decision,
-        note: note.trim(),
-        ...(decision === 'end' ? { mode, lastWorkingDay: lastDay } : {}),
-      }),
-    onSuccess: refresh,
-  });
-  const letter = useMutation({ mutationFn: () => probationApi.letter(r.id) });
+  const { downloadLetter, isDownloadingLetter, downloadLetterError } = useProbationLetter();
+  const recommend = (recommendation: 'confirm' | 'end') =>
+    recommendProbation({ recommendation, note: note.trim() });
+  const decide = (decision: 'confirm' | 'end') =>
+    decideProbation({ decision, note: note.trim(), mode, lastWorkingDay: lastDay });
   const look = STATUS[r.status];
   const noteOk = note.trim().length >= 5;
-  const err = recommend.error ?? decide.error ?? letter.error;
+  const err = recommendProbationError ?? decideProbationError ?? downloadLetterError;
 
   return (
     <li className='space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-sm'>
@@ -88,109 +100,100 @@ const ReviewRow = ({ r }: { r: ProbationReview }) => {
 
       {(r.can.recommend || r.can.decide) && (
         <div className='space-y-2'>
-          <textarea
+          <TextareaField
             aria-label={r.can.decide ? 'Your decision note' : 'Why (HR reads this)'}
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder={r.can.decide ? 'Your decision note' : 'Why (HR reads this)'}
-            className={inputClass}
+            textareaClassName={inputClass}
           />
           {ending && (
             <div className='flex flex-wrap items-end gap-3 text-xs text-slate-600'>
-              <label>
-                Notice
-                <select
-                  value={mode}
-                  onChange={(e) => setMode(e.target.value as 'serve' | 'pay_in_lieu')}
-                  className={`mt-1 block ${inputClass}`}
-                >
-                  <option value='serve'>Serve notice</option>
-                  <option value='pay_in_lieu'>Pay in lieu</option>
-                </select>
-              </label>
-              <label>
-                Last working day
-                <input
-                  type='date'
-                  value={lastDay}
-                  onChange={(e) => setLastDay(e.target.value)}
-                  className={`mt-1 block ${inputClass}`}
-                />
-              </label>
+              <SelectField
+                label='Notice'
+                value={mode}
+                onChange={(e) => setMode(e.target.value as 'serve' | 'pay_in_lieu')}
+                options={NOTICE_OPTIONS}
+              />
+              <InputField
+                label='Last working day'
+                type='date'
+                value={lastDay}
+                onChange={(e) => setLastDay(e.target.value)}
+              />
             </div>
           )}
           <div className='flex flex-wrap gap-2'>
             {r.can.recommend && (
               <>
-                <button
-                  type='button'
-                  disabled={!noteOk || recommend.isPending}
-                  onClick={() => recommend.mutate('confirm')}
-                  className={`${btn} bg-green-600 hover:bg-green-500`}
+                <SuccessButton
+                  size='sm'
+                  disabled={!noteOk || isRecommendingProbation}
+                  onClick={() => recommend('confirm')}
+                  className={btn}
                 >
                   Recommend confirming
-                </button>
-                <button
-                  type='button'
-                  disabled={!noteOk || recommend.isPending}
-                  onClick={() => recommend.mutate('end')}
-                  className={`${btn} bg-red-600 hover:bg-red-500`}
+                </SuccessButton>
+                <DangerButton
+                  size='sm'
+                  loading={isRecommendingProbation}
+                  disabled={!noteOk}
+                  onClick={() => recommend('end')}
+                  className='py-1.5'
                 >
                   Recommend ending
-                </button>
+                </DangerButton>
               </>
             )}
             {r.can.decide && !ending && (
               <>
-                <button
-                  type='button'
-                  disabled={!noteOk || decide.isPending}
-                  onClick={() => decide.mutate('confirm')}
-                  className={`${btn} bg-green-600 hover:bg-green-500`}
+                <SuccessButton
+                  size='sm'
+                  disabled={!noteOk || isDecidingProbation}
+                  onClick={() => decide('confirm')}
+                  className={btn}
                 >
                   Confirm
-                </button>
-                <button
-                  type='button'
+                </SuccessButton>
+                <DangerLinkButton
                   onClick={() => setEnding(true)}
-                  className='text-xs text-red-600 hover:underline'
+                  className='text-xs hover:text-red-600 hover:underline'
                 >
                   End probation…
-                </button>
+                </DangerLinkButton>
               </>
             )}
             {r.can.decide && ending && (
               <>
-                <button
-                  type='button'
-                  disabled={!noteOk || !lastDay || decide.isPending}
-                  onClick={() => decide.mutate('end')}
-                  className={`${btn} bg-red-600 hover:bg-red-500`}
+                <DangerButton
+                  size='sm'
+                  loading={isDecidingProbation}
+                  disabled={!noteOk || !lastDay}
+                  onClick={() => decide('end')}
+                  className='py-1.5'
                 >
                   End and start the exit
-                </button>
-                <button
-                  type='button'
+                </DangerButton>
+                <SubtleLinkButton
                   onClick={() => setEnding(false)}
-                  className='text-xs text-slate-500 hover:text-slate-600'
+                  className='text-xs hover:text-slate-600'
                 >
                   Back
-                </button>
+                </SubtleLinkButton>
               </>
             )}
           </div>
         </div>
       )}
       {r.can.letter && (
-        <button
-          type='button'
-          disabled={letter.isPending}
-          onClick={() => letter.mutate()}
+        <LinkButton
+          disabled={isDownloadingLetter}
+          onClick={() => downloadLetter(r.id)}
           className='text-xs text-brand-700 hover:underline'
         >
           Confirmation letter (PDF)
-        </button>
+        </LinkButton>
       )}
     </li>
   );
@@ -201,11 +204,11 @@ const ReviewRow = ({ r }: { r: ProbationReview }) => {
  * People (HR confirms or ends). Shows the open ones plus the last few closed.
  */
 export const ProbationReviews = ({ title, hr = false }: { title: string; hr?: boolean }) => {
-  const reviews = useQuery({ queryKey: ['probation'], queryFn: probationApi.list });
-  const list = reviews.data ?? [];
+  const { probationReviews, probationReviewsError } = useProbationReviews();
+  const list = probationReviews ?? [];
   const open = list.filter((r) => r.status === 'pending' || r.status === 'recommended');
   const closed = hr ? list.filter((r) => !open.includes(r)).slice(0, 5) : [];
-  if (!reviews.error && open.length === 0 && closed.length === 0) return null;
+  if (!probationReviewsError && open.length === 0 && closed.length === 0) return null;
   return (
     <section className='space-y-3 rounded-xl border border-violet-200 bg-violet-50/30 p-4'>
       <div>
@@ -215,7 +218,9 @@ export const ProbationReviews = ({ title, hr = false }: { title: string; hr?: bo
           themselves 7 days after the date.
         </p>
       </div>
-      {reviews.error && <p className='text-sm text-red-600'>{apiErrorMessage(reviews.error)}</p>}
+      {probationReviewsError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(probationReviewsError)}</p>
+      )}
       <ul className='space-y-2'>
         {[...open, ...closed].map((r) => (
           <ReviewRow key={r.id} r={r} />
@@ -227,9 +232,8 @@ export const ProbationReviews = ({ title, hr = false }: { title: string; hr?: bo
 
 /** The employee's own probation: when it ends, where it stands, the letter. */
 export const MyProbation = () => {
-  const mine = useQuery({ queryKey: ['probation', 'mine'], queryFn: probationApi.mine });
-  const letter = useMutation({ mutationFn: (id: string) => probationApi.letter(id) });
-  const r = mine.data;
+  const { myProbation: r } = useMyProbation();
+  const { downloadLetter, isDownloadingLetter, downloadLetterError } = useProbationLetter();
   if (!r) return null;
   return (
     <section className='rounded-xl border border-slate-200 bg-white p-4 text-sm'>
@@ -244,16 +248,17 @@ export const MyProbation = () => {
               : `Your probation ends on ${day(r.dueOn)}. Your manager and HR review it then.`}
       </p>
       {r.can.letter && (
-        <button
-          type='button'
-          disabled={letter.isPending}
-          onClick={() => letter.mutate(r.id)}
+        <LinkButton
+          disabled={isDownloadingLetter}
+          onClick={() => downloadLetter(r.id)}
           className='mt-2 text-xs text-brand-700 hover:underline'
         >
           Download the confirmation letter
-        </button>
+        </LinkButton>
       )}
-      {letter.error && <p className='text-xs text-red-600'>{apiErrorMessage(letter.error)}</p>}
+      {downloadLetterError && (
+        <p className='text-xs text-red-600'>{apiErrorMessage(downloadLetterError)}</p>
+      )}
     </section>
   );
 };

@@ -1,4 +1,5 @@
-import type { GoalCategory, QuarterBand } from '@app-types/api.types';
+import type { GoalCategory } from '@typeDefs/services/api/performance.api.service.type';
+import type { QuarterBand } from '@typeDefs/services/api/quarterReports.api.service.type';
 
 /** CGP goal categories and their share of the quarter score. */
 export const GOAL_CATEGORY_LABELS: Record<GoalCategory, { label: string; share: number }> = {

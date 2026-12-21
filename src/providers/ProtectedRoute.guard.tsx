@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AUTH_ROUTE, HR_ROUTE } from '@constants/Common/navigation/routes.constants';
 import { APP_SECTION, type AppSection } from '@constants/Common/auth/portal.constants';
 import PrivacyGate from '@components/Common/Privacy/PrivacyGate.component';
-import { meApi } from '@services/api/me.api';
+import * as meApi from '@services/api/me.api.service';
 import { authService } from '@services/auth.service';
 import {
   canEnterSection,
@@ -17,6 +17,7 @@ import {
   sectionDeniedReason,
 } from '@utils/sections';
 import { DeniedRedirect } from './PageGate.guard';
+import { queryKeys } from '@constants/Common/queryKeys.constants';
 
 /**
  * Route guard. Signed out -> the login screen.
@@ -34,7 +35,7 @@ const ProtectedRoute = ({ children, section }: { children: ReactNode; section: A
     isLoading,
     error,
   } = useQuery({
-    queryKey: ['me'],
+    queryKey: queryKeys.me(),
     queryFn: meApi.get,
     staleTime: 60_000,
     enabled: signedIn,

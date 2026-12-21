@@ -1,13 +1,18 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { IncompleteRecord } from '@app-types/api.types';
-import { departmentsApi, homeUnits } from '@services/api/departments.api';
-import { DESIGNATIONS_QUERY_KEY, designationsApi } from '@services/api/designations.api';
-import { employeesApi } from '@services/api/employees.api';
+import type { IncompleteRecord } from '@typeDefs/services/api/employees.api.service.type';
+import { PrimaryButton, RowButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { useDepartments } from '@hooks/Hrbp/Departments/query/useDepartments.hook';
+import { useDesignations } from '@hooks/Hrbp/Designations/query/useDesignations.hook';
+import { useUpdateEmployee } from '@hooks/Hrbp/People/mutation/useUpdateEmployee.hook';
+import { useIncompleteEmployees } from '@hooks/Hrbp/People/query/useIncompleteEmployees.hook';
+import { homeUnits } from '@utils/departments';
 import { apiErrorMessage } from '@utils/apiError';
 
-const inputClass = 'rounded-md border border-slate-300 px-2 py-1.5 text-sm';
+/** The compact size these inline fields use. */
+const inputClass = 'px-2 py-1.5';
 
 const FIELD_LABELS: Record<IncompleteRecord['missing'][number], string> = {
   dateOfJoining: 'joining date',
@@ -22,35 +27,25 @@ const MANAGER_ISSUE: Record<NonNullable<IncompleteRecord['managerIssue']>, strin
 
 /** One record's inline completion form, only the missing fields are asked. */
 const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
-  const queryClient = useQueryClient();
   const { employee, missing, managerIssue } = record;
   const [dateOfJoining, setDateOfJoining] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [designationId, setDesignationId] = useState('');
 
-  const departments = useQuery({
-    queryKey: ['departments'],
-    queryFn: departmentsApi.list,
-    enabled: missing.includes('departmentId'),
-  });
-  const designations = useQuery({
-    queryKey: DESIGNATIONS_QUERY_KEY,
-    queryFn: designationsApi.list,
-    enabled: missing.includes('designationId'),
-  });
+  const { departments } = useDepartments(missing.includes('departmentId'));
+  const { designations } = useDesignations(missing.includes('designationId'));
 
-  const save = useMutation({
-    mutationFn: () =>
-      employeesApi.update(employee.id, {
-        ...(dateOfJoining ? { dateOfJoining } : {}),
-        ...(departmentId ? { departmentId } : {}),
-        ...(designationId ? { designationId } : {}),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['employees-incomplete'] });
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-    },
-  });
+  const {
+    updateEmployee,
+    isUpdatingEmployee: isSaving,
+    updateEmployeeError: saveError,
+  } = useUpdateEmployee(employee.id);
+  const save = () =>
+    updateEmployee({
+      ...(dateOfJoining ? { dateOfJoining } : {}),
+      ...(departmentId ? { departmentId } : {}),
+      ...(designationId ? { designationId } : {}),
+    });
 
   const nothingEntered = !dateOfJoining && !departmentId && !designationId;
 
@@ -58,7 +53,7 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
     <form
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
-        save.mutate();
+        save();
       }}
       className='flex flex-wrap items-center gap-2 border-t border-amber-100 py-2.5 first:border-t-0'
     >
@@ -77,55 +72,57 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
         )}
       </span>
       {missing.includes('dateOfJoining') && (
-        <input
+        <InputField
           type='date'
           aria-label='Joining date'
           value={dateOfJoining}
           onChange={(e) => setDateOfJoining(e.target.value)}
-          className={inputClass}
+          inputClassName={inputClass}
         />
       )}
       {missing.includes('departmentId') && (
-        <select
+        <SelectField
           aria-label='Department'
           value={departmentId}
           onChange={(e) => setDepartmentId(e.target.value)}
-          className={inputClass}
+          selectClassName={inputClass}
         >
           <option value=''>Department…</option>
-          {homeUnits(departments.data).map((d) => (
+          {homeUnits(departments).map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
           ))}
-        </select>
+        </SelectField>
       )}
       {missing.includes('designationId') && (
-        <select
+        <SelectField
           aria-label='Designation'
           value={designationId}
           onChange={(e) => setDesignationId(e.target.value)}
-          className={inputClass}
+          selectClassName={inputClass}
         >
           <option value=''>Designation…</option>
-          {designations.data?.map((d) => (
+          {designations?.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
             </option>
           ))}
-        </select>
+        </SelectField>
       )}
       {missing.length > 0 && (
-        <button
+        <PrimaryButton
           type='submit'
-          disabled={nothingEntered || save.isPending}
-          className='rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+          size='sm'
+          className='py-1.5 disabled:opacity-40'
+          disabled={nothingEntered}
+          loading={isSaving}
         >
           Save
-        </button>
+        </PrimaryButton>
       )}
-      {save.error && (
-        <span className='basis-full text-xs text-red-600'>{apiErrorMessage(save.error)}</span>
+      {saveError && (
+        <span className='basis-full text-xs text-red-600'>{apiErrorMessage(saveError)}</span>
       )}
     </form>
   );
@@ -138,34 +135,30 @@ const CompleteRow = ({ record }: { record: IncompleteRecord }) => {
  */
 const IncompleteRecords = () => {
   const [open, setOpen] = useState(false);
-  const records = useQuery({
-    queryKey: ['employees-incomplete'],
-    queryFn: employeesApi.incomplete,
-  });
+  const { incompleteRecords } = useIncompleteEmployees();
 
-  if (!records.data || records.data.length === 0) return null;
-  const n = records.data.length;
+  if (!incompleteRecords || incompleteRecords.length === 0) return null;
+  const n = incompleteRecords.length;
 
   return (
     <section className='rounded-xl border border-amber-200 bg-amber-50/60 px-4 py-3'>
-      <button
-        type='button'
+      <RowButton
         onClick={() => setOpen(!open)}
-        className='flex w-full items-center justify-between text-left text-sm'
+        className='flex w-full items-center justify-between text-left text-sm whitespace-normal'
       >
         <span>
           <span className='font-medium text-amber-800'>
             {n} {n === 1 ? 'record is' : 'records are'} incomplete
           </span>
           <span className='ml-2 text-amber-700'>
-           , missing a joining date, department, designation or a working manager
+            , missing a joining date, department, designation or a working manager
           </span>
         </span>
         <span className='text-xs text-amber-700'>{open ? 'Hide' : 'Complete them'}</span>
-      </button>
+      </RowButton>
       {open && (
         <div className='mt-2'>
-          {records.data.map((r) => (
+          {incompleteRecords.map((r) => (
             <CompleteRow key={r.employee.id} record={r} />
           ))}
         </div>

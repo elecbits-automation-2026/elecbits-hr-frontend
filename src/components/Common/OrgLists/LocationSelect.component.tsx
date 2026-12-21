@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-
-import { LOCATIONS_QUERY_KEY, locationsApi } from '@services/api/locations.api';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { useLocations } from '@hooks/Common/OrgLists/query/useLocations.hook';
 
 /**
  * A location picker fed by the HR-managed list (GET /locations). The value is the
@@ -20,16 +19,16 @@ const LocationSelect = ({
   emptyLabel?: string;
   id?: string;
 }) => {
-  const { data } = useQuery({ queryKey: LOCATIONS_QUERY_KEY, queryFn: locationsApi.list });
+  const { locations: data } = useLocations();
   return (
-    <select
+    <SelectField
       id={id}
       aria-label='Location'
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className={className}
+      selectClassName={className}
+      placeholder={emptyLabel}
     >
-      <option value=''>{emptyLabel}</option>
       {(data ?? []).map((l) => (
         <option key={l.id} value={l.id}>
           {l.name}
@@ -37,7 +36,7 @@ const LocationSelect = ({
           {l.workStart ? ` (${l.workStart}–${l.workEnd})` : ''}
         </option>
       ))}
-    </select>
+    </SelectField>
   );
 };
 

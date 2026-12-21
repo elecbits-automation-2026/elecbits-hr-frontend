@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
 
-import type { MyPayslip } from '@app-types/api.types';
-import { payrollApi } from '@services/api/payroll.api';
+import type { MyPayslip } from '@typeDefs/services/api/payroll.api.service.type';
 import { apiErrorMessage } from '@utils/apiError';
 import { payslipLines } from '@utils/payslipLines';
 import MyLoans from '@components/Employee/Payslips/MyLoans.component';
+import { RowButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useDownloadMyPayslip } from '@hooks/Employee/Payslips/mutation/useDownloadMyPayslip.hook';
+import { useMyPayslips } from '@hooks/Employee/Payslips/query/useMyPayslips.hook';
 
 const money = (n: number, currency: string) =>
   `${currency} ${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -26,14 +28,15 @@ const Line = ({ label, value, strong }: { label: string; value: string; strong?:
  */
 const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
   const [open, setOpen] = useState(false);
-  const download = useMutation({ mutationFn: () => payrollApi.downloadMyPayslip(slip.id) });
+  const { downloadPayslip, isDownloadingPayslip, downloadPayslipError } = useDownloadMyPayslip(
+    slip.id,
+  );
   const lines = payslipLines(slip);
   return (
     <div className='rounded-xl border border-slate-200 bg-white'>
-      <button
-        type='button'
+      <RowButton
         onClick={() => setOpen(!open)}
-        className='flex w-full items-center justify-between px-5 py-4 text-left'
+        className='flex w-full items-center justify-between whitespace-normal px-5 py-4 text-left'
       >
         <span className='font-medium text-slate-800'>{slip.month}</span>
         <span className='flex items-center gap-3'>
@@ -49,7 +52,7 @@ const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
           </span>
           <span className='text-xs text-slate-500'>{open ? '▴' : '▾'}</span>
         </span>
-      </button>
+      </RowButton>
       {open && (
         <div className='grid grid-cols-1 gap-4 border-t border-slate-100 px-5 py-4 sm:grid-cols-2'>
           <div className='flex flex-wrap items-center justify-between gap-3 sm:col-span-2'>
@@ -70,17 +73,20 @@ const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
               )}
             </div>
             <div className='flex items-center gap-3'>
-              {download.error && (
-                <span className='text-xs text-red-600'>{apiErrorMessage(download.error)}</span>
+              {downloadPayslipError && (
+                <span className='text-xs text-red-600'>
+                  {apiErrorMessage(downloadPayslipError)}
+                </span>
               )}
-              <button
-                type='button'
-                disabled={download.isPending}
-                onClick={() => download.mutate()}
-                className='rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+              <SecondaryButton
+                size='sm'
+                className='py-1.5 font-medium'
+                loading={isDownloadingPayslip}
+                loadingLabel='Preparing…'
+                onClick={() => downloadPayslip()}
               >
-                {download.isPending ? 'Preparing…' : 'Download PDF'}
-              </button>
+                Download PDF
+              </SecondaryButton>
             </div>
           </div>
           {(
@@ -163,16 +169,13 @@ const PayslipCard = ({ slip }: { slip: MyPayslip }) => {
 
 /** Own published payslips, nothing shows until PR finalizes a run. */
 const MyPayslipsPage = () => {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['my-payslips'],
-    queryFn: payrollApi.myPayslips,
-  });
+  const { payslips: data, isLoadingPayslips: isLoading, payslipsError: error } = useMyPayslips();
 
   return (
     <div className='w-full max-w-3xl space-y-4'>
       <h1 className='text-2xl font-semibold text-slate-800'>Pay</h1>
       <MyLoans />
-      {isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
+      {isLoading && <CardListSkeleton label='Loading payslips' />}
       {error && <p className='text-sm text-red-600'>{apiErrorMessage(error)}</p>}
       {data &&
         (data.length === 0 ? (

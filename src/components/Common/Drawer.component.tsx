@@ -24,14 +24,20 @@ const Drawer = ({
   }, [onClose]);
 
   return createPortal(
-    <div className='fixed inset-0 z-40 flex justify-end bg-slate-900/30' onClick={onClose}>
+    <div className='fixed inset-0 z-40 flex justify-end bg-slate-900/30'>
+      <button
+        type='button'
+        aria-label='Close'
+        tabIndex={-1}
+        onClick={onClose}
+        className='absolute inset-0 cursor-default'
+      />
       <aside
         ref={dialogRef}
         role='dialog'
         aria-modal='true'
         aria-label={title}
-        onClick={(e) => e.stopPropagation()}
-        className={`flex h-full w-full flex-col bg-white shadow-xl ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}
+        className={`relative flex h-full w-full flex-col bg-white shadow-xl ${wide ? 'max-w-4xl' : 'max-w-2xl'}`}
       >
         <header className='flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4'>
           <div className='min-w-0'>

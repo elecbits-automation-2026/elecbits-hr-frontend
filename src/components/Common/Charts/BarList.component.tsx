@@ -1,14 +1,7 @@
 import { useState } from 'react';
 
 import { SERIES_COLORS } from './chartColors';
-
-export interface BarListRow {
-  key: string;
-  label: string;
-  value: number;
-  /** Extra line in the tooltip (e.g. "32% of the roster"). */
-  hint?: string;
-}
+import type { BarListRow } from '@typeDefs/components/Common/Charts/BarList.component.type';
 
 /**
  * A horizontal bar per category, magnitude in one hue (the title names the

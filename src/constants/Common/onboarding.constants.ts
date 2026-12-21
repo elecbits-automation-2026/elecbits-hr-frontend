@@ -1,4 +1,7 @@
-import type { OnboardingPhase, OnboardingTask } from '@app-types/api.types';
+import type {
+  OnboardingPhase,
+  OnboardingTask,
+} from '@typeDefs/services/api/onboarding.api.service.type';
 
 /** The three SOP phases, in order, with their day offset from the start date. */
 export const ONBOARDING_PHASES: Array<{

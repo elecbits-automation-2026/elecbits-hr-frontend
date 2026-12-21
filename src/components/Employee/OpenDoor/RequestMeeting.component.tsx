@@ -1,15 +1,12 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { openDoorApi } from '@services/api/openDoor.api';
+import type { RequestMeetingProps } from '@typeDefs/components/Employee/OpenDoor/RequestMeeting.component.type';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import { OPEN_DOOR_INPUT_CLASS, plusDays, today } from '@constants/Employee/openDoor.constants';
+import { useCreateOpenDoorRequest } from '@hooks/Employee/OpenDoor/mutation/useCreateOpenDoorRequest.hook';
 import { apiErrorMessage } from '@utils/apiError';
-
-const DAY_MS = 86_400_000;
-const today = () => new Date().toLocaleDateString('en-CA');
-const plusDays = (n: number) => new Date(Date.now() + n * DAY_MS).toLocaleDateString('en-CA');
-
-const inputClass =
-  'w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none';
 
 /**
  * "Request a meeting about this case", for the raiser of a NAMED concern
@@ -17,37 +14,34 @@ const inputClass =
  * handles the case now offers a time or declines; it shows on the Requests
  * tab and as a line on the case.
  */
-const RequestMeeting = ({ concernId, onSent }: { concernId: string; onSent: () => void }) => {
-  const queryClient = useQueryClient();
+const RequestMeeting = ({ concernId, onSent }: RequestMeetingProps) => {
   const [open, setOpen] = useState(false);
   const [from, setFrom] = useState(today());
   const [to, setTo] = useState(plusDays(7));
   const [topic, setTopic] = useState('');
-  const send = useMutation({
-    mutationFn: () =>
-      openDoorApi.createRequest({
+  const { createRequest, isCreatingRequest, createRequestError } = useCreateOpenDoorRequest();
+  const send = () =>
+    createRequest(
+      {
         concernId,
         preferredFrom: from,
         preferredTo: to,
         ...(topic.trim() ? { topic: topic.trim() } : {}),
-      }),
-    onSuccess: () => {
-      setOpen(false);
-      setTopic('');
-      queryClient.invalidateQueries({ queryKey: ['open-door-requests'] });
-      onSent();
-    },
-  });
+      },
+      {
+        onSuccess: () => {
+          setOpen(false);
+          setTopic('');
+          onSent();
+        },
+      },
+    );
 
   if (!open) {
     return (
-      <button
-        type='button'
-        onClick={() => setOpen(true)}
-        className='rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50'
-      >
+      <SecondaryButton onClick={() => setOpen(true)} className='px-3 py-1.5'>
         Request a meeting about this case
-      </button>
+      </SecondaryButton>
     );
   }
   return (
@@ -57,53 +51,46 @@ const RequestMeeting = ({ concernId, onSent }: { concernId: string; onSent: () =
         &amp; open door → Requests.
       </p>
       <div className='grid gap-2 sm:grid-cols-2'>
-        <label className='text-xs text-slate-500'>
-          Any time from
-          <input
-            type='date'
-            min={today()}
-            value={from}
-            onChange={(e) => setFrom(e.target.value)}
-            className={`${inputClass} mt-1`}
-          />
-        </label>
-        <label className='text-xs text-slate-500'>
-          until
-          <input
-            type='date'
-            min={from}
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            className={`${inputClass} mt-1`}
-          />
-        </label>
+        <InputField
+          label='Any time from'
+          type='date'
+          min={today()}
+          value={from}
+          onChange={(e) => setFrom(e.target.value)}
+        />
+        <InputField
+          label='until'
+          type='date'
+          min={from}
+          value={to}
+          onChange={(e) => setTo(e.target.value)}
+        />
       </div>
-      <textarea
+      <TextareaField
         aria-label='Topic'
         value={topic}
         onChange={(e) => setTopic(e.target.value)}
         maxLength={500}
         rows={2}
         placeholder='Anything they should know first (optional)'
-        className={inputClass}
+        textareaClassName={OPEN_DOOR_INPUT_CLASS}
       />
-      {send.error && <p className='text-sm text-red-600'>{apiErrorMessage(send.error)}</p>}
+      {createRequestError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(createRequestError)}</p>
+      )}
       <div className='flex justify-end gap-2'>
-        <button
-          type='button'
-          onClick={() => setOpen(false)}
-          className='rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50'
-        >
+        <SecondaryButton onClick={() => setOpen(false)} className='px-3 py-1.5'>
           Back
-        </button>
-        <button
-          type='button'
-          disabled={send.isPending || to < from}
-          onClick={() => send.mutate()}
-          className='rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+        </SecondaryButton>
+        <PrimaryButton
+          disabled={to < from}
+          loading={isCreatingRequest}
+          loadingLabel='Sending…'
+          onClick={send}
+          className='px-3 py-1.5'
         >
-          {send.isPending ? 'Sending…' : 'Send request'}
-        </button>
+          Send request
+        </PrimaryButton>
       </div>
     </div>
   );

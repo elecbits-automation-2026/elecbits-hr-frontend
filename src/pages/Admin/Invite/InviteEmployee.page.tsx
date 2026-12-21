@@ -1,17 +1,25 @@
-import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useId, useState, type FormEvent } from 'react';
 
-import type { Employee, EmployeeWithClaim } from '@app-types/api.types';
-import { accessApi } from '@services/api/access.api';
-import { departmentsApi, homeUnits } from '@services/api/departments.api';
-import { employeesApi } from '@services/api/employees.api';
-import { apiErrorMessage } from '@utils/apiError';
-import { ROLE_KEYS } from '@constants/Common/auth/permissions.generated';
+import type {
+  Employee,
+  EmployeeWithClaim,
+} from '@typeDefs/services/api/employees.api.service.type';
+import { PrimaryButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
+import { FieldFrame } from '@components/Common/Form/FieldFrame.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
 import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
-
-const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
-const labelClass = 'block text-xs font-medium text-slate-600';
+import { ROLE_KEYS } from '@constants/Common/auth/permissions.generated';
+import { CONTROL_CLASS, LABEL_CLASS } from '@constants/Common/ui/form.constants';
+import { useRoles } from '@hooks/Admin/Access/query/useRoles.hook';
+import { useEmployees } from '@hooks/Admin/Access/query/useEmployees.hook';
+import { useInviteEmployee } from '@hooks/Admin/Invite/mutation/useInviteEmployee.hook';
+import { useIssueClaimLink } from '@hooks/Admin/Invite/mutation/useIssueClaimLink.hook';
+import { useDepartments } from '@hooks/Admin/Invite/query/useDepartments.hook';
+import { apiErrorMessage } from '@utils/apiError';
+import { homeUnits } from '@utils/departments';
 
 /**
  * The claim instructions the admin sends until the mailer exists. The link
@@ -43,7 +51,8 @@ const inviteText = (employee: EmployeeWithClaim) => {
  * the admin copies the claim instructions.
  */
 const InviteEmployeePage = () => {
-  const queryClient = useQueryClient();
+  const designationFieldId = useId();
+  const locationFieldId = useId();
 
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -56,31 +65,23 @@ const InviteEmployeePage = () => {
   const [invited, setInvited] = useState<EmployeeWithClaim | null>(null);
   const [copied, setCopied] = useState<'text' | 'link' | null>(null);
 
-  const { data: employees } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  const { data: roles } = useQuery({ queryKey: ['roles'], queryFn: accessApi.listRoles });
-  const { data: departments } = useQuery({
-    queryKey: ['departments'],
-    queryFn: departmentsApi.list,
-  });
+  const { employees } = useEmployees();
+  const { roles } = useRoles();
+  const { departments } = useDepartments();
 
   const managers = (employees ?? []).filter((e) => e.status !== 'inactive');
   // The Employee role attaches automatically, offering it would only confuse.
   const grantableRoles = (roles ?? []).filter((r) => r.key !== ROLE_KEYS.EMPLOYEE);
 
-  const invite = useMutation({
-    mutationFn: employeesApi.invite,
-    onSuccess: (employee) => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      setInvited(employee);
-    },
-  });
+  const { inviteEmployee, isInvitingEmployee, inviteEmployeeError, resetInviteEmployee } =
+    useInviteEmployee({ onSuccess: setInvited });
 
   const toggleRole = (id: string) =>
     setRoleIds((prev) => (prev.includes(id) ? prev.filter((r) => r !== id) : [...prev, id]));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    invite.mutate({
+    inviteEmployee({
       email,
       name,
       reportsTo,
@@ -115,7 +116,7 @@ const InviteEmployeePage = () => {
     setDesignationId('');
     setLocationId('');
     setInvited(null);
-    invite.reset();
+    resetInviteEmployee();
   };
 
   if (invited) {
@@ -136,27 +137,13 @@ const InviteEmployeePage = () => {
             {inviteText(invited)}
           </pre>
           <div className='mt-3 flex flex-wrap gap-2'>
-            <button
-              type='button'
-              onClick={() => void copy('link')}
-              className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
-            >
+            <PrimaryButton onClick={() => void copy('link')}>
               {copied === 'link' ? 'Copied!' : 'Copy link'}
-            </button>
-            <button
-              type='button'
-              onClick={() => void copy('text')}
-              className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-            >
+            </PrimaryButton>
+            <SecondaryButton onClick={() => void copy('text')}>
               {copied === 'text' ? 'Copied!' : 'Copy invite message'}
-            </button>
-            <button
-              type='button'
-              onClick={reset}
-              className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-            >
-              Invite another
-            </button>
+            </SecondaryButton>
+            <SecondaryButton onClick={reset}>Invite another</SecondaryButton>
           </div>
         </div>
       </div>
@@ -173,132 +160,114 @@ const InviteEmployeePage = () => {
       </p>
 
       <form onSubmit={submit} className='space-y-4 rounded-xl border border-slate-200 bg-white p-5'>
-        <div className='space-y-1'>
-          <label className={labelClass}>Company email</label>
-          <input
-            aria-label='Company email'
-            type='email'
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-            placeholder='new.hire@elecbits.in'
-          />
-        </div>
+        <InputField
+          label='Company email'
+          type='email'
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder='new.hire@elecbits.in'
+        />
 
-        <div className='space-y-1'>
-          <label className={labelClass}>Full name</label>
-          <input
-            aria-label='Full name'
+        <InputField
+          label='Full name'
+          required
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder='Asha Verma'
+        />
+
+        <div className='grid grid-cols-2 gap-3'>
+          <SelectField
+            label='Reporting manager'
             required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className={inputClass}
-            placeholder='Asha Verma'
-          />
+            value={reportsTo}
+            onChange={(e) => setReportsTo(e.target.value)}
+            placeholder='Select a manager…'
+          >
+            {managers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}, {m.employeeCode}
+              </option>
+            ))}
+          </SelectField>
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>Reporting manager</label>
-            <select
-              aria-label='Reporting manager'
-              required
-              value={reportsTo}
-              onChange={(e) => setReportsTo(e.target.value)}
-              className={inputClass}
-            >
-              <option value=''>Select a manager…</option>
-              {managers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}, {m.employeeCode}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>Department (optional)</label>
-            <select
-              aria-label='Department'
-              value={departmentId}
-              onChange={(e) => setDepartmentId(e.target.value)}
-              className={inputClass}
-            >
-              <option value=''>Not set</option>
-              {homeUnits(departments).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Designation (optional)</label>
+          <SelectField
+            label='Department (optional)'
+            value={departmentId}
+            onChange={(e) => setDepartmentId(e.target.value)}
+            placeholder='Not set'
+            options={homeUnits(departments).map((d) => ({ value: d.id, label: d.name }))}
+          />
+          <FieldFrame id={designationFieldId} label='Designation (optional)'>
             <DesignationSelect
+              id={designationFieldId}
               value={designationId}
               onChange={setDesignationId}
-              className={inputClass}
+              className={CONTROL_CLASS}
             />
-          </div>
+          </FieldFrame>
         </div>
 
-        <div className='space-y-1'>
-          <label className={labelClass}>Joining date (optional)</label>
-          <input
-            aria-label='Joining date'
-            type='date'
-            value={dateOfJoining}
-            onChange={(e) => setDateOfJoining(e.target.value)}
-            className={inputClass}
+        <InputField
+          label='Joining date (optional)'
+          type='date'
+          value={dateOfJoining}
+          onChange={(e) => setDateOfJoining(e.target.value)}
+          hint={
+            <>
+              With a joining date, the onboarding checklist and the probation default apply from day
+              one. Without it, the record shows up under HR&rsquo;s incomplete records.
+            </>
+          }
+        />
+
+        <FieldFrame id={locationFieldId} label='Location'>
+          <LocationSelect
+            id={locationFieldId}
+            value={locationId}
+            onChange={setLocationId}
+            className={CONTROL_CLASS}
           />
-          <p className='text-xs text-slate-500'>
-            With a joining date, the onboarding checklist and the probation default apply from day
-            one. Without it, the record shows up under HR&rsquo;s incomplete records.
-          </p>
-        </div>
+        </FieldFrame>
 
-        <div className='space-y-1'>
-          <label className={labelClass}>Location</label>
-          <LocationSelect value={locationId} onChange={setLocationId} className={inputClass} />
-        </div>
-
-        <div className='space-y-1'>
-          <label className={labelClass}>Roles to give</label>
+        <fieldset className='space-y-1'>
+          <legend className={LABEL_CLASS}>Roles to give</legend>
           <p className='text-xs text-slate-500'>
             The Employee role (the basics) is given automatically.
           </p>
           <div className='mt-1 space-y-1.5'>
             {grantableRoles.map((r) => (
-              <label key={r.id} className='flex items-center gap-2 text-sm text-slate-700'>
-                <input
-                  type='checkbox'
-                  checked={roleIds.includes(r.id)}
-                  onChange={() => toggleRole(r.id)}
-                  className='rounded border-slate-300'
-                />
-                {r.name}
-                {r.description && <span className='text-xs text-slate-500'>, {r.description}</span>}
-              </label>
+              <CheckboxField
+                key={r.id}
+                checked={roleIds.includes(r.id)}
+                onChange={() => toggleRole(r.id)}
+                label={
+                  <>
+                    {r.name}
+                    {r.description && (
+                      <span className='text-xs text-slate-500'>, {r.description}</span>
+                    )}
+                  </>
+                }
+              />
             ))}
             {grantableRoles.length === 0 && (
               <p className='text-xs text-slate-500'>No other roles yet.</p>
             )}
           </div>
-        </div>
+        </fieldset>
 
-        {invite.error && <p className='text-sm text-red-600'>{apiErrorMessage(invite.error)}</p>}
+        {inviteEmployeeError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(inviteEmployeeError)}</p>
+        )}
 
         <div className='flex justify-end'>
-          <button
-            type='submit'
-            disabled={invite.isPending}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-          >
-            {invite.isPending ? 'Inviting…' : 'Create invite'}
-          </button>
+          <PrimaryButton type='submit' loading={isInvitingEmployee} loadingLabel='Inviting…'>
+            Create invite
+          </PrimaryButton>
         </div>
       </form>
 
@@ -316,8 +285,7 @@ const WaitingToClaim = ({ people }: { people: Employee[] }) => {
     null,
   );
   const [copied, setCopied] = useState(false);
-  const reissue = useMutation({
-    mutationFn: employeesApi.issueClaimLink,
+  const { issueClaimLink, isIssuingClaimLink, issueClaimLinkError } = useIssueClaimLink({
     onSuccess: ({ token, expiresAt }, id) => {
       setCopied(false);
       setIssued({ id, link: claimUrl(token), expiresAt });
@@ -338,34 +306,32 @@ const WaitingToClaim = ({ people }: { people: Employee[] }) => {
       <p className='text-xs text-slate-500'>
         A new link replaces the old one, which stops working.
       </p>
-      {reissue.error && <p className='text-sm text-red-600'>{apiErrorMessage(reissue.error)}</p>}
+      {issueClaimLinkError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(issueClaimLinkError)}</p>
+      )}
       <ul className='divide-y divide-slate-100'>
         {people.map((p) => (
           <li key={p.id} className='space-y-2 py-2 text-sm'>
             <div className='flex flex-wrap items-center gap-2'>
               <span className='font-medium text-slate-800'>{p.name}</span>
               <span className='text-xs text-slate-500'>{p.email}</span>
-              <button
-                type='button'
-                disabled={reissue.isPending}
-                onClick={() => reissue.mutate(p.id)}
-                className='ml-auto rounded-md border border-slate-300 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+              <SecondaryButton
+                size='sm'
+                disabled={isIssuingClaimLink}
+                onClick={() => issueClaimLink(p.id)}
+                className='ml-auto px-2.5'
               >
                 New link
-              </button>
+              </SecondaryButton>
             </div>
             {issued?.id === p.id && (
               <div className='flex flex-wrap items-center gap-2 rounded-md bg-slate-50 p-2'>
                 <code className='min-w-0 flex-1 break-all text-xs text-slate-600'>
                   {issued.link}
                 </code>
-                <button
-                  type='button'
-                  onClick={() => void copyLink(issued.link)}
-                  className='rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500'
-                >
+                <PrimaryButton size='sm' onClick={() => void copyLink(issued.link)}>
                   {copied ? 'Copied!' : 'Copy link'}
-                </button>
+                </PrimaryButton>
                 <span className='w-full text-xs text-slate-500'>
                   Expires {new Date(issued.expiresAt).toLocaleDateString()}
                 </span>

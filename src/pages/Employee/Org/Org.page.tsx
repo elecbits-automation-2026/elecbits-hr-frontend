@@ -1,13 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import EmployeeDirectory from '@components/Employee/Org/EmployeeDirectory.component';
 import OrganizationTree from '@components/Employee/Org/OrganizationTree.component';
-import { meApi } from '@services/api/me.api';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
 import { tabsFor } from '@utils/sections';
-
-type Tab = 'directory' | 'tree';
+import type { Tab } from '@typeDefs/pages/Employee/Org/Org.page.type';
 
 /**
  * Org (everyone): who works here. Employee Directory lists people as cards, Organization
@@ -15,7 +13,7 @@ type Tab = 'directory' | 'tree';
  */
 const OrgPage = () => {
   const [params, setParams] = useSearchParams();
-  const { data: me } = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
+  const { me } = useMe();
   const tabs = tabsFor(me, 'org') as { key: Tab; label: string }[];
   const tab = tabs.find((t) => t.key === params.get('tab'))?.key ?? tabs[0]?.key;
 

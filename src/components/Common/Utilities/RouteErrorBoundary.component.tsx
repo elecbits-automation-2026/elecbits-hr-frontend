@@ -1,17 +1,10 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { Component, type ErrorInfo } from 'react';
 
-/**
- * Error boundary for the route tree: a render crash in one screen becomes a
- * readable message instead of a blank page. Class component by necessity,
- * boundaries are the one React feature with no hook equivalent.
- */
-interface Props {
-  children: ReactNode;
-}
-
-interface State {
-  error: Error | null;
-}
+import { PrimaryButton } from '@components/Common/Buttons/Buttons.component';
+import type {
+  Props,
+  State,
+} from '@typeDefs/components/Common/Utilities/RouteErrorBoundary.component.type';
 
 class RouteErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
@@ -30,13 +23,7 @@ class RouteErrorBoundary extends Component<Props, State> {
         <div className='flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center'>
           <h1 className='text-xl font-semibold text-slate-800'>Something went wrong</h1>
           <p className='max-w-md text-sm text-slate-500'>{this.state.error.message}</p>
-          <button
-            type='button'
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
-            onClick={() => window.location.assign('/')}
-          >
-            Back to home
-          </button>
+          <PrimaryButton onClick={() => window.location.assign('/')}>Back to home</PrimaryButton>
         </div>
       );
     }

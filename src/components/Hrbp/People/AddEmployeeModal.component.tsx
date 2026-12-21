@@ -1,18 +1,29 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { CreateEmployeeInput, EmploymentType } from '@app-types/api.types';
-import { departmentsApi, homeUnits } from '@services/api/departments.api';
-import { employeesApi } from '@services/api/employees.api';
+import type { CreateEmployeeInput } from '@typeDefs/services/api/employees.api.service.type';
+import type { EmploymentType } from '@typeDefs/services/api/reimbursements.api.service.type';
+import { homeUnits } from '@utils/departments';
 import { apiErrorMessage } from '@utils/apiError';
+import {
+  IconButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import { FieldLabel } from '@components/Common/Form/FieldFrame.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
+import { useCreateDepartment } from '@hooks/Hrbp/Departments/mutation/useCreateDepartment.hook';
+import { useDepartments } from '@hooks/Hrbp/Departments/query/useDepartments.hook';
+import { useCreateEmployee } from '@hooks/Hrbp/People/mutation/useCreateEmployee.hook';
+import { useEmployeeNextCode } from '@hooks/Hrbp/People/query/useEmployeeNextCode.hook';
+import { useEmployees } from '@hooks/Hrbp/People/query/useEmployees.hook';
 
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
 
 const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
-const labelClass = 'block text-xs font-medium text-slate-600';
 
 /**
  * Top-down employee creation (§5.3): the reporting manager is required and
@@ -21,8 +32,6 @@ const labelClass = 'block text-xs font-medium text-slate-600';
  * this form only collects the record.
  */
 const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
-  const queryClient = useQueryClient();
-
   const [firstName, setFirstName] = useState('');
   const [middleName, setMiddleName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -41,37 +50,15 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
   const [confirmationDate, setConfirmationDate] = useState('');
   const [noticeDays, setNoticeDays] = useState('');
 
-  const { data: employees } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  const { data: departments } = useQuery({
-    queryKey: ['departments'],
-    queryFn: departmentsApi.list,
-  });
-  const { data: suggested } = useQuery({
-    queryKey: ['employee-next-code'],
-    queryFn: employeesApi.nextCode,
-    staleTime: 0,
-  });
+  const { employees } = useEmployees();
+  const { departments } = useDepartments();
+  const { suggestedCode: suggested } = useEmployeeNextCode();
   const employeeCode = typedCode ?? suggested?.employeeCode ?? '';
 
   const managers = (employees ?? []).filter((e) => e.status !== 'inactive');
 
-  const createDepartment = useMutation({
-    mutationFn: departmentsApi.create,
-    onSuccess: (dept) => {
-      queryClient.invalidateQueries({ queryKey: ['departments'] });
-      setDepartmentId(dept.id);
-      setNewDeptName('');
-    },
-  });
-
-  const createEmployee = useMutation({
-    mutationFn: employeesApi.create,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      queryClient.invalidateQueries({ queryKey: ['employee-next-code'] });
-      onClose();
-    },
-  });
+  const { createDepartment, isCreatingDepartment, createDepartmentError } = useCreateDepartment();
+  const { createEmployee, isCreatingEmployee, createEmployeeError } = useCreateEmployee();
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -95,7 +82,7 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
     if (offerDate) input.offerDate = offerDate;
     if (confirmationDate) input.confirmationDate = confirmationDate;
     if (noticeDays.trim()) input.noticeDays = Number(noticeDays);
-    createEmployee.mutate(input);
+    createEmployee(input, { onSuccess: () => onClose() });
   };
 
   return (
@@ -106,239 +93,186 @@ const AddEmployeeModal = ({ onClose }: { onClose: () => void }) => {
       >
         <div className='flex items-center justify-between'>
           <h2 className='text-lg font-semibold text-slate-800'>Add employee</h2>
-          <button
-            type='button'
+          <IconButton
             onClick={onClose}
-            className='text-sm text-slate-500 hover:text-slate-600'
+            aria-label='Close'
+            className='h-auto w-auto text-sm hover:bg-transparent hover:text-slate-600'
           >
             ✕
-          </button>
+          </IconButton>
         </div>
 
         <div className='grid grid-cols-3 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>First name</label>
-            <input
-              aria-label='First name'
-              required
-              value={firstName}
-              onChange={(e) => setFirstName(e.target.value)}
-              className={inputClass}
-              placeholder='Asha'
-            />
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Middle name</label>
-            <input
-              aria-label='Middle name'
-              value={middleName}
-              onChange={(e) => setMiddleName(e.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Last name</label>
-            <input
-              aria-label='Last name'
-              value={lastName}
-              onChange={(e) => setLastName(e.target.value)}
-              className={inputClass}
-              placeholder='Verma'
-            />
-          </div>
-        </div>
-
-        <div className='space-y-1'>
-          <label className={labelClass}>Company email</label>
-          <input
-            aria-label='Company email'
-            type='email'
+          <InputField
+            label='First name'
             required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
-            placeholder='asha@elecbits.in'
+            value={firstName}
+            onChange={(e) => setFirstName(e.target.value)}
+            placeholder='Asha'
+          />
+          <InputField
+            label='Middle name'
+            value={middleName}
+            onChange={(e) => setMiddleName(e.target.value)}
+          />
+          <InputField
+            label='Last name'
+            value={lastName}
+            onChange={(e) => setLastName(e.target.value)}
+            placeholder='Verma'
           />
         </div>
+
+        <InputField
+          label='Company email'
+          type='email'
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder='asha@elecbits.in'
+        />
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>Employee code</label>
-            <input
-              aria-label='Employee code'
-              required
-              value={employeeCode}
-              onChange={(e) => setTypedCode(e.target.value)}
-              className={inputClass}
-              placeholder='EB-0002'
-            />
-          </div>
-        </div>
-
-        <div className='space-y-1'>
-          <label className={labelClass}>Phone (optional)</label>
-          <input
-            aria-label='Phone'
-            value={phone}
-            inputMode='numeric'
-            maxLength={10}
-            // 10 digits exactly (user decision): strip non-digits, cap at 10.
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-            className={inputClass}
+          <InputField
+            label='Employee code'
+            required
+            value={employeeCode}
+            onChange={(e) => setTypedCode(e.target.value)}
+            placeholder='EB-0002'
           />
         </div>
 
-        <div className='space-y-1'>
-          <label className={labelClass}>Reporting manager</label>
-          <select
-            aria-label='Reporting manager'
-            required
-            value={reportsTo}
-            onChange={(e) => setReportsTo(e.target.value)}
-            className={inputClass}
-          >
-            <option value=''>Select a manager…</option>
-            {managers.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}, {m.employeeCode}
-              </option>
-            ))}
-          </select>
-        </div>
+        <InputField
+          label='Phone (optional)'
+          aria-label='Phone'
+          value={phone}
+          inputMode='numeric'
+          maxLength={10}
+          // 10 digits exactly (user decision): strip non-digits, cap at 10.
+          onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+        />
+
+        <SelectField
+          label='Reporting manager'
+          required
+          value={reportsTo}
+          onChange={(e) => setReportsTo(e.target.value)}
+          placeholder='Select a manager…'
+        >
+          {managers.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}, {m.employeeCode}
+            </option>
+          ))}
+        </SelectField>
 
         <div className='space-y-1'>
-          <label className={labelClass}>Department</label>
-          <select
-            aria-label='Department'
+          <SelectField
+            label='Department'
             value={departmentId}
             onChange={(e) => setDepartmentId(e.target.value)}
-            className={inputClass}
-          >
-            <option value=''>No department</option>
-            {homeUnits(departments).map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+            placeholder='No department'
+            options={homeUnits(departments).map((d) => ({ value: d.id, label: d.name }))}
+          />
           <div className='flex gap-2 pt-1'>
-            <input
+            <InputField
               aria-label='New department name'
               value={newDeptName}
               onChange={(e) => setNewDeptName(e.target.value)}
-              className={inputClass}
+              className='flex-1'
               placeholder='New department name'
             />
-            <button
-              type='button'
-              disabled={!newDeptName.trim() || createDepartment.isPending}
-              onClick={() => createDepartment.mutate({ name: newDeptName.trim() })}
-              className='shrink-0 rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50'
+            <SecondaryButton
+              className='shrink-0 px-3'
+              disabled={!newDeptName.trim()}
+              loading={isCreatingDepartment}
+              onClick={() =>
+                createDepartment(
+                  { name: newDeptName.trim() },
+                  {
+                    onSuccess: (dept) => {
+                      setDepartmentId(dept.id);
+                      setNewDeptName('');
+                    },
+                  },
+                )
+              }
             >
               Add
-            </button>
+            </SecondaryButton>
           </div>
-          {createDepartment.error && (
-            <p className='text-xs text-red-600'>{apiErrorMessage(createDepartment.error)}</p>
+          {createDepartmentError && (
+            <p className='text-xs text-red-600'>{apiErrorMessage(createDepartmentError)}</p>
           )}
         </div>
 
         <div className='space-y-1'>
-          <label className={labelClass}>Location</label>
-          <LocationSelect value={locationId} onChange={setLocationId} className={inputClass} />
+          <FieldLabel htmlFor='add-locationId'>Location</FieldLabel>
+          <LocationSelect
+            id='add-locationId'
+            value={locationId}
+            onChange={setLocationId}
+            className={inputClass}
+          />
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
           <div className='space-y-1'>
-            <label className={labelClass}>Designation</label>
+            <FieldLabel htmlFor='add-designationId'>Designation</FieldLabel>
             <DesignationSelect
+              id='add-designationId'
               value={designationId}
               onChange={setDesignationId}
               className={inputClass}
             />
           </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Employment type</label>
-            <select
-              aria-label='Employment type'
-              value={employmentType}
-              onChange={(e) => setEmploymentType(e.target.value as '' | EmploymentType)}
-              className={inputClass}
-            >
-              <option value=''>-</option>
-              {EMPLOYMENT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label='Employment type'
+            value={employmentType}
+            onChange={(e) => setEmploymentType(e.target.value as '' | EmploymentType)}
+            placeholder='-'
+            options={EMPLOYMENT_TYPES.map((t) => ({ value: t, label: t }))}
+          />
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label className={labelClass}>Date of joining</label>
-            <input
-              aria-label='Date of joining'
-              type='date'
-              value={dateOfJoining}
-              onChange={(e) => setDateOfJoining(e.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Offer date</label>
-            <input
-              aria-label='Offer date'
-              type='date'
-              value={offerDate}
-              onChange={(e) => setOfferDate(e.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Confirmation date</label>
-            <input
-              aria-label='Confirmation date'
-              type='date'
-              value={confirmationDate}
-              onChange={(e) => setConfirmationDate(e.target.value)}
-              className={inputClass}
-            />
-          </div>
-          <div className='space-y-1'>
-            <label className={labelClass}>Notice (days)</label>
-            <input
-              aria-label='Notice (days)'
-              type='number'
-              min={0}
-              value={noticeDays}
-              onChange={(e) => setNoticeDays(e.target.value)}
-              className={inputClass}
-              placeholder='30'
-            />
-          </div>
+          <InputField
+            label='Date of joining'
+            type='date'
+            value={dateOfJoining}
+            onChange={(e) => setDateOfJoining(e.target.value)}
+          />
+          <InputField
+            label='Offer date'
+            type='date'
+            value={offerDate}
+            onChange={(e) => setOfferDate(e.target.value)}
+          />
+          <InputField
+            label='Confirmation date'
+            type='date'
+            value={confirmationDate}
+            onChange={(e) => setConfirmationDate(e.target.value)}
+          />
+          <InputField
+            label='Notice (days)'
+            type='number'
+            min={0}
+            value={noticeDays}
+            onChange={(e) => setNoticeDays(e.target.value)}
+            placeholder='30'
+          />
         </div>
 
-        {createEmployee.error && (
-          <p className='text-sm text-red-600'>{apiErrorMessage(createEmployee.error)}</p>
+        {createEmployeeError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(createEmployeeError)}</p>
         )}
 
         <div className='flex justify-end gap-2 pt-2'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Cancel
-          </button>
-          <button
-            type='submit'
-            disabled={createEmployee.isPending}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-          >
-            {createEmployee.isPending ? 'Adding…' : 'Add employee'}
-          </button>
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <PrimaryButton type='submit' loading={isCreatingEmployee} loadingLabel='Adding…'>
+            Add employee
+          </PrimaryButton>
         </div>
       </form>
     </ModalShell>

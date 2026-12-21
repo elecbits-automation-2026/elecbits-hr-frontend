@@ -1,12 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
-  OnboardingDetails,
   OnboardingDocumentKind,
   OnboardingFile,
-} from '@app-types/api.types';
-import { onboardingDetailsApi, type OnboardingTarget } from '@services/api/onboardingDetails.api';
+} from '@typeDefs/services/api/onboardingDetails.api.service.type';
+import type { OnboardingTarget } from '@typeDefs/services/api/onboardingDetails.api.service.type';
+import {
+  DangerOutlineButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import CheckboxField from '@components/Common/Form/CheckboxField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { FormSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useOnboardingDocument } from '@hooks/Common/Onboarding/mutation/useOnboardingDocument.hook';
+import { useRemoveOnboardingDetails } from '@hooks/Common/Onboarding/mutation/useRemoveOnboardingDetails.hook';
+import { useSaveOnboardingDetails } from '@hooks/Common/Onboarding/mutation/useSaveOnboardingDetails.hook';
+import {
+  useBuddyOptions,
+  useOnboardingDetails,
+} from '@hooks/Common/Onboarding/query/useOnboardingDetails.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 const DOCUMENTS: Array<{
@@ -55,8 +68,8 @@ const sizeOf = (bytes: number) =>
 const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
-const btn =
-  'rounded-md border border-slate-300 px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40';
+/** The row buttons are a touch taller than the default `sm` size. */
+const btn = 'py-1.5 text-slate-700';
 
 /** One document row: what's attached, view, upload/replace, remove. */
 const DocumentRow = ({
@@ -64,32 +77,30 @@ const DocumentRow = ({
   doc,
   file,
   canEdit,
-  onChanged,
 }: {
   target: OnboardingTarget;
   doc: (typeof DOCUMENTS)[number];
   file: OnboardingFile | null;
   canEdit: boolean;
-  onChanged: (fresh: OnboardingDetails) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
-  const upload = useMutation({
-    mutationFn: (f: File) => onboardingDetailsApi.uploadDocument(target, doc.kind, f),
-    onSuccess: onChanged,
-  });
-  const remove = useMutation({
-    mutationFn: () => onboardingDetailsApi.removeDocument(target, doc.kind),
-    onSuccess: onChanged,
-  });
-  const open = useMutation({
-    mutationFn: () => onboardingDetailsApi.openDocument(target, doc.kind),
-  });
-  const busy = upload.isPending || remove.isPending;
+  const {
+    uploadDocument,
+    isUploadingDocument,
+    uploadDocumentError,
+    removeDocument,
+    isRemovingDocument,
+    removeDocumentError,
+    openDocument,
+    isOpeningDocument,
+    openDocumentError,
+  } = useOnboardingDocument(target, doc.kind);
+  const busy = isUploadingDocument || isRemovingDocument;
   const error =
     localError ??
-    (upload.error || remove.error || open.error
-      ? apiErrorMessage(upload.error ?? remove.error ?? open.error)
+    (uploadDocumentError || removeDocumentError || openDocumentError
+      ? apiErrorMessage(uploadDocumentError ?? removeDocumentError ?? openDocumentError)
       : null);
 
   return (
@@ -107,14 +118,14 @@ const DocumentRow = ({
       </div>
       <div className='flex gap-2'>
         {file && (
-          <button
-            type='button'
+          <SecondaryButton
+            size='sm'
             className={btn}
-            disabled={open.isPending}
-            onClick={() => open.mutate()}
+            disabled={isOpeningDocument}
+            onClick={() => openDocument()}
           >
             View
-          </button>
+          </SecondaryButton>
         )}
         {canEdit && (
           <>
@@ -133,26 +144,26 @@ const DocumentRow = ({
                   return;
                 }
                 setLocalError(null);
-                upload.mutate(f);
+                uploadDocument(f);
               }}
             />
-            <button
-              type='button'
+            <SecondaryButton
+              size='sm'
               className={btn}
               disabled={busy}
               onClick={() => input.current?.click()}
             >
-              {upload.isPending ? 'Uploading…' : file ? 'Replace' : 'Upload'}
-            </button>
+              {isUploadingDocument ? 'Uploading…' : file ? 'Replace' : 'Upload'}
+            </SecondaryButton>
             {file && (
-              <button
-                type='button'
+              <DangerOutlineButton
+                size='sm'
                 disabled={busy}
-                onClick={() => remove.mutate()}
-                className='rounded-md border border-red-200 px-3 py-1.5 text-xs text-red-700 hover:bg-red-50 disabled:opacity-40'
+                onClick={() => removeDocument()}
+                className='border-red-200 py-1.5 disabled:opacity-40'
               >
                 Remove
-              </button>
+              </DangerOutlineButton>
             )}
           </>
         )}
@@ -174,14 +185,9 @@ const OnboardingDetailsEditor = ({
   target: OnboardingTarget;
   canEdit: boolean;
 }) => {
-  const queryClient = useQueryClient();
-  const key = ['onboarding-details', target];
-  const details = useQuery({ queryKey: key, queryFn: () => onboardingDetailsApi.get(target) });
-  const options = useQuery({
-    queryKey: ['onboarding-details', target, 'buddy-options'],
-    queryFn: () => onboardingDetailsApi.buddyOptions(target),
-    enabled: canEdit,
-  });
+  const { onboardingDetails, isLoadingOnboardingDetails, onboardingDetailsError } =
+    useOnboardingDetails(target);
+  const { buddyOptions } = useBuddyOptions(target, canEdit);
 
   const [buddyId, setBuddyId] = useState('');
   const [kitStatus, setKitStatus] = useState(false);
@@ -190,43 +196,34 @@ const OnboardingDetailsEditor = ({
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (!details.data) return;
-    setBuddyId(details.data.onboardingBuddy?.id ?? '');
-    setKitStatus(details.data.kitStatus);
-    setOnboarded(details.data.onboarded);
-  }, [details.data]);
+    if (!onboardingDetails) return;
+    setBuddyId(onboardingDetails.onboardingBuddy?.id ?? '');
+    setKitStatus(onboardingDetails.kitStatus);
+    setOnboarded(onboardingDetails.onboarded);
+  }, [onboardingDetails]);
 
-  const refreshed = (fresh: OnboardingDetails) => {
-    queryClient.setQueryData(key, fresh);
-    queryClient.invalidateQueries({ queryKey: ['onboarding-details-list'] });
-  };
+  const { saveOnboardingDetails, isSavingOnboardingDetails, saveOnboardingDetailsError } =
+    useSaveOnboardingDetails(target);
+  const save = () =>
+    saveOnboardingDetails(
+      { onboardingBuddyId: buddyId || null, kitStatus, onboarded },
+      {
+        onSuccess: () => {
+          setSaved(true);
+          setTimeout(() => setSaved(false), 2000);
+        },
+      },
+    );
+  const { removeOnboardingDetails, isRemovingOnboardingDetails, removeOnboardingDetailsError } =
+    useRemoveOnboardingDetails(target);
+  const removeAll = () =>
+    removeOnboardingDetails(undefined, { onSuccess: () => setConfirmDelete(false) });
 
-  const save = useMutation({
-    mutationFn: () =>
-      onboardingDetailsApi.update(target, {
-        onboardingBuddyId: buddyId || null,
-        kitStatus,
-        onboarded,
-      }),
-    onSuccess: (fresh) => {
-      refreshed(fresh);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    },
-  });
-  const removeAll = useMutation({
-    mutationFn: () => onboardingDetailsApi.remove(target),
-    onSuccess: () => {
-      setConfirmDelete(false);
-      queryClient.invalidateQueries({ queryKey: ['onboarding-details'] });
-      queryClient.invalidateQueries({ queryKey: ['onboarding-details-list'] });
-    },
-  });
-
-  if (details.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (details.error)
-    return <p className='text-sm text-red-600'>{apiErrorMessage(details.error)}</p>;
-  const d = details.data!;
+  if (isLoadingOnboardingDetails)
+    return <FormSkeleton fields={3} label='Loading onboarding details' />;
+  if (onboardingDetailsError)
+    return <p className='text-sm text-red-600'>{apiErrorMessage(onboardingDetailsError)}</p>;
+  const d = onboardingDetails!;
   const dirty =
     buddyId !== (d.onboardingBuddy?.id ?? '') ||
     kitStatus !== d.kitStatus ||
@@ -236,74 +233,69 @@ const OnboardingDetailsEditor = ({
     <div className='space-y-6'>
       <section className='space-y-4'>
         <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
-          <div className='space-y-1'>
-            <label htmlFor={`buddy-${target}`} className='block text-xs font-medium text-slate-600'>
-              Onboarding buddy
-            </label>
-            {canEdit ? (
-              <select
-                id={`buddy-${target}`}
-                value={buddyId}
-                onChange={(e) => setBuddyId(e.target.value)}
-                className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
-              >
-                <option value=''>No buddy</option>
-                {/* Keep the current buddy selectable even if they've since left. */}
-                {d.onboardingBuddy &&
-                  !options.data?.some((o) => o.id === d.onboardingBuddy!.id) && (
-                    <option value={d.onboardingBuddy.id}>
-                      {d.onboardingBuddy.name}, {d.onboardingBuddy.employeeCode}
-                    </option>
-                  )}
-                {(options.data ?? []).map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}, {o.employeeCode}
-                    {o.designation ? ` (${o.designation})` : ''}
-                  </option>
-                ))}
-              </select>
-            ) : (
+          {canEdit ? (
+            <SelectField
+              id={`buddy-${target}`}
+              label='Onboarding buddy'
+              value={buddyId}
+              onChange={(e) => setBuddyId(e.target.value)}
+            >
+              <option value=''>No buddy</option>
+              {/* Keep the current buddy selectable even if they've since left. */}
+              {d.onboardingBuddy && !buddyOptions?.some((o) => o.id === d.onboardingBuddy!.id) && (
+                <option value={d.onboardingBuddy.id}>
+                  {d.onboardingBuddy.name}, {d.onboardingBuddy.employeeCode}
+                </option>
+              )}
+              {(buddyOptions ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}, {o.employeeCode}
+                  {o.designation ? ` (${o.designation})` : ''}
+                </option>
+              ))}
+            </SelectField>
+          ) : (
+            <div className='space-y-1'>
+              <p className='block text-xs font-medium text-slate-600'>Onboarding buddy</p>
               <p className='text-sm text-slate-800'>
                 {d.onboardingBuddy
                   ? `${d.onboardingBuddy.name}, ${d.onboardingBuddy.employeeCode}`
                   : '-'}
               </p>
-            )}
-          </div>
+            </div>
+          )}
           <div className='flex flex-col justify-end gap-2'>
-            <label className='flex items-center gap-2 text-sm text-slate-700'>
-              <input
-                type='checkbox'
-                checked={kitStatus}
-                disabled={!canEdit}
-                onChange={(e) => setKitStatus(e.target.checked)}
-              />
-              Joining kit received
-            </label>
-            <label className='flex items-center gap-2 text-sm text-slate-700'>
-              <input
-                type='checkbox'
-                checked={onboarded}
-                disabled={!canEdit}
-                onChange={(e) => setOnboarded(e.target.checked)}
-              />
-              Onboarding complete
-            </label>
+            <CheckboxField
+              label='Joining kit received'
+              checked={kitStatus}
+              disabled={!canEdit}
+              onChange={(e) => setKitStatus(e.target.checked)}
+              className='items-center'
+            />
+            <CheckboxField
+              label='Onboarding complete'
+              checked={onboarded}
+              disabled={!canEdit}
+              onChange={(e) => setOnboarded(e.target.checked)}
+              className='items-center'
+            />
           </div>
         </div>
         {canEdit && (
           <div className='flex items-center gap-3'>
-            <button
-              type='button'
-              disabled={!dirty || save.isPending}
-              onClick={() => save.mutate()}
-              className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+            <PrimaryButton
+              disabled={!dirty}
+              loading={isSavingOnboardingDetails}
+              loadingLabel='Saving…'
+              onClick={save}
             >
-              {save.isPending ? 'Saving…' : 'Save'}
-            </button>
+              Save
+            </PrimaryButton>
             {saved && <span className='text-xs text-green-700'>Saved</span>}
-            {save.error && (
-              <span className='text-xs text-red-600'>{apiErrorMessage(save.error)}</span>
+            {saveOnboardingDetailsError && (
+              <span className='text-xs text-red-600'>
+                {apiErrorMessage(saveOnboardingDetailsError)}
+              </span>
             )}
           </div>
         )}
@@ -319,7 +311,6 @@ const OnboardingDetailsEditor = ({
               doc={doc}
               file={d[doc.field]}
               canEdit={canEdit}
-              onChanged={refreshed}
             />
           ))}
         </ul>
@@ -330,20 +321,19 @@ const OnboardingDetailsEditor = ({
           <p className='text-xs text-slate-500'>
             Removing clears the buddy, kit and onboarded status and deletes every uploaded document.
           </p>
-          <button
-            type='button'
-            disabled={removeAll.isPending}
-            onClick={() => (confirmDelete ? removeAll.mutate() : setConfirmDelete(true))}
-            className={`rounded-md px-3 py-1.5 text-sm disabled:opacity-40 ${
+          <DangerOutlineButton
+            disabled={isRemovingOnboardingDetails}
+            onClick={() => (confirmDelete ? removeAll() : setConfirmDelete(true))}
+            className={`px-3 py-1.5 disabled:opacity-40 ${
               confirmDelete
-                ? 'bg-red-600 font-medium text-white hover:bg-red-500'
-                : 'border border-red-200 text-red-700 hover:bg-red-50'
+                ? 'border-0 bg-red-600 font-medium text-white hover:bg-red-500'
+                : 'border-red-200'
             }`}
           >
             {confirmDelete ? 'Yes, remove all onboarding details' : 'Remove onboarding details'}
-          </button>
-          {removeAll.error && (
-            <p className='text-xs text-red-600'>{apiErrorMessage(removeAll.error)}</p>
+          </DangerOutlineButton>
+          {removeOnboardingDetailsError && (
+            <p className='text-xs text-red-600'>{apiErrorMessage(removeOnboardingDetailsError)}</p>
           )}
         </section>
       )}

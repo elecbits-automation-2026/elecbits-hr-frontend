@@ -1,9 +1,5 @@
-export interface PageTab<K extends string> {
-  key: K;
-  label: string;
-  /** Things waiting on the viewer in that tab; shown as a pill when > 0. */
-  count?: number;
-}
+import { TabButton } from '@components/Common/Buttons/Buttons.component';
+import type { PageTab } from '@typeDefs/components/Common/Tabs/PageTabs.component.type';
 
 /**
  * The page-level tab bar (same look as the Recognition tabs). Used where one
@@ -21,15 +17,11 @@ const PageTabs = <K extends string>({
 }) => (
   <div className='flex flex-wrap gap-2'>
     {tabs.map((t) => (
-      <button
+      <TabButton
         key={t.key}
-        type='button'
+        active={active === t.key}
         onClick={() => onChange(t.key)}
-        className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-          active === t.key
-            ? 'bg-brand-600 text-white'
-            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-        }`}
+        className='gap-0 px-3 py-1.5'
       >
         {t.label}
         {(t.count ?? 0) > 0 && (
@@ -41,7 +33,7 @@ const PageTabs = <K extends string>({
             {t.count}
           </span>
         )}
-      </button>
+      </TabButton>
     ))}
   </div>
 );

@@ -1,8 +1,8 @@
 import { useRef, type ChangeEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { LeaveRequest } from '@app-types/api.types';
-import { leavesApi } from '@services/api/leaves.api';
+import type { LeaveRequest } from '@typeDefs/services/api/leaves.api.service.type';
+import { LinkButton, SubtleLinkButton } from '@components/Common/Buttons/Buttons.component';
+import { useLeaveCertificate } from '@hooks/Employee/Leaves/mutation/useLeaveCertificate.hook';
 import { apiErrorMessage } from '@utils/apiError';
 
 /**
@@ -11,19 +11,20 @@ import { apiErrorMessage } from '@utils/apiError';
  * a certificate can always be attached; flagged when it's required.
  */
 const LeaveCertificate = ({ leave }: { leave: LeaveRequest }) => {
-  const queryClient = useQueryClient();
   const file = useRef<HTMLInputElement>(null);
-  const upload = useMutation({
-    mutationFn: (f: File) => leavesApi.uploadCertificate(leave.id, f),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-leaves'] }),
-  });
-  const open = useMutation({ mutationFn: () => leavesApi.openCertificate(leave.id) });
+  const {
+    uploadCertificate,
+    isUploadingCertificate,
+    uploadCertificateError,
+    openCertificate,
+    openCertificateError,
+  } = useLeaveCertificate(leave.id);
   if (leave.type !== 'sick' || leave.status === 'declined' || leave.status === 'cancelled') {
     return null;
   }
   const pick = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) upload.mutate(f);
+    if (f) uploadCertificate(f);
     e.target.value = '';
   };
   return (
@@ -38,20 +39,18 @@ const LeaveCertificate = ({ leave }: { leave: LeaveRequest }) => {
       />
       {leave.certificate ? (
         <span className='flex flex-wrap items-center gap-2'>
-          <button
-            type='button'
-            onClick={() => open.mutate()}
-            className='text-brand-700 hover:underline'
+          <LinkButton
+            onClick={() => openCertificate()}
+            className='text-xs text-brand-700 hover:text-brand-700 hover:underline'
           >
             Certificate: {leave.certificate.fileName}
-          </button>
-          <button
-            type='button'
+          </LinkButton>
+          <SubtleLinkButton
             onClick={() => file.current?.click()}
-            className='text-slate-500 hover:text-slate-700'
+            className='text-xs hover:text-slate-700'
           >
             Replace
-          </button>
+          </SubtleLinkButton>
         </span>
       ) : (
         <span className='flex flex-wrap items-center gap-2'>
@@ -60,18 +59,20 @@ const LeaveCertificate = ({ leave }: { leave: LeaveRequest }) => {
               Certificate needed, the leave can’t be approved without it
             </span>
           )}
-          <button
-            type='button'
-            disabled={upload.isPending}
+          <LinkButton
+            loading={isUploadingCertificate}
+            loadingLabel='Uploading…'
             onClick={() => file.current?.click()}
-            className='text-brand-700 hover:underline disabled:opacity-50'
+            className='text-xs text-brand-700 hover:text-brand-700 hover:underline'
           >
-            {upload.isPending ? 'Uploading…' : 'Upload medical certificate'}
-          </button>
+            Upload medical certificate
+          </LinkButton>
         </span>
       )}
-      {(upload.error || open.error) && (
-        <p className='text-red-600'>{apiErrorMessage(upload.error ?? open.error)}</p>
+      {(uploadCertificateError || openCertificateError) && (
+        <p className='text-red-600'>
+          {apiErrorMessage(uploadCertificateError ?? openCertificateError)}
+        </p>
       )}
     </div>
   );

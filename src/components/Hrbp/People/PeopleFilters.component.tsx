@@ -1,8 +1,13 @@
-import type { Employee } from '@app-types/api.types';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
 
-import { deptOf, EMPTY_FILTER, NONE, roleOf, type PeopleFilter } from './peopleFilter';
+import { deptOf, EMPTY_FILTER, NONE, roleOf } from './peopleFilter';
+import type { PeopleFilter } from '@typeDefs/components/Hrbp/People/peopleFilter.type';
 
-const selectClass = 'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm';
+/** The compact size these filter fields use. */
+const selectClass = 'px-2 py-1.5';
 
 /** Search + department + role (designation), shared by the Roster and Employment tabs. */
 const PeopleFilters = ({
@@ -29,17 +34,18 @@ const PeopleFilters = ({
 
   return (
     <div className='flex flex-wrap items-center gap-2'>
-      <input
+      <InputField
         aria-label='Search name, email, code'
         type='search'
         value={value.search}
         onChange={(e) => onChange({ ...value, search: e.target.value })}
         placeholder='Search name, email, code…'
-        className={`${selectClass} min-w-56`}
+        className='min-w-56'
+        inputClassName={selectClass}
       />
-      <select
+      <SelectField
         aria-label='Department'
-        className={selectClass}
+        selectClassName={selectClass}
         value={value.department}
         onChange={(e) => onChange({ ...value, department: e.target.value, role: '' })}
       >
@@ -49,10 +55,10 @@ const PeopleFilters = ({
             {d === NONE ? 'No department' : d}
           </option>
         ))}
-      </select>
-      <select
+      </SelectField>
+      <SelectField
         aria-label='Role'
-        className={selectClass}
+        selectClassName={selectClass}
         value={value.role}
         onChange={(e) => onChange({ ...value, role: e.target.value })}
       >
@@ -62,18 +68,14 @@ const PeopleFilters = ({
             {r === NONE ? 'No designation' : r}
           </option>
         ))}
-      </select>
+      </SelectField>
       <span className='text-sm text-slate-500'>
         {shown} {shown === 1 ? 'person' : 'people'}
       </span>
       {active && (
-        <button
-          type='button'
-          onClick={() => onChange(EMPTY_FILTER)}
-          className='text-sm text-brand-600 hover:underline'
-        >
+        <LinkButton onClick={() => onChange(EMPTY_FILTER)} className='hover:underline'>
           Clear filters
-        </button>
+        </LinkButton>
       )}
     </div>
   );

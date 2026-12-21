@@ -1,6 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import InputField from '@components/Common/Form/InputField.component';
 
-import type { LeaveRequest } from '@app-types/api.types';
+import {
+  DangerButton,
+  DangerOutlineButton,
+  PrimaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+
+import type { LeaveRequest } from '@typeDefs/services/api/leaves.api.service.type';
 import { leaveTypeLabel } from '@constants/Common/leaves/leave.constants';
 import { leaveSlots } from '@utils/approvals';
 import LeaveStatusBadge from './LeaveStatusBadge.component';
@@ -52,6 +60,11 @@ const LeaveQueueTable = ({
 }) => {
   const [decliningId, setDecliningId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const reasonRef = useRef<HTMLInputElement>(null);
+  // Focus the reason box as soon as it opens.
+  useEffect(() => {
+    if (decliningId) reasonRef.current?.focus();
+  }, [decliningId]);
 
   const confirmDecline = (id: string) => {
     if (!reason.trim()) return; // declines must carry a reason (user decision)
@@ -118,34 +131,33 @@ const LeaveQueueTable = ({
                 {slotState(l, slot) === 'act' &&
                   (decliningId === l.id ? (
                     <div className='flex items-center gap-2'>
-                      <input
+                      <InputField
                         aria-label='Reason (required)'
-                        autoFocus
+                        ref={reasonRef}
                         value={reason}
                         onChange={(e) => setReason(e.target.value)}
                         placeholder='Reason (required)'
-                        className='w-40 rounded-md border border-slate-300 px-2 py-1 text-xs'
+                        className='w-40 space-y-0'
+                        inputClassName='px-2 py-1 text-xs'
                       />
-                      <button
-                        type='button'
+                      <DangerButton
+                        size='sm'
                         disabled={deciding || !reason.trim()}
                         onClick={() => confirmDecline(l.id)}
-                        className='rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-500 disabled:opacity-50'
                       >
                         Decline
-                      </button>
-                      <button
-                        type='button'
+                      </DangerButton>
+                      <SubtleLinkButton
                         onClick={() => setDecliningId(null)}
-                        className='text-xs text-slate-500 hover:text-slate-600'
+                        className='text-xs hover:text-slate-600'
                       >
                         ✕
-                      </button>
+                      </SubtleLinkButton>
                     </div>
                   ) : (
                     <div className='flex gap-2'>
-                      <button
-                        type='button'
+                      <PrimaryButton
+                        size='sm'
                         // Sick leave over 3 days needs its certificate first (server-enforced).
                         disabled={deciding || (l.certificateNeeded && !l.certificate)}
                         title={
@@ -154,21 +166,20 @@ const LeaveQueueTable = ({
                             : undefined
                         }
                         onClick={() => onDecide(l.id, 'approve')}
-                        className='rounded-md bg-brand-600 px-2 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50'
                       >
                         Approve
-                      </button>
-                      <button
-                        type='button'
+                      </PrimaryButton>
+                      <DangerOutlineButton
+                        size='sm'
                         disabled={deciding}
                         onClick={() => {
                           setDecliningId(l.id);
                           setReason('');
                         }}
-                        className='rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50'
+                        className='border-red-200 px-2 py-1 font-medium text-red-600'
                       >
                         Decline
-                      </button>
+                      </DangerOutlineButton>
                     </div>
                   ))}
               </td>

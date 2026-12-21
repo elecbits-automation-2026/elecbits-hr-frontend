@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
 import { cn } from '@utils/cn';
-import { dismissToast, readToasts, subscribeToasts, type ToastKind } from '@utils/toast';
+import { dismissToast, readToasts, subscribeToasts } from '@utils/toast';
+import type { ToastKind } from '@typeDefs/utils/toast.type';
 
 const STYLE: Record<ToastKind, { box: string; icon: string; mark: string }> = {
   success: { box: 'border-green-200', icon: 'bg-green-50 text-green-700', mark: '✓' },

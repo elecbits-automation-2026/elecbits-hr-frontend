@@ -1,32 +1,25 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Location, LocationInput } from '@app-types/api.types';
-import { LOCATIONS_QUERY_KEY, locationsApi } from '@services/api/locations.api';
-import { meApi } from '@services/api/me.api';
+import type { Location, LocationInput } from '@typeDefs/services/api/locations.api.service.type';
 import { apiErrorMessage } from '@utils/apiError';
 import { bestPosition } from '@utils/geolocation';
 import { holds } from '@utils/sections';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
+import {
+  DangerLinkButton,
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
-
-const inputClass = 'w-full rounded-md border border-slate-300 px-3 py-2 text-sm';
-const labelClass = 'block text-xs font-medium text-slate-600';
-
-/** The form holds strings; '' = blank. */
-interface Draft {
-  name: string;
-  address: string;
-  city: string;
-  state: string;
-  country: string;
-  pincode: string;
-  lat: string;
-  lng: string;
-  radiusM: string;
-  workStart: string;
-  workEnd: string;
-}
+import { useCreateLocation } from '@hooks/Hrbp/Locations/mutation/useCreateLocation.hook';
+import { useRemoveLocation } from '@hooks/Hrbp/Locations/mutation/useRemoveLocation.hook';
+import { useUpdateLocation } from '@hooks/Hrbp/Locations/mutation/useUpdateLocation.hook';
+import { useLocations } from '@hooks/Hrbp/Locations/query/useLocations.hook';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
+import type { Draft } from '@typeDefs/pages/Hrbp/Locations/Locations.page.type';
 
 const EMPTY: Draft = {
   name: '',
@@ -118,16 +111,13 @@ const LocationForm = ({
     props: Record<string, unknown> = {},
     wide = false,
   ) => (
-    <div className={`space-y-1 ${wide ? 'col-span-2' : ''}`}>
-      <label className={labelClass}>{label}</label>
-      <input
-        aria-label={label}
-        value={d[k]}
-        onChange={(e) => set(k, e.target.value)}
-        className={inputClass}
-        {...props}
-      />
-    </div>
+    <InputField
+      className={wide ? 'col-span-2' : ''}
+      label={label}
+      value={d[k]}
+      onChange={(e) => set(k, e.target.value)}
+      {...props}
+    />
   );
 
   return (
@@ -179,14 +169,14 @@ const LocationForm = ({
           {field('workStart', 'Hours from (optional)', { type: 'time' })}
           {field('workEnd', 'Hours to (optional)', { type: 'time' })}
           <div className='flex items-end'>
-            <button
-              type='button'
-              disabled={locating}
+            <SecondaryButton
+              className='w-full px-3'
+              loading={locating}
+              loadingLabel='Locating…'
               onClick={() => void fillFromMyLocation()}
-              className='w-full rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50'
             >
-              {locating ? 'Locating…' : 'Use my current location'}
-            </button>
+              Use my current location
+            </SecondaryButton>
           </div>
         </div>
         {fixNote && <p className='mt-2 text-xs text-slate-500'>{fixNote}</p>}
@@ -194,22 +184,10 @@ const LocationForm = ({
 
       {Boolean(error) && <p className='text-sm text-red-600'>{apiErrorMessage(error)}</p>}
       <div className='flex gap-2'>
-        <button
-          type='submit'
-          disabled={pending}
-          className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-        >
+        <PrimaryButton type='submit' loading={pending}>
           {submitLabel}
-        </button>
-        {onCancel && (
-          <button
-            type='button'
-            onClick={onCancel}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Cancel
-          </button>
-        )}
+        </PrimaryButton>
+        {onCancel && <SecondaryButton onClick={onCancel}>Cancel</SecondaryButton>}
       </div>
     </form>
   );
@@ -224,36 +202,21 @@ const LocationForm = ({
  * location:update and location:delete.
  */
 const LocationsPage = () => {
-  const queryClient = useQueryClient();
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const locations = useQuery({ queryKey: LOCATIONS_QUERY_KEY, queryFn: locationsApi.list });
+  const { me } = useMe(60_000);
+  const { locations, locationsError } = useLocations();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   // Deleting asks once: the location a row is waiting to be confirmed for.
   const [confirming, setConfirming] = useState<string | null>(null);
 
-  const can = (key: Parameters<typeof holds>[1]) => (me.data ? holds(me.data, key) : false);
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: LOCATIONS_QUERY_KEY });
+  const can = (key: Parameters<typeof holds>[1]) => (me ? holds(me, key) : false);
 
-  const create = useMutation({
-    mutationFn: locationsApi.create,
-    onSuccess: () => {
-      invalidate();
-      setAdding(false);
-    },
-  });
-  const update = useMutation({
-    mutationFn: locationsApi.update,
-    onSuccess: () => {
-      invalidate();
-      queryClient.invalidateQueries({ queryKey: ['employees'] });
-      setEditing(null);
-    },
-  });
-  const remove = useMutation({
-    mutationFn: locationsApi.remove,
-    onSuccess: invalidate,
-  });
+  const { createLocation, isCreatingLocation, createLocationError, resetCreateLocation } =
+    useCreateLocation();
+  const { updateLocation, isUpdatingLocation, updateLocationError, resetUpdateLocation } =
+    useUpdateLocation();
+  const { removeLocation, isRemovingLocation, removeLocationError, resetRemoveLocation } =
+    useRemoveLocation();
 
   return (
     <div className='w-full max-w-4xl space-y-4'>
@@ -267,16 +230,15 @@ const LocationsPage = () => {
           </p>
         </div>
         {can(PERMISSIONS.LOCATION.CREATE) && !adding && (
-          <button
-            type='button'
+          <PrimaryButton
+            className='shrink-0'
             onClick={() => {
-              create.reset();
+              resetCreateLocation();
               setAdding(true);
             }}
-            className='shrink-0 rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
           >
             Add location
-          </button>
+          </PrimaryButton>
         )}
       </div>
 
@@ -286,33 +248,37 @@ const LocationsPage = () => {
           <LocationForm
             initial={EMPTY}
             submitLabel='Add location'
-            pending={create.isPending}
-            error={create.error}
-            onSubmit={(input) => create.mutate(input)}
+            pending={isCreatingLocation}
+            error={createLocationError}
+            onSubmit={(input) => createLocation(input, { onSuccess: () => setAdding(false) })}
             onCancel={() => setAdding(false)}
           />
         </div>
       )}
 
-      <QueryError error={locations.error} />
-      {remove.error && <p className='text-sm text-red-600'>{apiErrorMessage(remove.error)}</p>}
+      <QueryError error={locationsError} />
+      {removeLocationError && (
+        <p className='text-sm text-red-600'>{apiErrorMessage(removeLocationError)}</p>
+      )}
 
-      {locations.data && locations.data.length === 0 && (
+      {locations && locations.length === 0 && (
         <p className='rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500'>
           No locations yet, punches fall back to the office configured in the backend .env.
         </p>
       )}
 
-      {locations.data?.map((l) =>
+      {locations?.map((l) =>
         editing === l.id ? (
           <div key={l.id} className='rounded-xl border border-brand-200 bg-white p-5'>
             <h2 className='mb-3 font-semibold text-slate-800'>Edit {l.name}</h2>
             <LocationForm
               initial={draftOf(l)}
               submitLabel='Save'
-              pending={update.isPending}
-              error={update.error}
-              onSubmit={(input) => update.mutate({ id: l.id, ...input })}
+              pending={isUpdatingLocation}
+              error={updateLocationError}
+              onSubmit={(input) =>
+                updateLocation({ id: l.id, ...input }, { onSuccess: () => setEditing(null) })
+              }
               onCancel={() => setEditing(null)}
             />
           </div>
@@ -339,48 +305,44 @@ const LocationsPage = () => {
             </div>
             <div className='flex items-center gap-3 text-xs'>
               {can(PERMISSIONS.LOCATION.UPDATE) && (
-                <button
-                  type='button'
+                <LinkButton
                   onClick={() => {
-                    update.reset();
+                    resetUpdateLocation();
                     setEditing(l.id);
                   }}
-                  className='font-medium text-brand-600 hover:text-brand-500'
+                  className='text-xs font-medium'
                 >
                   Edit
-                </button>
+                </LinkButton>
               )}
               {can(PERMISSIONS.LOCATION.DELETE) &&
                 (confirming === l.id ? (
                   <span className='flex items-center gap-2'>
                     <span className='text-slate-500'>Delete {l.name}?</span>
-                    <button
-                      type='button'
-                      disabled={remove.isPending}
-                      onClick={() => remove.mutate(l.id, { onSettled: () => setConfirming(null) })}
-                      className='font-medium text-red-600 hover:text-red-700 disabled:opacity-50'
+                    <DangerLinkButton
+                      loading={isRemovingLocation}
+                      onClick={() => removeLocation(l.id, { onSettled: () => setConfirming(null) })}
+                      className='text-xs font-medium hover:text-red-700'
                     >
                       Yes, delete
-                    </button>
-                    <button
-                      type='button'
+                    </DangerLinkButton>
+                    <SubtleLinkButton
                       onClick={() => setConfirming(null)}
-                      className='text-slate-500 hover:text-slate-600'
+                      className='text-xs hover:text-slate-600'
                     >
                       Keep
-                    </button>
+                    </SubtleLinkButton>
                   </span>
                 ) : (
-                  <button
-                    type='button'
+                  <SubtleLinkButton
                     onClick={() => {
-                      remove.reset();
+                      resetRemoveLocation();
                       setConfirming(l.id);
                     }}
-                    className='text-slate-500 hover:text-red-600'
+                    className='text-xs hover:text-red-600'
                   >
                     Delete
-                  </button>
+                  </SubtleLinkButton>
                 ))}
             </div>
           </div>

@@ -1,14 +1,12 @@
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
 import SessionRequests from '@components/Employee/OpenDoor/SessionRequests.component';
 import PageTabs from '@components/Common/Tabs/PageTabs.component';
 import OpenDoorPage from '@pages/Employee/OpenDoor/OpenDoor.page';
-import { meApi } from '@services/api/me.api';
-import { openDoorApi } from '@services/api/openDoor.api';
+import { useOpenDoorRequests } from '@hooks/Employee/Grievances/query/useOpenDoorRequests.hook';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
 import { tabsFor } from '@utils/sections';
-
-type Tab = 'open-door' | 'requests';
+import type { Tab } from '@typeDefs/pages/Employee/Grievances/Grievances.page.type';
 
 /**
  * Grievances (test-pass fix 2026-10-22): one home for everything that the
@@ -20,17 +18,13 @@ type Tab = 'open-door' | 'requests';
 const GrievancesPage = () => {
   const [params, setParams] = useSearchParams();
   const raw = params.get('tab');
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get, staleTime: 60_000 });
-  const allowed = tabsFor(me.data, 'grievances');
+  const { me } = useMe(60_000);
+  const allowed = tabsFor(me, 'grievances');
   const tab: Tab = allowed.some((t) => t.key === raw)
     ? (raw as Tab)
     : ((allowed[0]?.key as Tab | undefined) ?? 'open-door');
-  const requests = useQuery({
-    queryKey: ['open-door-requests'],
-    queryFn: openDoorApi.requests,
-    enabled: allowed.some((t) => t.key === 'requests'),
-  });
-  const waitingOnMe = (requests.data?.incoming ?? []).filter(
+  const { openDoorRequests } = useOpenDoorRequests(allowed.some((t) => t.key === 'requests'));
+  const waitingOnMe = (openDoorRequests?.incoming ?? []).filter(
     (r) => r.status === 'requested',
   ).length;
   const tabs = allowed.map((t) => ({

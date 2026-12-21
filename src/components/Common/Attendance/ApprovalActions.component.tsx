@@ -1,4 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import InputField from '@components/Common/Form/InputField.component';
+
+import {
+  DangerButton,
+  DangerOutlineButton,
+  PrimaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
 
 /**
  * Approve / Decline pair with an inline optional decline reason, the same
@@ -15,59 +23,58 @@ const ApprovalActions = ({
 }) => {
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState('');
+  const reasonRef = useRef<HTMLInputElement>(null);
+  // Focus the reason box as soon as it opens.
+  useEffect(() => {
+    if (declining) reasonRef.current?.focus();
+  }, [declining]);
 
   if (declining) {
     return (
       <div className='flex items-center gap-2'>
-        <input
+        <InputField
           aria-label='Reason (required)'
-          autoFocus
+          ref={reasonRef}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder='Reason (required)'
-          className='w-40 rounded-md border border-slate-300 px-2 py-1 text-xs'
+          className='w-40 space-y-0'
+          inputClassName='px-2 py-1 text-xs'
         />
-        <button
-          type='button'
+        <DangerButton
+          size='sm'
           disabled={disabled || !reason.trim()}
           onClick={() => {
             onDecline(reason.trim());
             setDeclining(false);
             setReason('');
           }}
-          className='rounded-md bg-red-600 px-2 py-1 text-xs font-medium text-white hover:bg-red-500 disabled:opacity-50'
         >
           Decline
-        </button>
-        <button
-          type='button'
+        </DangerButton>
+        <SubtleLinkButton
           onClick={() => setDeclining(false)}
-          className='text-xs text-slate-500 hover:text-slate-600'
+          className='text-xs hover:text-slate-600'
         >
           ✕
-        </button>
+        </SubtleLinkButton>
       </div>
     );
   }
 
   return (
     <div className='flex gap-2'>
-      <button
-        type='button'
-        disabled={disabled}
-        onClick={onApprove}
-        className='rounded-md bg-brand-600 px-2 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-      >
+      <PrimaryButton size='sm' disabled={disabled} onClick={onApprove}>
         Approve
-      </button>
-      <button
-        type='button'
+      </PrimaryButton>
+      <DangerOutlineButton
+        size='sm'
         disabled={disabled}
         onClick={() => setDeclining(true)}
-        className='rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50'
+        className='border-red-200 px-2 py-1 font-medium text-red-600'
       >
         Decline
-      </button>
+      </DangerOutlineButton>
     </div>
   );
 };

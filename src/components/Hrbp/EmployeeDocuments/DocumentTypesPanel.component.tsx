@@ -1,70 +1,68 @@
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { EmployeeDocumentType, Me } from '@app-types/api.types';
+import {
+  LinkButton,
+  PrimaryButton,
+  SubtleLinkButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import ConfirmDialog from '@components/Common/Utilities/ConfirmDialog.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
-import { DOCUMENT_TYPES_QUERY_KEY, documentTypesApi } from '@services/api/employeeDocuments.api';
+import { useRemoveDocumentType } from '@hooks/Hrbp/EmployeeDocuments/mutation/useRemoveDocumentType.hook';
+import { useToggleDocumentType } from '@hooks/Hrbp/EmployeeDocuments/mutation/useToggleDocumentType.hook';
+import { useDocumentTypes } from '@hooks/Hrbp/EmployeeDocuments/query/useDocumentTypes.hook';
+import type { DocumentTypesPanelProps } from '@typeDefs/components/Hrbp/EmployeeDocuments/DocumentTypesPanel.component.type';
+import type { EmployeeDocumentType } from '@typeDefs/services/api/employeeDocuments.api.service.type';
+import { apiErrorMessage } from '@utils/apiError';
+import { categoryLabel } from '@utils/employeeDocuments';
 import { holds } from '@utils/sections';
-import { categoryLabel } from './documentLabels';
 import DocumentTypeModal from './DocumentTypeModal.component';
 
 const P = PERMISSIONS.EMPLOYEE_DOCUMENT_TYPE;
 
 /** The document type list: add, edit, turn on or off, delete one never used. */
-const DocumentTypesPanel = ({ me }: { me: Me }) => {
-  const queryClient = useQueryClient();
-  const types = useQuery({ queryKey: DOCUMENT_TYPES_QUERY_KEY, queryFn: documentTypesApi.list });
+const DocumentTypesPanel = ({ me }: DocumentTypesPanelProps) => {
+  const { documentTypes, isLoadingDocumentTypes, documentTypesError } = useDocumentTypes();
+  const { toggleDocumentType, isTogglingDocumentType } = useToggleDocumentType();
+  const {
+    removeDocumentType,
+    isRemovingDocumentType,
+    removeDocumentTypeError,
+    resetRemoveDocumentType,
+  } = useRemoveDocumentType();
   const [search, setSearch] = useState('');
   // null: closed; 'new': adding; a type: editing it.
   const [editing, setEditing] = useState<EmployeeDocumentType | 'new' | null>(null);
-  const [confirming, setConfirming] = useState<string | null>(null);
-
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: DOCUMENT_TYPES_QUERY_KEY });
-  const toggle = useMutation({
-    mutationFn: documentTypesApi.update,
-    meta: { errorToast: true },
-    onSuccess: invalidate,
-  });
-  const remove = useMutation({
-    mutationFn: documentTypesApi.remove,
-    meta: { errorToast: true, successMessage: 'Document type deleted' },
-    onSuccess: invalidate,
-    onSettled: () => setConfirming(null),
-  });
+  const [confirming, setConfirming] = useState<EmployeeDocumentType | null>(null);
 
   const categories = useMemo(
-    () => [...new Set((types.data ?? []).map((t) => t.category))],
-    [types.data],
+    () => [...new Set((documentTypes ?? []).map((t) => t.category))],
+    [documentTypes],
   );
   const q = search.trim().toLowerCase();
-  const rows = (types.data ?? []).filter(
+  const rows = (documentTypes ?? []).filter(
     (t) =>
       !q || t.name.toLowerCase().includes(q) || categoryLabel(t.category).toLowerCase().includes(q),
   );
 
-  if (types.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (types.error) return <QueryError error={types.error} />;
+  if (isLoadingDocumentTypes) return <TableSkeleton columns={7} label='Loading document types' />;
+  if (documentTypesError) return <QueryError error={documentTypesError} />;
 
   return (
     <div className='space-y-3'>
       <div className='flex flex-wrap items-center gap-3'>
-        <input
+        <InputField
           type='search'
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder='Search name or category'
           aria-label='Search document types'
-          className='w-64 rounded-md border border-slate-300 px-3 py-1.5 text-sm'
+          className='w-64'
         />
         {holds(me, P.CREATE) && (
-          <button
-            type='button'
-            onClick={() => setEditing('new')}
-            className='rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500'
-          >
-            Add type
-          </button>
+          <PrimaryButton onClick={() => setEditing('new')}>Add type</PrimaryButton>
         )}
       </div>
 
@@ -83,7 +81,9 @@ const DocumentTypesPanel = ({ me }: { me: Me }) => {
                 <th className='px-3 py-2 font-medium'>Required</th>
                 <th className='px-3 py-2 font-medium'>On file</th>
                 <th className='px-3 py-2 font-medium'>Status</th>
-                <th className='px-3 py-2' />
+                <th className='px-3 py-2'>
+                  <span className='sr-only'>Actions</span>
+                </th>
               </tr>
             </thead>
             <tbody className='divide-y divide-slate-100'>
@@ -109,52 +109,29 @@ const DocumentTypesPanel = ({ me }: { me: Me }) => {
                     <div className='flex items-center justify-end gap-3 text-xs'>
                       {holds(me, P.UPDATE) && (
                         <>
-                          <button
-                            type='button'
-                            onClick={() => setEditing(t)}
-                            className='font-medium text-brand-600 hover:text-brand-500'
-                          >
+                          <LinkButton onClick={() => setEditing(t)} className='text-xs'>
                             Edit
-                          </button>
-                          <button
-                            type='button'
-                            disabled={toggle.isPending}
-                            onClick={() => toggle.mutate({ id: t.id, isActive: !t.isActive })}
-                            className='text-slate-600 hover:text-slate-800 disabled:opacity-50'
+                          </LinkButton>
+                          <SubtleLinkButton
+                            disabled={isTogglingDocumentType}
+                            onClick={() => toggleDocumentType({ id: t.id, isActive: !t.isActive })}
+                            className='text-xs'
                           >
                             {t.isActive ? 'Turn off' : 'Turn on'}
-                          </button>
+                          </SubtleLinkButton>
                         </>
                       )}
-                      {holds(me, P.DELETE) &&
-                        t.documents === 0 &&
-                        (confirming === t.id ? (
-                          <>
-                            <button
-                              type='button'
-                              disabled={remove.isPending}
-                              onClick={() => remove.mutate(t.id)}
-                              className='font-medium text-red-600 hover:text-red-700 disabled:opacity-50'
-                            >
-                              Yes, delete
-                            </button>
-                            <button
-                              type='button'
-                              onClick={() => setConfirming(null)}
-                              className='text-slate-500 hover:text-slate-600'
-                            >
-                              Keep
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type='button'
-                            onClick={() => setConfirming(t.id)}
-                            className='text-slate-500 hover:text-red-600'
-                          >
-                            Delete
-                          </button>
-                        ))}
+                      {holds(me, P.DELETE) && t.documents === 0 && (
+                        <SubtleLinkButton
+                          onClick={() => {
+                            resetRemoveDocumentType();
+                            setConfirming(t);
+                          }}
+                          className='text-xs hover:text-red-600'
+                        >
+                          Delete
+                        </SubtleLinkButton>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -171,6 +148,20 @@ const DocumentTypesPanel = ({ me }: { me: Me }) => {
           onClose={() => setEditing(null)}
         />
       )}
+      <ConfirmDialog
+        open={confirming !== null}
+        onOpenChange={(open) => !open && setConfirming(null)}
+        title={`Delete ${confirming?.name ?? 'this document type'}?`}
+        description='Nothing is filed under it. This cannot be undone.'
+        confirmLabel='Yes, delete'
+        pendingLabel='Deleting…'
+        tone='danger'
+        pending={isRemovingDocumentType}
+        error={removeDocumentTypeError ? apiErrorMessage(removeDocumentTypeError) : undefined}
+        onConfirm={() =>
+          confirming && removeDocumentType(confirming.id, { onSuccess: () => setConfirming(null) })
+        }
+      />
     </div>
   );
 };

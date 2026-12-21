@@ -1,6 +1,5 @@
-import type { Payslip } from '@app-types/api.types';
-
-export type PayslipLine = { label: string; value: number; note?: string };
+import type { Payslip } from '@typeDefs/services/api/payroll.api.service.type';
+import type { PayslipLine } from '@typeDefs/utils/payslipLines.type';
 
 /**
  * The standard Indian payslip split, the SAME lines, in the same order, as

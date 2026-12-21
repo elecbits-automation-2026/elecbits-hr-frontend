@@ -1,4 +1,4 @@
-import type { LeaveType } from '@app-types/api.types';
+import type { LeaveType } from '@typeDefs/services/api/leaves.api.service.type';
 
 /**
  * Display names for every leave type a row can carry (leave policy v1).

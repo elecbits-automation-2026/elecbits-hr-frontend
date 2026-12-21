@@ -20,18 +20,18 @@
     "resolveJsonModule": true,
 
     "paths": {
+      "@assets/*": ["./src/assets/*"],
       "@components/*": ["./src/components/*"],
+      "@configs/*": ["./src/configs/*"],
       "@constants/*": ["./src/constants/*"],
       "@hooks/*": ["./src/hooks/*"],
       "@layouts/*": ["./src/layouts/*"],
-      "@insights": ["./src/insights/index.ts"],
-      "@insights/*": ["./src/insights/*"],
       "@pages/*": ["./src/pages/*"],
       "@providers/*": ["./src/providers/*"],
       "@routes/*": ["./src/routes/*"],
       "@services/*": ["./src/services/*"],
       "@store/*": ["./src/store/*"],
-      "@app-types/*": ["./src/types/*"],
+      "@typeDefs/*": ["./src/types/*"],
       "@utils/*": ["./src/utils/*"]
     }
   },

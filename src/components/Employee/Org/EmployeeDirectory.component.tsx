@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router-dom';
 
-import type { DirectoryEmployee, Me } from '@app-types/api.types';
+import type { Me } from '@typeDefs/services/api/me.api.service.type';
+import type { DirectoryEmployee } from '@typeDefs/services/api/organizations.api.service.type';
 import QueryError from '@components/Common/Utilities/QueryError.component';
+import { LinkButton, SecondaryButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { CardListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import PersonAvatar from '@components/Employee/Org/PersonAvatar.component';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
 import { orgEmployeeRoute } from '@constants/Common/navigation/routes.constants';
-import { departmentsApi, homeUnits } from '@services/api/departments.api';
-import { organizationsApi } from '@services/api/organizations.api';
+import { ORG_DIRECTORY_PAGE_SIZE } from '@constants/Employee/org.constants';
+import { useOrgDepartments } from '@hooks/Employee/Org/query/useOrgDepartments.hook';
+import { useOrgDirectory } from '@hooks/Employee/Org/query/useOrgDirectory.hook';
+import { homeUnits } from '@utils/departments';
 import { holds, inPortal } from '@utils/sections';
 
-import PersonAvatar from './PersonAvatar.component';
-
-const PAGE_SIZE = 12;
 const SEARCH_DELAY_MS = 300;
-
-const pagerBtn =
-  'rounded-md border border-slate-300 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 disabled:opacity-40';
 
 const Fact = ({ label, value }: { label: string; value: string | null }) => (
   <p className='truncate text-sm text-slate-500' title={value ?? undefined}>
@@ -76,28 +77,18 @@ const EmployeeDirectory = ({ me }: { me: Me }) => {
   };
 
   const search = q.trim();
-  const list = useQuery({
-    queryKey: ['org-directory', me.organizationId, search, departmentId, page],
-    queryFn: () =>
-      organizationsApi.listEmployees(me.organizationId, {
-        q: search || undefined,
-        departmentId: departmentId || undefined,
-        page,
-        pageSize: PAGE_SIZE,
-      }),
-    // Keep the current page on screen while the next one loads.
-    placeholderData: keepPreviousData,
-  });
+  const {
+    directory: list,
+    isLoadingDirectory,
+    directoryError,
+    isPreviousDirectoryPage,
+  } = useOrgDirectory(me.organizationId, { search, departmentId, page });
   const canFilter = holds(me, PERMISSIONS.DEPARTMENT.VIEW);
-  const departments = useQuery({
-    queryKey: ['departments'],
-    queryFn: departmentsApi.list,
-    enabled: canFilter,
-  });
+  const { departments } = useOrgDepartments(canFilter);
 
-  const people = list.data?.employees ?? [];
-  const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const people = list?.employees ?? [];
+  const total = list?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / ORG_DIRECTORY_PAGE_SIZE));
   const filtered = Boolean(search || departmentId);
   const clear = () => {
     window.clearTimeout(timer.current);
@@ -108,49 +99,40 @@ const EmployeeDirectory = ({ me }: { me: Me }) => {
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-4'>
-        <input
+        <InputField
           type='search'
           aria-label='Search by name, email, employee ID or job title'
           placeholder='Search by name, email, employee ID or job title'
           maxLength={100}
           value={draft}
           onChange={(e) => type(e.target.value)}
-          className='min-w-56 flex-1 rounded-md border border-slate-300 px-3 py-2 text-sm'
+          className='min-w-56 flex-1'
         />
         {canFilter && (
-          <select
+          <SelectField
             aria-label='Department'
             value={departmentId}
             onChange={(e) => patch({ department: e.target.value, page: '' })}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
-          >
-            <option value=''>All departments</option>
-            {homeUnits(departments.data).map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+            selectClassName='w-auto'
+            placeholder='All departments'
+            options={homeUnits(departments).map((d) => ({ value: d.id, label: d.name }))}
+          />
         )}
         {filtered && (
-          <button
-            type='button'
-            onClick={clear}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
+          <SecondaryButton onClick={clear} className='px-3'>
             Clear
-          </button>
+          </SecondaryButton>
         )}
-        {list.data && (
+        {list && (
           <span className='ml-auto text-sm text-slate-500'>
             Showing {people.length} of {total}
           </span>
         )}
       </div>
 
-      {list.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-      {list.error && <QueryError error={list.error} />}
-      {list.data && people.length === 0 && (
+      {isLoadingDirectory && <CardListSkeleton label='Loading the directory' />}
+      {directoryError && <QueryError error={directoryError} />}
+      {list && people.length === 0 && (
         <p className='text-sm text-slate-500'>
           {total > 0
             ? 'There is nobody on this page.'
@@ -158,13 +140,9 @@ const EmployeeDirectory = ({ me }: { me: Me }) => {
               ? 'Nobody matches your search.'
               : 'Nobody is in the directory yet.'}{' '}
           {total > 0 && (
-            <button
-              type='button'
-              onClick={() => patch({ page: '' })}
-              className='font-medium text-brand-600 hover:underline'
-            >
+            <LinkButton onClick={() => patch({ page: '' })} className='font-medium hover:underline'>
               Go to the first page
-            </button>
+            </LinkButton>
           )}
         </p>
       )}
@@ -179,25 +157,25 @@ const EmployeeDirectory = ({ me }: { me: Me }) => {
 
       {people.length > 0 && pages > 1 && (
         <div className='flex items-center justify-end gap-2'>
-          <button
-            type='button'
+          <SecondaryButton
+            size='sm'
             disabled={page <= 1}
             onClick={() => patch({ page: page > 2 ? String(page - 1) : '' })}
-            className={pagerBtn}
+            className='px-2.5'
           >
             ‹ Previous
-          </button>
+          </SecondaryButton>
           <span className='px-1 text-xs text-slate-500'>
             Page {page} of {pages}
           </span>
-          <button
-            type='button'
-            disabled={page >= pages || list.isPlaceholderData}
+          <SecondaryButton
+            size='sm'
+            disabled={page >= pages || isPreviousDirectoryPage}
             onClick={() => patch({ page: String(page + 1) })}
-            className={pagerBtn}
+            className='px-2.5'
           >
             Next ›
-          </button>
+          </SecondaryButton>
         </div>
       )}
     </div>

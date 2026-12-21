@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 
-import type { OnboardingSummary } from '@app-types/api.types';
+import type { OnboardingSummary } from '@typeDefs/services/api/onboardingDetails.api.service.type';
 import { PERMISSIONS } from '@constants/Common/auth/permissions.generated';
-import { meApi } from '@services/api/me.api';
-import { onboardingDetailsApi } from '@services/api/onboardingDetails.api';
 import { holds } from '@utils/sections';
+import { SecondaryButton, TabButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 import OnboardingDetailsModal from '@components/Hrbp/People/OnboardingDetailsModal.component';
-
-type Show = 'pending' | 'onboarded' | 'all';
+import type { Show } from '@typeDefs/components/Hrbp/People/OnboardingDashboard.component.type';
+import { useOnboardingDetailsList } from '@hooks/Hrbp/People/query/useOnboardingDetailsList.hook';
+import { useMe } from '@hooks/Common/Navigation/query/useMe.hook';
 
 const DOCS: Array<{ field: 'photoId' | 'companyDoc' | 'teamDoc' | 'trainingDoc'; short: string }> =
   [
@@ -35,29 +36,27 @@ const Chip = ({ on, children }: { on: boolean; children: React.ReactNode }) => (
  * the same editor the person sees on their own profile.
  */
 const OnboardingDashboard = () => {
-  const me = useQuery({ queryKey: ['me'], queryFn: meApi.get });
-  const list = useQuery({
-    queryKey: ['onboarding-details-list'],
-    queryFn: onboardingDetailsApi.list,
-  });
+  const { me } = useMe(null);
+  const { onboardingList, isLoadingOnboardingList, onboardingListError } =
+    useOnboardingDetailsList();
   const [show, setShow] = useState<Show>('pending');
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<OnboardingSummary | null>(null);
-  const canEdit = !!me.data && holds(me.data, PERMISSIONS.ONBOARDING_DETAILS.UPDATE);
+  const canEdit = !!me && holds(me, PERMISSIONS.ONBOARDING_DETAILS.UPDATE);
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return (list.data ?? []).filter(
+    return (onboardingList ?? []).filter(
       (r) =>
         (show === 'all' || (show === 'onboarded') === r.onboarded) &&
         (!q || r.name.toLowerCase().includes(q) || r.employeeCode.toLowerCase().includes(q)),
     );
-  }, [list.data, show, search]);
+  }, [onboardingList, show, search]);
 
-  if (list.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (list.error) return <QueryError error={list.error} />;
+  if (isLoadingOnboardingList) return <TableSkeleton columns={7} label='Loading onboarding' />;
+  if (onboardingListError) return <QueryError error={onboardingListError} />;
 
-  const pending = (list.data ?? []).filter((r) => !r.onboarded).length;
+  const pending = (onboardingList ?? []).filter((r) => !r.onboarded).length;
 
   return (
     <div className='space-y-3'>
@@ -70,27 +69,26 @@ const OnboardingDashboard = () => {
               ['all', 'Everyone'],
             ] as const
           ).map(([key, label]) => (
-            <button
+            <TabButton
               key={key}
-              type='button'
+              active={show === key}
               onClick={() => setShow(key)}
-              className={`px-3 py-1.5 ${
-                show === key
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-50'
+              className={`rounded-none px-3 py-1.5 font-normal ${
+                show === key ? '' : 'bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               {label}
-            </button>
+            </TabButton>
           ))}
         </div>
-        <input
+        <InputField
           type='search'
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder='Search name or code'
           aria-label='Search people'
-          className='w-56 rounded-md border border-slate-300 px-3 py-1.5 text-sm'
+          className='w-56'
+          inputClassName='py-1.5'
         />
       </div>
 
@@ -137,13 +135,13 @@ const OnboardingDashboard = () => {
                     <Chip on={r.onboarded}>{r.onboarded ? 'Onboarded' : 'In progress'}</Chip>
                   </td>
                   <td className='px-3 py-2 text-right'>
-                    <button
-                      type='button'
+                    <SecondaryButton
+                      size='sm'
                       onClick={() => setOpen(r)}
-                      className='rounded-md border border-slate-300 px-3 py-1 text-xs text-slate-700 hover:bg-slate-50'
+                      className='text-slate-700'
                     >
                       {canEdit ? 'Manage' : 'View'}
-                    </button>
+                    </SecondaryButton>
                   </td>
                 </tr>
               ))}

@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 
 import type {
   AttendanceDay,
-  DailyKpiRow,
   EmployeeAttendance,
-  TeamMember,
-} from '@app-types/api.types';
-import FeedbackModal, {
-  type FeedbackDraft,
-} from '@components/Employee/Home/FeedbackModal.component';
+} from '@typeDefs/services/api/attendance.api.service.type';
+import type { DailyKpiRow } from '@typeDefs/services/api/dailyKpi.api.service.type';
+import type { TeamMember } from '@typeDefs/services/api/me.api.service.type';
+import FeedbackModal from '@components/Employee/Home/FeedbackModal.component';
+import type { FeedbackDraft } from '@typeDefs/components/Employee/Home/FeedbackModal.component.type';
 import PersonSheet from '@components/Employee/MyTeam/PersonSheet.component';
 import TalkNext from '@components/Employee/MyTeam/TalkNext.component';
 import { rankTalkNext } from '@components/Employee/MyTeam/talkNext';
@@ -20,13 +18,18 @@ import {
   TEAM_ATTENDANCE_ROUTE,
   TEAM_LEAVES_ROUTE,
 } from '@constants/Common/navigation/routes.constants';
-import { attendanceApi } from '@services/api/attendance.api';
-import { careerApi } from '@services/api/career.api';
-import { dailyKpiApi } from '@services/api/dailyKpi.api';
-import { leavesApi } from '@services/api/leaves.api';
-import { meApi } from '@services/api/me.api';
+import { useCareerTeam } from '@hooks/Employee/MyTeam/query/useCareerTeam.hook';
+import { useMyTeam } from '@hooks/Employee/MyTeam/query/useMyTeam.hook';
+import { useTeamAttendance } from '@hooks/Employee/MyTeam/query/useTeamAttendance.hook';
+import { useTeamDailyKpi } from '@hooks/Employee/MyTeam/query/useTeamDailyKpi.hook';
+import { useTeamLeaves } from '@hooks/Employee/MyTeam/query/useTeamLeaves.hook';
+import { useTeamWfh } from '@hooks/Employee/MyTeam/query/useTeamWfh.hook';
 import { attendancePct } from '@utils/attendance';
 import { tenureOf } from '@utils/tenure';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import { TableSkeleton } from '@components/Common/Skeletons/Skeletons.component';
 import QueryError from '@components/Common/Utilities/QueryError.component';
 
 const NO_DEPT = '__none__';
@@ -137,29 +140,19 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
   const [search, setSearch] = useState('');
   const [dept, setDept] = useState('');
 
-  const team = useQuery({ queryKey: ['my-team'], queryFn: meApi.team });
-  const attendance = useQuery({
-    queryKey: ['team-attendance', month],
-    queryFn: () => attendanceApi.team(month),
-  });
-  const lastMonthAttendance = useQuery({
-    queryKey: ['team-attendance', lastMonth],
-    queryFn: () => attendanceApi.team(lastMonth!),
-    enabled: lastMonth !== null,
-  });
-  const teamLeaves = useQuery({ queryKey: ['team-leaves'], queryFn: leavesApi.listTeam });
-  const teamWfh = useQuery({ queryKey: ['team-wfh'], queryFn: attendanceApi.teamWfh });
+  const { team, isLoadingTeam, teamError } = useMyTeam();
+  const { teamAttendance: attendance } = useTeamAttendance(month);
+  const { teamAttendance: lastMonthAttendance } = useTeamAttendance(lastMonth);
+  const { teamLeaves } = useTeamLeaves();
+  const { teamWfh } = useTeamWfh();
   // The same day-against-the-record numbers as Daily KPI → My team (today).
-  const kpi = useQuery({
-    queryKey: ['daily-kpi', 'team', today],
-    queryFn: () => dailyKpiApi.team(today),
-  });
-  const career = useQuery({ queryKey: ['career-team'], queryFn: careerApi.team });
+  const { teamKpi: kpi } = useTeamDailyKpi(today);
+  const { careerTeam: career } = useCareerTeam();
 
-  if (team.isLoading) return <p className='text-sm text-slate-500'>Loading…</p>;
-  if (team.error) return <QueryError error={team.error} />;
+  if (isLoadingTeam) return <TableSkeleton rows={6} columns={6} label='Loading your team' />;
+  if (teamError) return <QueryError error={teamError} />;
 
-  const members = team.data ?? [];
+  const members = team ?? [];
   const departments = [...new Set(members.map((m) => m.department ?? NO_DEPT))].sort((a, b) =>
     a === NO_DEPT ? 1 : b === NO_DEPT ? -1 : a.localeCompare(b),
   );
@@ -173,15 +166,11 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
         )),
   );
   const monthFor = (id: string): AttendanceDay[] =>
-    (attendance.data ?? []).find((m: EmployeeAttendance) => m.employee.id === id)?.days ?? [];
+    (attendance ?? []).find((m: EmployeeAttendance) => m.employee.id === id)?.days ?? [];
   const dayFor = (id: string): AttendanceDay | undefined =>
     monthFor(id).find((d) => d.date === today);
-  const kpiFor = (id: string) => kpi.data?.rows.find((r) => r.employee.id === id);
-  const ranked = rankTalkNext(
-    members,
-    kpi.data?.rows ?? [],
-    career.data ?? [],
-  );
+  const kpiFor = (id: string) => kpi?.rows.find((r) => r.employee.id === id);
+  const ranked = rankTalkNext(members, kpi?.rows ?? [], career ?? []);
 
   // Out today: on leave (full or half) or absent, from today's classified day.
   const todayStates = members.map((m) => dayFor(m.id)?.status);
@@ -189,7 +178,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
   const absentToday = todayStates.filter((s) => s === 'absent').length;
 
   // Out in the past 7 days (today excluded): leave and absent days per person.
-  const pastWeek = [...(lastMonthAttendance.data ?? []), ...(attendance.data ?? [])];
+  const pastWeek = [...(lastMonthAttendance ?? []), ...(attendance ?? [])];
   const outLastWeek = members
     .map((m) => {
       const days = pastWeek
@@ -204,7 +193,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
     .sort((a, b) => b.leave.length + b.absent.length - (a.leave.length + a.absent.length));
 
   const awayThisWeek = [
-    ...(teamLeaves.data ?? [])
+    ...(teamLeaves ?? [])
       .filter((l) => l.status === 'approved' && l.startDate < weekEnd && l.endDate >= today)
       .map((l) => ({
         key: `l:${l.id}`,
@@ -214,7 +203,7 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
         from: l.startDate,
         to: l.endDate,
       })),
-    ...(teamWfh.data ?? [])
+    ...(teamWfh ?? [])
       .filter((w) => w.status === 'approved' && w.startDate < weekEnd && w.endDate >= today)
       .map((w) => ({
         key: `w:${w.id}`,
@@ -237,9 +226,9 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
       <div>
         {!embedded && <h1 className='text-2xl font-semibold text-slate-800'>My team</h1>}
         <p className='text-sm text-slate-500'>
-          {members.length} {members.length === 1 ? 'person' : 'people'} route to you, direct
-          reports and leave-approver assignees.
-          {attendance.data && members.length > 0 && (
+          {members.length} {members.length === 1 ? 'person' : 'people'} route to you, direct reports
+          and leave-approver assignees.
+          {attendance && members.length > 0 && (
             <span className='ml-1'>
               {onLeaveToday + absentToday === 0
                 ? 'Nobody is out today.'
@@ -292,49 +281,47 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
         </div>
       )}
 
-      {members.length > 0 && kpi.data && career.data && (
-        <TalkNext ranked={ranked} onOpen={setPerson} />
-      )}
+      {members.length > 0 && kpi && career && <TalkNext ranked={ranked} onOpen={setPerson} />}
 
       {members.length > 0 && (
         <div className='flex flex-wrap items-center gap-2'>
-          <input
+          <InputField
             aria-label='Search name, code, role'
             type='search'
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder='Search name, code, role…'
-            className={`${selectClass} min-w-56`}
+            className='min-w-56'
+            inputClassName={selectClass}
           />
           {departments.length > 1 && (
-            <select
+            <SelectField
               aria-label='Department'
-              className={selectClass}
+              selectClassName={`${selectClass} w-auto`}
               value={dept}
               onChange={(e) => setDept(e.target.value)}
+              placeholder='Every department'
             >
-              <option value=''>Every department</option>
               {departments.map((d) => (
                 <option key={d} value={d}>
                   {d === NO_DEPT ? 'No department' : d}
                 </option>
               ))}
-            </select>
+            </SelectField>
           )}
           <span className='text-sm text-slate-500'>
             {shown.length} {shown.length === 1 ? 'person' : 'people'}
           </span>
           {(search || dept) && (
-            <button
-              type='button'
+            <LinkButton
               onClick={() => {
                 setSearch('');
                 setDept('');
               }}
-              className='text-sm text-brand-600 hover:underline'
+              className='hover:underline'
             >
               Clear filters
-            </button>
+            </LinkButton>
           )}
         </div>
       )}
@@ -432,16 +419,15 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
                     >
                       requests
                     </Link>
-                    <button
-                      type='button'
+                    <LinkButton
                       onClick={(e) => {
                         e.stopPropagation();
                         noteDraft(m);
                       }}
-                      className='ml-3 text-green-700 hover:underline'
+                      className='ml-3 text-xs text-green-700 hover:text-green-700 hover:underline'
                     >
                       send note
-                    </button>
+                    </LinkButton>
                   </td>
                 </tr>
               );
@@ -463,8 +449,8 @@ const MyTeamPage = ({ embedded = false }: { embedded?: boolean }) => {
         <PersonSheet
           member={person}
           days={
-            (attendance.data ?? []).find((m: EmployeeAttendance) => m.employee.id === person.id)
-              ?.days ?? []
+            (attendance ?? []).find((m: EmployeeAttendance) => m.employee.id === person.id)?.days ??
+            []
           }
           onClose={() => setPerson(null)}
           onNote={(m) => {

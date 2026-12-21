@@ -1,5 +1,6 @@
-import type { EmployeeAttendance } from '@app-types/api.types';
-import type { Insight } from '@insights';
+import type { EmployeeAttendance } from '@typeDefs/services/api/attendance.api.service.type';
+import type { Insight } from '@utils/insights';
+import { LinkButton } from '@components/Common/Buttons/Buttons.component';
 
 const DOT: Record<Insight['severity'], string> = {
   alert: 'bg-red-500',
@@ -81,14 +82,13 @@ const TeamLoadStrip = ({
               </>
             )}
           </div>
-          <button
-            type='button'
+          <LinkButton
             onClick={() => onAppreciate({ id: m.employee.id, name: m.employee.name }, present)}
             title='Draft an appreciation note, you review and send'
-            className='shrink-0 text-xs text-green-700 hover:underline'
+            className='shrink-0 text-xs text-green-700 hover:text-green-700 hover:underline'
           >
             + appreciate
-          </button>
+          </LinkButton>
         </div>
       );
     })}

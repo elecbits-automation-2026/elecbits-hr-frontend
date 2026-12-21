@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { FeedbackType } from '@app-types/api.types';
-import { feedbackApi } from '@services/api/feedback.api';
+import type { FeedbackType } from '@typeDefs/services/api/feedback.api.service.type';
+import {
+  PrimaryButton,
+  RowButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
+import { useSendFeedback } from '@hooks/Employee/Home/mutation/useSendFeedback.hook';
 import { apiErrorMessage } from '@utils/apiError';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
-
-export interface FeedbackDraft {
-  recipient: { id: string; name: string };
-  type: FeedbackType;
-  body: string;
-  evidence?: string;
-}
+import type { FeedbackDraft } from '@typeDefs/components/Employee/Home/FeedbackModal.component.type';
 
 /**
  * The human half of the feedback loop (user decision): the system DRAFTS the
@@ -19,23 +18,20 @@ export interface FeedbackDraft {
  * the tone, and consciously send. Nothing goes out without this click.
  */
 const FeedbackModal = ({ draft, onClose }: { draft: FeedbackDraft; onClose: () => void }) => {
-  const queryClient = useQueryClient();
   const [type, setType] = useState<FeedbackType>(draft.type);
   const [body, setBody] = useState(draft.body);
 
-  const send = useMutation({
-    mutationFn: () =>
-      feedbackApi.send({
+  const { sendFeedback, isSendingFeedback, sendFeedbackError } = useSendFeedback();
+  const send = () =>
+    sendFeedback(
+      {
         employeeId: draft.recipient.id,
         type,
         body: body.trim(),
         ...(draft.evidence ? { evidence: draft.evidence } : {}),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['feedback-sent'] });
-      onClose();
-    },
-  });
+      },
+      { onSuccess: onClose },
+    );
 
   return (
     <ModalShell onClose={onClose}>
@@ -47,9 +43,8 @@ const FeedbackModal = ({ draft, onClose }: { draft: FeedbackDraft; onClose: () =
 
         <div className='mt-4 flex gap-2'>
           {(['appreciation', 'concern'] as const).map((t) => (
-            <button
+            <RowButton
               key={t}
-              type='button'
               onClick={() => setType(t)}
               className={`rounded-full px-3 py-1 text-xs font-medium capitalize ${
                 type === t
@@ -60,36 +55,32 @@ const FeedbackModal = ({ draft, onClose }: { draft: FeedbackDraft; onClose: () =
               }`}
             >
               {t}
-            </button>
+            </RowButton>
           ))}
         </div>
 
-        <textarea
+        <TextareaField
           aria-label='Feedback'
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={5}
-          className='mt-3 w-full rounded-md border border-slate-300 px-3 py-2 text-sm'
+          className='mt-3'
         />
 
-        {send.error && <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(send.error)}</p>}
+        {sendFeedbackError && (
+          <p className='mt-2 text-sm text-red-600'>{apiErrorMessage(sendFeedbackError)}</p>
+        )}
 
         <div className='mt-4 flex justify-end gap-2'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
+          <SecondaryButton onClick={onClose}>Discard</SecondaryButton>
+          <PrimaryButton
+            disabled={body.trim().length < 3}
+            loading={isSendingFeedback}
+            loadingLabel='Sending…'
+            onClick={send}
           >
-            Discard
-          </button>
-          <button
-            type='button'
-            disabled={send.isPending || body.trim().length < 3}
-            onClick={() => send.mutate()}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50'
-          >
-            {send.isPending ? 'Sending…' : 'Send note'}
-          </button>
+            Send note
+          </PrimaryButton>
         </div>
       </div>
     </ModalShell>

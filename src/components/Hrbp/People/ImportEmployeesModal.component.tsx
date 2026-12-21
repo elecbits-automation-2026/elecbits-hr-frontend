@@ -1,11 +1,20 @@
 import { useState, type ChangeEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { ImportEmployeeRow, ImportEmployeesResult } from '@app-types/api.types';
-import { employeesApi } from '@services/api/employees.api';
+import type {
+  ImportEmployeeRow,
+  ImportEmployeesResult,
+} from '@typeDefs/services/api/employees.api.service.type';
 import { apiErrorMessage } from '@utils/apiError';
 import { csvCell, downloadText, parseCsv } from '@utils/csv';
+import {
+  IconButton,
+  LinkButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
+import { useImportEmployees } from '@hooks/Hrbp/People/mutation/useImportEmployees.hook';
 
 const TEMPLATE_HEADER = 'email,name,manager_email,date_of_joining,department,designation';
 const TEMPLATE_EXAMPLE =
@@ -64,27 +73,19 @@ const toRows = (text: string): { rows: ImportEmployeeRow[] } | { error: string }
  * Employee role; the claim links come back once, as a CSV to download.
  */
 const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
-  const queryClient = useQueryClient();
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<ImportEmployeeRow[]>([]);
   const [parseError, setParseError] = useState<string | null>(null);
   const [report, setReport] = useState<ImportEmployeesResult | null>(null);
 
-  const run = useMutation({
-    mutationFn: (dryRun: boolean) => employeesApi.importEmployees({ dryRun, rows }),
-    onSuccess: (result) => {
-      setReport(result);
-      if (!result.dryRun) {
-        queryClient.invalidateQueries({ queryKey: ['employees'] });
-        queryClient.invalidateQueries({ queryKey: ['employees-incomplete'] });
-      }
-    },
-  });
+  const { importEmployees, isImporting, importError, resetImport } = useImportEmployees();
+  const run = (dryRun: boolean) =>
+    importEmployees({ dryRun, rows }, { onSuccess: (result) => setReport(result) });
 
   const pick = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setReport(null);
-    run.reset();
+    resetImport();
     if (!file) return;
     setFileName(file.name);
     const parsed = toRows(await file.text());
@@ -124,13 +125,13 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
       <div className='max-h-full w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-6 shadow-lg'>
         <div className='flex items-center justify-between'>
           <h2 className='text-lg font-semibold text-slate-800'>Import people from CSV</h2>
-          <button
-            type='button'
+          <IconButton
             onClick={onClose}
-            className='text-sm text-slate-500 hover:text-slate-600'
+            aria-label='Close'
+            className='h-auto w-auto text-sm hover:bg-transparent hover:text-slate-600'
           >
             ✕
-          </button>
+          </IconButton>
         </div>
 
         {created.length > 0 ? (
@@ -152,20 +153,8 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
               ))}
             </ul>
             <div className='flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={exportLinks}
-                className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500'
-              >
-                Download claim links (CSV)
-              </button>
-              <button
-                type='button'
-                onClick={onClose}
-                className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-              >
-                Done
-              </button>
+              <PrimaryButton onClick={exportLinks}>Download claim links (CSV)</PrimaryButton>
+              <SecondaryButton onClick={onClose}>Done</SecondaryButton>
             </div>
           </div>
         ) : (
@@ -180,29 +169,26 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
                 <code className='text-xs'>designation</code>. A manager can be someone already in
                 the system or another row in the file.
               </p>
-              <button
-                type='button'
+              <LinkButton
                 onClick={() =>
                   downloadText(
                     'people-import-template.csv',
                     `${TEMPLATE_HEADER}\n${TEMPLATE_EXAMPLE}\n`,
                   )
                 }
-                className='text-xs text-brand-600 hover:underline'
+                className='text-xs hover:underline'
               >
                 Download the template
-              </button>
+              </LinkButton>
             </div>
 
-            <label className='block'>
-              <span className='sr-only'>CSV file</span>
-              <input
-                type='file'
-                accept='.csv,text/csv'
-                onChange={pick}
-                className='block w-full text-sm text-slate-600'
-              />
-            </label>
+            <InputField
+              aria-label='CSV file'
+              type='file'
+              accept='.csv,text/csv'
+              onChange={pick}
+              inputClassName='block border-0 bg-transparent p-0 text-slate-600'
+            />
             {parseError && <p className='text-sm text-red-600'>{parseError}</p>}
             {rows.length > 0 && !report && (
               <p className='text-sm text-slate-500'>
@@ -240,36 +226,29 @@ const ImportEmployeesModal = ({ onClose }: { onClose: () => void }) => {
                 </div>
               </div>
             )}
-            {run.error && <p className='text-sm text-red-600'>{apiErrorMessage(run.error)}</p>}
+            {importError && <p className='text-sm text-red-600'>{apiErrorMessage(importError)}</p>}
 
             <div className='flex justify-end gap-2'>
-              <button
-                type='button'
-                onClick={onClose}
-                className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-              >
-                Cancel
-              </button>
+              <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
               {report?.valid && report.dryRun ? (
-                <button
-                  type='button'
-                  disabled={run.isPending}
-                  onClick={() => run.mutate(false)}
-                  className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+                <PrimaryButton
+                  className='disabled:opacity-40'
+                  loading={isImporting}
+                  loadingLabel='Importing…'
+                  onClick={() => run(false)}
                 >
-                  {run.isPending
-                    ? 'Importing…'
-                    : `Import ${rows.length} ${rows.length === 1 ? 'person' : 'people'}`}
-                </button>
+                  {`Import ${rows.length} ${rows.length === 1 ? 'person' : 'people'}`}
+                </PrimaryButton>
               ) : (
-                <button
-                  type='button'
-                  disabled={rows.length === 0 || run.isPending}
-                  onClick={() => run.mutate(true)}
-                  className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+                <PrimaryButton
+                  className='disabled:opacity-40'
+                  disabled={rows.length === 0}
+                  loading={isImporting}
+                  loadingLabel='Checking…'
+                  onClick={() => run(true)}
                 >
-                  {run.isPending ? 'Checking…' : 'Check the file'}
-                </button>
+                  Check the file
+                </PrimaryButton>
               )}
             </div>
           </>

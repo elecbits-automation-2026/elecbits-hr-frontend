@@ -1,13 +1,28 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { Employee, EmploymentType, UpdateEmployeeInput } from '@app-types/api.types';
-import { departmentsApi, homeUnits } from '@services/api/departments.api';
-import { employeesApi } from '@services/api/employees.api';
+import type {
+  Employee,
+  UpdateEmployeeInput,
+} from '@typeDefs/services/api/employees.api.service.type';
+import type { EmploymentType } from '@typeDefs/services/api/reimbursements.api.service.type';
+import { homeUnits } from '@utils/departments';
 import { apiErrorMessage } from '@utils/apiError';
+import {
+  DangerButton,
+  DangerOutlineButton,
+  IconButton,
+  PrimaryButton,
+  SecondaryButton,
+} from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import SelectField from '@components/Common/Form/SelectField.component';
+import TextareaField from '@components/Common/Form/TextareaField.component';
 import ModalShell from '@components/Common/Utilities/ModalShell.component';
 import DesignationSelect from '@components/Common/OrgLists/DesignationSelect.component';
 import LocationSelect from '@components/Common/OrgLists/LocationSelect.component';
+import { useDepartments } from '@hooks/Hrbp/Departments/query/useDepartments.hook';
+import { useUpdateEmployee } from '@hooks/Hrbp/People/mutation/useUpdateEmployee.hook';
+import { useEmployees } from '@hooks/Hrbp/People/query/useEmployees.hook';
 
 const EMPLOYMENT_TYPES: EmploymentType[] = ['intern', 'permanent', 'contract'];
 const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
@@ -52,17 +67,13 @@ type Form = ReturnType<typeof formOf>;
  * session at once; history is kept, nothing is deleted.
  */
 const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose: () => void }) => {
-  const queryClient = useQueryClient();
   const initial = formOf(employee);
   const [form, setForm] = useState<Form>(initial);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm({ ...form, [k]: v });
 
-  const { data: employees } = useQuery({ queryKey: ['employees'], queryFn: employeesApi.list });
-  const { data: departments } = useQuery({
-    queryKey: ['departments'],
-    queryFn: departmentsApi.list,
-  });
+  const { employees } = useEmployees();
+  const { departments } = useDepartments();
 
   // A manager must be live and can't be the person themselves (the backend
   // also refuses anyone further down their own chain).
@@ -71,24 +82,19 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
     (e) => e.reportsTo === employee.id && e.status !== 'inactive',
   );
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ['employees'] });
-    queryClient.invalidateQueries({ queryKey: ['employees-incomplete'] });
-  };
-  const save = useMutation({
-    mutationFn: (input: UpdateEmployeeInput) => employeesApi.update(employee.id, input),
-    onSuccess: () => {
-      invalidate();
-      onClose();
-    },
-  });
-  const setStatus = useMutation({
-    mutationFn: (status: 'active' | 'inactive') => employeesApi.update(employee.id, { status }),
-    onSuccess: () => {
-      invalidate();
-      onClose();
-    },
-  });
+  // Two separate instances, so saving and the status change each show their own state.
+  const {
+    updateEmployee: save,
+    isUpdatingEmployee: isSaving,
+    updateEmployeeError: saveError,
+  } = useUpdateEmployee(employee.id);
+  const {
+    updateEmployee: updateStatus,
+    isUpdatingEmployee: isSettingStatus,
+    updateEmployeeError: setStatusError,
+  } = useUpdateEmployee(employee.id);
+  const setStatus = (status: 'active' | 'inactive') =>
+    updateStatus({ status }, { onSuccess: () => onClose() });
 
   const changes = (): UpdateEmployeeInput => {
     const out: Record<string, unknown> = {};
@@ -103,32 +109,24 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
   const nothingChanged = Object.keys(pending).length === 0;
 
   const text = (k: keyof Form, label: string, props: Record<string, unknown> = {}) => (
-    <div className='space-y-1'>
-      <label htmlFor={`edit-${k}`} className={labelClass}>
-        {label}
-      </label>
-      <input
-        id={`edit-${k}`}
-        value={form[k]}
-        onChange={(e) => set(k, e.target.value as Form[typeof k])}
-        className={inputClass}
-        {...props}
-      />
-    </div>
+    <InputField
+      id={`edit-${k}`}
+      label={label}
+      value={form[k]}
+      onChange={(e) => set(k, e.target.value as Form[typeof k])}
+      {...props}
+    />
   );
 
   const textArea = (k: keyof Form, label: string) => (
-    <div className='space-y-1'>
-      <label htmlFor={`edit-${k}`} className={labelClass}>
-        {label}
-      </label>
-      <textarea
-        id={`edit-${k}`}
-        value={form[k]}
-        onChange={(e) => set(k, e.target.value as Form[typeof k])}
-        className={`${inputClass} min-h-20`}
-      />
-    </div>
+    <TextareaField
+      id={`edit-${k}`}
+      label={label}
+      rows={2}
+      value={form[k]}
+      onChange={(e) => set(k, e.target.value as Form[typeof k])}
+      textareaClassName='min-h-20'
+    />
   );
 
   return (
@@ -136,7 +134,7 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
       <form
         onSubmit={(e: FormEvent) => {
           e.preventDefault();
-          save.mutate(pending);
+          save(pending, { onSuccess: () => onClose() });
         }}
         className='max-h-full w-full max-w-lg space-y-4 overflow-y-auto rounded-xl bg-white p-6 shadow-lg'
       >
@@ -147,13 +145,13 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
               {employee.status}
             </span>
           </h2>
-          <button
-            type='button'
+          <IconButton
             onClick={onClose}
-            className='text-sm text-slate-500 hover:text-slate-600'
+            aria-label='Close'
+            className='h-auto w-auto text-sm hover:bg-transparent hover:text-slate-600'
           >
             ✕
-          </button>
+          </IconButton>
         </div>
 
         <div className='grid grid-cols-3 gap-3'>
@@ -182,45 +180,35 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label htmlFor='edit-reportsTo' className={labelClass}>
-              Reporting manager
-            </label>
-            <select
-              id='edit-reportsTo'
-              value={form.reportsTo}
-              onChange={(e) => set('reportsTo', e.target.value)}
-              className={inputClass}
-            >
-              {!form.reportsTo && <option value=''>Not set</option>}
-              {managers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}, {m.employeeCode}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id='edit-reportsTo'
+            label='Reporting manager'
+            value={form.reportsTo}
+            onChange={(e) => set('reportsTo', e.target.value)}
+          >
+            {!form.reportsTo && <option value=''>Not set</option>}
+            {managers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}, {m.employeeCode}
+              </option>
+            ))}
+          </SelectField>
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label htmlFor='edit-departmentId' className={labelClass}>
-              Department
-            </label>
-            <select
-              id='edit-departmentId'
-              value={form.departmentId}
-              onChange={(e) => set('departmentId', e.target.value)}
-              className={inputClass}
-            >
-              {!form.departmentId && <option value=''>Not set</option>}
-              {homeUnits(departments).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id='edit-departmentId'
+            label='Department'
+            value={form.departmentId}
+            onChange={(e) => set('departmentId', e.target.value)}
+          >
+            {!form.departmentId && <option value=''>Not set</option>}
+            {homeUnits(departments).map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </SelectField>
           <div className='space-y-1'>
             <label htmlFor='edit-locationId' className={labelClass}>
               Location
@@ -236,24 +224,19 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
         </div>
 
         <div className='grid grid-cols-2 gap-3'>
-          <div className='space-y-1'>
-            <label htmlFor='edit-employmentType' className={labelClass}>
-              Employment type
-            </label>
-            <select
-              id='edit-employmentType'
-              value={form.employmentType}
-              onChange={(e) => set('employmentType', e.target.value as '' | EmploymentType)}
-              className={inputClass}
-            >
-              {!form.employmentType && <option value=''>Not set</option>}
-              {EMPLOYMENT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            id='edit-employmentType'
+            label='Employment type'
+            value={form.employmentType}
+            onChange={(e) => set('employmentType', e.target.value as '' | EmploymentType)}
+          >
+            {!form.employmentType && <option value=''>Not set</option>}
+            {EMPLOYMENT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </SelectField>
           {text('noticeDays', 'Notice period (days)', { type: 'number', min: 0 })}
         </div>
 
@@ -268,43 +251,33 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
             Personal details
           </h3>
           <div className='grid grid-cols-2 gap-3'>
-            <div className='space-y-1'>
-              <label htmlFor='edit-gender' className={labelClass}>
-                Gender
-              </label>
-              <select
-                id='edit-gender'
-                value={form.gender}
-                onChange={(e) => set('gender', e.target.value)}
-                className={inputClass}
-              >
-                {!form.gender && <option value=''>Not set</option>}
-                {GENDERS.map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectField
+              id='edit-gender'
+              label='Gender'
+              value={form.gender}
+              onChange={(e) => set('gender', e.target.value)}
+            >
+              {!form.gender && <option value=''>Not set</option>}
+              {GENDERS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </SelectField>
             {text('dateOfBirth', 'Date of birth', { type: 'date' })}
           </div>
           <div className='grid grid-cols-2 gap-3'>
             {text('personalEmail', 'Personal email', { type: 'email' })}
-            <div className='space-y-1'>
-              <label htmlFor='edit-preferredContactEmail' className={labelClass}>
-                Preferred contact email
-              </label>
-              <select
-                id='edit-preferredContactEmail'
-                value={form.preferredContactEmail}
-                onChange={(e) => set('preferredContactEmail', e.target.value)}
-                className={inputClass}
-              >
-                {!form.preferredContactEmail && <option value=''>Not set</option>}
-                <option value='company'>company</option>
-                <option value='personal'>personal</option>
-              </select>
-            </div>
+            <SelectField
+              id='edit-preferredContactEmail'
+              label='Preferred contact email'
+              value={form.preferredContactEmail}
+              onChange={(e) => set('preferredContactEmail', e.target.value)}
+            >
+              {!form.preferredContactEmail && <option value=''>Not set</option>}
+              <option value='company'>company</option>
+              <option value='personal'>personal</option>
+            </SelectField>
           </div>
           <div className='grid grid-cols-2 gap-3'>
             {textArea('currentAddress', 'Current address')}
@@ -316,22 +289,18 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
           })}
         </section>
 
-        {save.error && <p className='text-sm text-red-600'>{apiErrorMessage(save.error)}</p>}
+        {saveError && <p className='text-sm text-red-600'>{apiErrorMessage(saveError)}</p>}
         <div className='flex justify-end gap-2'>
-          <button
-            type='button'
-            onClick={onClose}
-            className='rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50'
-          >
-            Cancel
-          </button>
-          <button
+          <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
+          <PrimaryButton
             type='submit'
-            disabled={nothingChanged || save.isPending}
-            className='rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40'
+            disabled={nothingChanged}
+            loading={isSaving}
+            loadingLabel='Saving…'
+            className='disabled:opacity-40'
           >
-            {save.isPending ? 'Saving…' : 'Save changes'}
-          </button>
+            Save changes
+          </PrimaryButton>
         </div>
 
         <section className='space-y-2 border-t border-slate-100 pt-4'>
@@ -341,14 +310,13 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
               <p className='text-sm text-slate-500'>
                 Deactivated. Reactivating lets them sign in again with a fresh login.
               </p>
-              <button
-                type='button'
-                disabled={setStatus.isPending}
-                onClick={() => setStatus.mutate('active')}
-                className='rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-40'
+              <SecondaryButton
+                className='px-3 py-1.5 text-slate-700 disabled:opacity-40'
+                loading={isSettingStatus}
+                onClick={() => setStatus('active')}
               >
                 Reactivate
-              </button>
+              </SecondaryButton>
             </div>
           ) : (
             <div className='space-y-2'>
@@ -365,25 +333,28 @@ const EditEmployeeModal = ({ employee, onClose }: { employee: Employee; onClose:
                 </p>
               )}
               <div className='flex justify-end'>
-                <button
-                  type='button'
-                  disabled={setStatus.isPending}
-                  onClick={() =>
-                    confirmDeactivate ? setStatus.mutate('inactive') : setConfirmDeactivate(true)
-                  }
-                  className={`rounded-md px-3 py-1.5 text-sm disabled:opacity-40 ${
-                    confirmDeactivate
-                      ? 'bg-red-600 font-medium text-white hover:bg-red-500'
-                      : 'border border-red-200 text-red-700 hover:bg-red-50'
-                  }`}
-                >
-                  {confirmDeactivate ? `Yes, deactivate ${employee.name}` : 'Deactivate'}
-                </button>
+                {confirmDeactivate ? (
+                  <DangerButton
+                    className='px-3 py-1.5 disabled:opacity-40'
+                    loading={isSettingStatus}
+                    onClick={() => setStatus('inactive')}
+                  >
+                    Yes, deactivate {employee.name}
+                  </DangerButton>
+                ) : (
+                  <DangerOutlineButton
+                    disabled={isSettingStatus}
+                    onClick={() => setConfirmDeactivate(true)}
+                    className='border-red-200 px-3 py-1.5 disabled:opacity-40'
+                  >
+                    Deactivate
+                  </DangerOutlineButton>
+                )}
               </div>
             </div>
           )}
-          {setStatus.error && (
-            <p className='text-sm text-red-600'>{apiErrorMessage(setStatus.error)}</p>
+          {setStatusError && (
+            <p className='text-sm text-red-600'>{apiErrorMessage(setStatusError)}</p>
           )}
         </section>
       </form>

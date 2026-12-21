@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type { DecideLeaveInput } from '@app-types/api.types';
 import ApprovalActions from '@components/Common/Attendance/ApprovalActions.component';
 import TeamCalendarGrid from '@components/Common/Attendance/TeamCalendarGrid.component';
-import { attendanceApi } from '@services/api/attendance.api';
+import { TabButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
+import { ListSkeleton } from '@components/Common/Skeletons/Skeletons.component';
+import { useDecideWfh } from '@hooks/Employee/Attendance/mutation/useDecideWfh.hook';
+import { useTeamAttendance } from '@hooks/Employee/Attendance/query/useTeamAttendance.hook';
+import { useTeamWfh } from '@hooks/Employee/Attendance/query/useTeamWfh.hook';
 import { apiErrorMessage } from '@utils/apiError';
 import { wfhSlots } from '@utils/approvals';
 
@@ -16,33 +19,21 @@ const currentMonth = () => new Date().toLocaleDateString('en-CA').slice(0, 7);
  * the backend filters by relationship regardless.
  */
 const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
-  const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
   const [view, setView] = useState<'calendar' | 'summary'>('calendar');
 
-  const team = useQuery({
-    queryKey: ['team-attendance', month],
-    queryFn: () => attendanceApi.team(month),
-  });
-  const wfh = useQuery({ queryKey: ['team-wfh'], queryFn: attendanceApi.teamWfh });
+  const {
+    teamAttendance: team,
+    isLoadingTeamAttendance,
+    teamAttendanceError,
+  } = useTeamAttendance(month);
+  const { teamWfh } = useTeamWfh();
+  const { decideWfh, isDecidingWfh, decideWfhError } = useDecideWfh();
 
-  const decideWfh = useMutation({
-    mutationFn: ({ id, input }: { id: string; input: DecideLeaveInput }) =>
-      attendanceApi.decideWfh(id, input),
-    // A decision made HERE must also refresh the HR queue (and vice versa),
-    // a dual-role approver sees both surfaces (review finding M11).
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ['team-wfh'] });
-      queryClient.invalidateQueries({ queryKey: ['wfh-queue'] });
-      queryClient.invalidateQueries({ queryKey: ['team-attendance'] });
-      queryClient.invalidateQueries({ queryKey: ['org-attendance'] });
-    },
-  });
-
-  const pendingWfh = (wfh.data ?? []).filter(
+  const pendingWfh = (teamWfh ?? []).filter(
     (w) => w.status === 'pending' || w.status === 'partially_approved',
   );
-  const decideError = decideWfh.error;
+  const decideError = decideWfhError;
 
   return (
     <div className='w-full space-y-4'>
@@ -54,25 +45,21 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
         )}
         <div className='flex items-center gap-2'>
           {(['calendar', 'summary'] as const).map((v) => (
-            <button
+            <TabButton
               key={v}
-              type='button'
+              active={view === v}
               onClick={() => setView(v)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium capitalize ${
-                view === v
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+              className='px-3 py-1.5 capitalize'
             >
               {v}
-            </button>
+            </TabButton>
           ))}
-          <input
+          <InputField
             aria-label='Month'
             type='month'
             value={month}
             onChange={(e) => setMonth(e.target.value || currentMonth())}
-            className='rounded-md border border-slate-300 px-3 py-2 text-sm'
+            inputClassName='w-auto'
           />
         </div>
       </div>
@@ -80,15 +67,17 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
       {decideError && <p className='text-sm text-red-600'>{apiErrorMessage(decideError)}</p>}
 
       <div className='rounded-xl border border-slate-200 bg-white p-5'>
-        {team.isLoading && <p className='text-sm text-slate-500'>Loading…</p>}
-        {team.error && <p className='text-sm text-red-600'>{apiErrorMessage(team.error)}</p>}
-        {team.data && team.data.length === 0 && (
+        {isLoadingTeamAttendance && <ListSkeleton rows={5} label='Loading team attendance' />}
+        {teamAttendanceError && (
+          <p className='text-sm text-red-600'>{apiErrorMessage(teamAttendanceError)}</p>
+        )}
+        {team && team.length === 0 && (
           <p className='text-sm text-slate-500'>Nobody reports to you.</p>
         )}
-        {team.data && team.data.length > 0 && view === 'calendar' && (
-          <TeamCalendarGrid months={team.data} today={new Date().toLocaleDateString('en-CA')} />
+        {team && team.length > 0 && view === 'calendar' && (
+          <TeamCalendarGrid months={team} today={new Date().toLocaleDateString('en-CA')} />
         )}
-        {team.data && team.data.length > 0 && view === 'summary' && (
+        {team && team.length > 0 && view === 'summary' && (
           <div className='overflow-x-auto'>
             <table className='w-full text-left text-sm'>
               <thead>
@@ -104,7 +93,7 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
                 </tr>
               </thead>
               <tbody>
-                {team.data.map((t) => (
+                {team.map((t) => (
                   <tr key={t.employee.id} className='border-b border-slate-100'>
                     <td className='py-2 pr-3'>
                       {t.employee.name}
@@ -158,10 +147,10 @@ const TeamAttendancePage = ({ embedded = false }: { embedded?: boolean }) => {
                 <span className='text-xs text-slate-500'>you approved, awaiting HR</span>
               ) : (
                 <ApprovalActions
-                  disabled={decideWfh.isPending}
-                  onApprove={() => decideWfh.mutate({ id: w.id, input: { decision: 'approve' } })}
+                  disabled={isDecidingWfh}
+                  onApprove={() => decideWfh({ id: w.id, input: { decision: 'approve' } })}
                   onDecline={(reason) =>
-                    decideWfh.mutate({ id: w.id, input: { decision: 'decline', reason } })
+                    decideWfh({ id: w.id, input: { decision: 'decline', reason } })
                   }
                 />
               )}

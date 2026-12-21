@@ -7,29 +7,21 @@ import {
   ReactFlowProvider,
   useReactFlow,
   type Edge,
-  type Node,
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
 
-import type { OrganizationTreePerson } from '@app-types/api.types';
+import { IconButton, RowButton } from '@components/Common/Buttons/Buttons.component';
+import InputField from '@components/Common/Form/InputField.component';
 import { cn } from '@utils/cn';
 
-import { buildOrgModel, CARD_HEIGHT, CARD_WIDTH, layoutOrg, type PlacedPerson } from './orgTree';
+import { buildOrgModel, CARD_HEIGHT, CARD_WIDTH, layoutOrg } from './orgTree';
+import type { PlacedPerson } from '@typeDefs/components/Employee/Org/orgTree.type';
 import PersonAvatar from './PersonAvatar.component';
-
-type PersonNode = Node<
-  {
-    person: OrganizationTreePerson;
-    reports: number;
-    open: boolean;
-    marked: boolean;
-    isMe: boolean;
-    onToggle: (id: string) => void;
-    onOpen: (id: string) => void;
-  },
-  'person'
->;
+import type {
+  PersonNode,
+  OrgChartProps,
+} from '@typeDefs/components/Employee/Org/OrgChart.component.type';
 
 /** One card: opens the person's page; the round button shows or hides their reports. */
 const PersonCard = ({ data }: NodeProps<PersonNode>) => {
@@ -37,12 +29,11 @@ const PersonCard = ({ data }: NodeProps<PersonNode>) => {
   return (
     <div className='nopan pointer-events-auto relative h-full w-full'>
       <Handle type='target' position={Position.Top} isConnectable={false} className='opacity-0' />
-      <button
-        type='button'
+      <RowButton
         onClick={() => data.onOpen(person.id)}
         title={`See ${person.name}'s details`}
         className={cn(
-          'flex h-full w-full items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 text-left hover:border-brand-500',
+          'flex h-full w-full items-start justify-start gap-3 whitespace-normal rounded-lg border border-slate-200 bg-white p-3 text-left hover:border-brand-500',
           (marked || isMe) && 'border-brand-500',
           marked && 'ring-2 ring-brand-500',
         )}
@@ -59,17 +50,16 @@ const PersonCard = ({ data }: NodeProps<PersonNode>) => {
             {person.department ?? '-'}
           </span>
         </span>
-      </button>
+      </RowButton>
       {reports > 0 && (
-        <button
-          type='button'
+        <RowButton
           onClick={() => data.onToggle(person.id)}
           aria-expanded={open}
           aria-label={`${open ? 'Hide' : 'Show'} the ${reports} reporting to ${person.name}`}
           className='absolute -bottom-3 left-1/2 flex h-6 min-w-6 -translate-x-1/2 items-center justify-center rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white hover:bg-brand-500'
         >
           {open ? '−' : reports}
-        </button>
+        </RowButton>
       )}
       <Handle
         type='source'
@@ -97,15 +87,8 @@ const HANDLES: PersonNode['handles'] = [
 ];
 
 const FIT = { padding: 0.1, minZoom: 0.5, maxZoom: 1 };
-const zoomBtn = 'flex h-9 w-9 items-center justify-center text-lg text-slate-600 hover:bg-slate-50';
-
-interface OrgChartProps {
-  people: OrganizationTreePerson[];
-  meId: string;
-  /** Open every top at the start (a department); otherwise only the line above me. */
-  openTops: boolean;
-  onOpen: (id: string) => void;
-}
+const zoomBtn =
+  'flex h-9 w-9 rounded-none text-lg text-slate-600 hover:bg-slate-50 hover:text-slate-600';
 
 const Chart = ({ people, meId, openTops, onOpen }: OrgChartProps) => {
   const flow = useReactFlow();
@@ -217,7 +200,7 @@ const Chart = ({ people, meId, openTops, onOpen }: OrgChartProps) => {
       className='[--xy-background-color:transparent]'
     >
       <Panel position='top-left' className='w-64'>
-        <input
+        <InputField
           type='search'
           aria-label='Search employee'
           placeholder='Search employee'
@@ -227,16 +210,15 @@ const Chart = ({ people, meId, openTops, onOpen }: OrgChartProps) => {
             if (e.key === 'Enter' && matches[0]) goTo(matches[0].id);
             if (e.key === 'Escape') setSearch('');
           }}
-          className='w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800'
+          inputClassName='text-slate-800'
         />
         {wanted && (
           <div className='mt-1 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm'>
             {matches.map((p) => (
-              <button
+              <RowButton
                 key={p.id}
-                type='button'
                 onClick={() => goTo(p.id)}
-                className='flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-slate-50'
+                className='flex w-full items-center justify-start gap-2 whitespace-normal rounded-none px-3 py-2 text-left hover:bg-slate-50'
               >
                 <PersonAvatar person={p} className='h-7 w-7 text-xs' />
                 <span className='min-w-0'>
@@ -245,7 +227,7 @@ const Chart = ({ people, meId, openTops, onOpen }: OrgChartProps) => {
                     {p.designation ?? '-'}
                   </span>
                 </span>
-              </button>
+              </RowButton>
             ))}
             {matches.length === 0 && (
               <p className='px-3 py-2 text-sm text-slate-500'>Nobody here by that name.</p>
@@ -257,33 +239,30 @@ const Chart = ({ people, meId, openTops, onOpen }: OrgChartProps) => {
         position='top-right'
         className='divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-white'
       >
-        <button
-          type='button'
+        <IconButton
           aria-label='Zoom in'
           title='Zoom in'
           onClick={() => void flow.zoomIn()}
           className={zoomBtn}
         >
           +
-        </button>
-        <button
-          type='button'
+        </IconButton>
+        <IconButton
           aria-label='Zoom out'
           title='Zoom out'
           onClick={() => void flow.zoomOut()}
           className={zoomBtn}
         >
           −
-        </button>
-        <button
-          type='button'
+        </IconButton>
+        <IconButton
           aria-label='Fit the tree to the screen'
           title='Fit to screen'
           onClick={() => void flow.fitView({ padding: 0.1, maxZoom: 1 })}
           className={zoomBtn}
         >
           ⤢
-        </button>
+        </IconButton>
       </Panel>
     </ReactFlow>
   );

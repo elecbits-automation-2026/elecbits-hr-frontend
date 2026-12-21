@@ -1,5 +1,6 @@
-import type { Employee } from '@app-types/api.types';
-import BarList, { type BarListRow } from '@components/Common/Charts/BarList.component';
+import type { Employee } from '@typeDefs/services/api/employees.api.service.type';
+import BarList from '@components/Common/Charts/BarList.component';
+import type { BarListRow } from '@typeDefs/components/Common/Charts/BarList.component.type';
 
 const TYPE_LABEL: Record<string, string> = {
   permanent: 'Permanent',
